@@ -3,9 +3,14 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { AdviceResponse, MatchedRule } from "../../lib/types";
-import { buildOperationSummary } from "../../lib/operationSummary";
+import { buildOperationSummary, resolveUnusableBarsBranch } from "../../lib/operationSummary";
 import {
   CANDIDATE_NOT_SUPPORTIVE_TEXT_LEGACY,
+  CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+  HELD_UNUSABLE_BARS_HEADLINE,
+  OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE,
+  OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY,
+  QUANTITY_UNUSABLE_BARS_STATEMENT,
   HELD_ACTION_LABELS_LEGACY,
   INSUFFICIENT_DATA_NO_EVALUATION,
   NOT_HELD_BADGE,
@@ -66,7 +71,14 @@ const DRAWDOWN_RULE_IDS: readonly string[] = ["drawdown_protection", "deep_drawd
  * sentence still renders exactly once inside this panel's own `<details>`
  * (`basisIsAlert` below), unchanged from before this batch.
  */
-export function OperationSummaryPanel({ advice }: { advice: UseQueryResult<AdviceResponse, Error> }) {
+export function OperationSummaryPanel({
+  advice,
+  barsUnusable = false,
+}: {
+  advice: UseQueryResult<AdviceResponse, Error>;
+  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable" (`dailyBarsUsability?.status === "unusable"`). */
+  barsUnusable?: boolean;
+}) {
   return (
     <section className="rounded-lg border border-neutral-800 bg-neutral-950/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -123,7 +135,7 @@ export function OperationSummaryPanel({ advice }: { advice: UseQueryResult<Advic
           <ErrorPanel label="無法載入操作摘要" error={advice.error} />
         </div>
       )}
-      {advice.isSuccess && <SummaryBody response={advice.data} />}
+      {advice.isSuccess && <SummaryBody response={advice.data} barsUnusable={barsUnusable} />}
     </section>
   );
 }
@@ -134,8 +146,17 @@ export function OperationSummaryPanel({ advice }: { advice: UseQueryResult<Advic
  * once" DOM assertion — every other caller should go through
  * `OperationSummaryPanel` above.
  */
-export function SummaryBody({ response }: { response: AdviceResponse }) {
+export function SummaryBody({
+  response,
+  barsUnusable = false,
+}: {
+  response: AdviceResponse;
+  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable". Absent = usable (today's output, byte for byte). */
+  barsUnusable?: boolean;
+}) {
   const model = buildOperationSummary(response);
+  // ADR-delta F-1 (5.1 unusable column): which replaced presentation applies; `null` = unchanged.
+  const unusableBranch = resolveUnusableBarsBranch(model, response.advice, barsUnusable);
 
   // AC-C1.3 / AC-C7.4: no price at all anywhere in the three-tier ladder —
   // no card, no fabricated evaluation, reason shown as-is. D3③: when the
@@ -203,7 +224,15 @@ export function SummaryBody({ response }: { response: AdviceResponse }) {
           <UnvalidatedNotice />
         </div>
 
-        {model.supportive ? (
+        {/* ADR-delta F-1 W-6b: one small line directly under the headline row, candidate branch. */}
+        {unusableBranch === "candidate" && (
+          <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>
+        )}
+
+        {unusableBranch === "candidate" ? (
+          // ADR-delta F-1 W-10: replaces the composition, the supportive disclaimer and the not-supportive sentence.
+          <p className="text-sm text-neutral-200">{CANDIDATE_UNUSABLE_BARS_COMPOSITION}</p>
+        ) : model.supportive ? (
           <p className="text-sm text-neutral-200">
             {model.compositionText}
             <span className="font-semibold text-amber-300"> {model.supportiveDisclaimer}</span>
@@ -236,10 +265,14 @@ export function SummaryBody({ response }: { response: AdviceResponse }) {
               本對照，也供 qa 逐字釘住）。
             */}
             {model.required.candidateEvidenceNotice && <p>{model.required.candidateEvidenceNotice}</p>}
-            {!model.supportive && <p>{CANDIDATE_NOT_SUPPORTIVE_TEXT_LEGACY}</p>}
-            {model.quantityBasisNote && <p>{model.quantityBasisNote}</p>}
-            {model.required.quantityRangeBasis && <p>{model.required.quantityRangeBasis}</p>}
-            {model.required.quantityAbsenceReason !== null && <p>{model.required.quantityAbsenceReason}</p>}
+            {unusableBranch === null && !model.supportive && <p>{CANDIDATE_NOT_SUPPORTIVE_TEXT_LEGACY}</p>}
+            {unusableBranch === null && model.quantityBasisNote && <p>{model.quantityBasisNote}</p>}
+            {unusableBranch === null && model.required.quantityRangeBasis && <p>{model.required.quantityRangeBasis}</p>}
+            {unusableBranch === null && model.required.quantityAbsenceReason !== null && (
+              <p>{model.required.quantityAbsenceReason}</p>
+            )}
+            {/* ADR-delta F-1 W-5b: replaces the quantity range, its basis notes and the C-0 / Q-a / Q-b cause sentences. */}
+            {unusableBranch !== null && <p>{QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
             {model.required.counterarguments.length > 0 && (
               <div>
                 <h4 className="text-xs font-semibold text-neutral-400">反面論點</h4>
@@ -273,17 +306,28 @@ export function SummaryBody({ response }: { response: AdviceResponse }) {
   // whenever the alert box in `DecisionCard.tsx` is the one showing the same
   // text) or omits it.
   const basisIsAlert = model.restoresComplianceWarning !== null;
+  // ADR-delta F-1: the headline (and with it the source chip, the 依據 line and its details half)
+  // is replaced for every held case except a defensive conclusion.
+  const headlineReplaced = unusableBranch === "held_replaced";
 
   return (
     <div className="mt-3 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
-          {model.attributedHeadline}
-        </span>
-        {/* wave3 (dispatch sheet 4.3 point 1): provenance is carried by this standing chip, replacing the old prefix baked into the headline itself (the `ATTRIBUTION_PREFIX` concatenation, removed in L-11 (d)). */}
-        <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-xs text-neutral-400">
-          {RULE_SOURCE_CHIP}
-        </span>
+        {headlineReplaced ? (
+          <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
+            {HELD_UNUSABLE_BARS_HEADLINE}
+          </span>
+        ) : (
+          <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
+            {model.attributedHeadline}
+          </span>
+        )}
+        {/* wave3 (dispatch sheet 4.3 point 1): provenance is carried by this standing chip, replacing the old prefix baked into the headline itself (the `ATTRIBUTION_PREFIX` concatenation, removed in L-11 (d)). Not shown when the headline is replaced (ADR-delta F-1). */}
+        {!headlineReplaced && (
+          <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-xs text-neutral-400">
+            {RULE_SOURCE_CHIP}
+          </span>
+        )}
         {/* Risk remediation 1-L (C-4): replaces the confidence chip; always shown for held. 風控 2026-10-26 定稿；失效條件 T2. */}
         <UnvalidatedNotice />
       </div>
@@ -295,7 +339,13 @@ export function SummaryBody({ response }: { response: AdviceResponse }) {
         same original sentence moves into `<details>` below. wave3: prefix
         shortened from「主要依據：」to `RULE_BASIS_PREFIX`「依據：」。
       */}
-      {model.topMatchedRule && (
+      {/* ADR-delta F-1 W-6a / W-6b: one small line directly under the headline row; both held branches carry one. */}
+      {unusableBranch === "held_defensive" && (
+        <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE}</p>
+      )}
+      {headlineReplaced && <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>}
+
+      {model.topMatchedRule && !headlineReplaced && (
         <p className="text-sm text-neutral-300">
           <span className="text-neutral-400">{RULE_BASIS_PREFIX}</span>
           {model.topMatchedRule.name}
@@ -322,9 +372,15 @@ export function SummaryBody({ response }: { response: AdviceResponse }) {
           <InlineDisclaimer text={model.required.disclaimer} />
           {/* Risk remediation (連動 confidenceMeaning): the confidence sentence is no longer rendered, the chip it described is gone; the API field stays. */}
           {/* L-11 (d): the legacy attributed headline line is intentionally not rendered here for any held action (risk ruling 2026-10-04); the action name lives in the main-view headline and provenance in the chip. */}
-          {model.topMatchedRule && <p>——{model.topMatchedRule.explanation}</p>}
-          {!basisIsAlert && model.required.quantityRangeBasis && <p>{model.required.quantityRangeBasis}</p>}
-          {model.required.quantityAbsenceReason !== null && <p>{model.required.quantityAbsenceReason}</p>}
+          {model.topMatchedRule && !headlineReplaced && <p>——{model.topMatchedRule.explanation}</p>}
+          {unusableBranch === null && !basisIsAlert && model.required.quantityRangeBasis && (
+            <p>{model.required.quantityRangeBasis}</p>
+          )}
+          {unusableBranch === null && model.required.quantityAbsenceReason !== null && (
+            <p>{model.required.quantityAbsenceReason}</p>
+          )}
+          {/* ADR-delta F-1 W-5b: replaces the quantity range basis and the C-0 / Q-a / Q-b cause sentences. */}
+          {unusableBranch !== null && <p>{QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
 
           {model.required.counterarguments.length > 0 && (
             <div>

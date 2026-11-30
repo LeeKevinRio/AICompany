@@ -27,6 +27,7 @@ import { ADVICE_CARD_TITLE, LEVERAGE_CHAPTER_TITLE, OPERATION_SUMMARY_TITLE, TEC
 import {
   buildDataAsOfBadge,
   DETAILS_SUMMARY_TECHNICAL,
+  ADVICE_HIT_COUNT_UNUSABLE_BARS,
   buildAdviceHitCount,
   buildTechOneLiner,
 } from "../../lib/oneLinerWording";
@@ -149,6 +150,9 @@ export default function PositionDetailPage() {
       : null;
   const technicalCollapsed =
     bars.isSuccess && dailyBarsUsability !== null && dailyBarsUsability.status === "unusable";
+  // ADR-delta F-1: the SAME verdict drives the replaced advice presentation (operation summary, advice card,
+  // limits list, candidate footer). Only `unusable` counts; no new state.
+  const barsUnusable = dailyBarsUsability?.status === "unusable";
 
   const entryLevels =
     bars.data && bars.data.status === "ok"
@@ -185,7 +189,7 @@ export default function PositionDetailPage() {
           ? buildTechnicalFooterItems(signals.data.signals)
           : [],
     },
-    { title: OPERATION_SUMMARY_TITLE, items: advice.data ? buildSummaryFooterItems(advice.data) : [] },
+    { title: OPERATION_SUMMARY_TITLE, items: advice.data ? buildSummaryFooterItems(advice.data, barsUnusable) : [] },
     {
       title: KEY_LEVELS_PANEL_TITLE,
       items:
@@ -498,7 +502,7 @@ export default function PositionDetailPage() {
         further down uses; React Query dedupes it into one request.
       */}
       <div className="mt-6">
-        <OperationSummaryPanel advice={advice} />
+        <OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />
       </div>
 
       {/*
@@ -577,7 +581,7 @@ export default function PositionDetailPage() {
                   ▸
                 </span>
                 <h2 className="text-lg font-semibold text-neutral-100">{ADVICE_CARD_TITLE}</h2>
-                <span className="text-sm text-neutral-400">{buildAdviceHitCount(advice.data.advice.matched_rules.length)}</span>
+                <span className="text-sm text-neutral-400">{barsUnusable ? ADVICE_HIT_COUNT_UNUSABLE_BARS : buildAdviceHitCount(advice.data.advice.matched_rules.length)}</span>
               </span>
             </summary>
             <div className="space-y-3 border-t border-neutral-800 p-5">
@@ -612,6 +616,7 @@ export default function PositionDetailPage() {
                 lastBarDate={advice.data.data.last_bar_date}
                 cap1MigrationNotice={advice.data.cap1_migration_notice}
                 settingsFallbackNotice={advice.data.settings_fallback_notice}
+                barsUnusable={barsUnusable}
               />
             </div>
           </details>

@@ -5,6 +5,12 @@ import { buildFooterGuidance } from "../../lib/footerDisclosureWording";
 import { buildDataAsOfBadge } from "../../lib/oneLinerWording";
 import { ADVICE_CARD_TITLE } from "../../lib/sectionTitles";
 import { LimitsCheckList } from "./LimitsCheckList";
+import {
+  ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
+  ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
+  MATCHED_RULES_EMPTY_UNUSABLE_BARS,
+  MATCHED_RULES_HEADING_UNUSABLE_BARS,
+} from "../../lib/adviceWording";
 
 /**
  * 圖形化 item 3 (CEO 2026-09-06): each matched rule carries a direction chip
@@ -113,8 +119,11 @@ export function AdviceCardView({
   lastBarDate,
   cap1MigrationNotice = null,
   settingsFallbackNotice = null,
+  barsUnusable = false,
 }: {
   advice: AdviceCard;
+  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable" (W-8, W-12, W-13, W-14). Absent = today's output. */
+  barsUnusable?: boolean;
   lastBarDate: string | null;
   /** `AdviceResponse.settings_fallback_notice`, passed through to `LimitsCheckList` (list level). */
   settingsFallbackNotice?: string | null;
@@ -128,6 +137,8 @@ export function AdviceCardView({
 
   return (
     <div className="rounded-lg border border-neutral-800 p-5">
+      {/* ADR-delta F-1 W-13: top of the card body, never inside a details element. */}
+      {barsUnusable && <p className="mb-2 text-xs text-neutral-300">{ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>}
       {/*
         個股頁減負 FR-4 方向 A（風控預審 C5–C7；逐字審第一輪）：headline／信心等級／
         confidenceMeaning／disclaimer／建議數量區間／反面論點／失效條件 同進同退，
@@ -169,9 +180,13 @@ export function AdviceCardView({
         </div>
       )}
 
-      <Section title={`命中規則（${advice.matched_rules.length} 條）`}>
+      <Section
+        title={barsUnusable ? MATCHED_RULES_HEADING_UNUSABLE_BARS : `命中規則（${advice.matched_rules.length} 條）`}
+      >
         {advice.matched_rules.length === 0 ? (
-          <p className="text-sm text-neutral-400">目前沒有規則命中。</p>
+          <p className="text-sm text-neutral-400">
+            {barsUnusable ? MATCHED_RULES_EMPTY_UNUSABLE_BARS : "目前沒有規則命中。"}
+          </p>
         ) : (
           <ul className="space-y-2">
             {advice.matched_rules.map((rule) => {
@@ -248,15 +263,21 @@ export function AdviceCardView({
           limits={advice.limits_check}
           cap1MigrationNotice={cap1MigrationNotice}
           settingsFallbackNotice={settingsFallbackNotice}
+          barsUnusable={barsUnusable}
         />
       </Section>
 
       <Section title="資料完整度">
-        <p className="text-sm text-neutral-400">
-          規則共 {advice.evaluation.total_rules} 條，可評估 {advice.evaluation.evaluated_rules}{" "}
-          條，命中 {advice.evaluation.matched_rules} 條，資料完整度{" "}
-          {formatPercent(advice.evaluation.data_completeness)}。
-        </p>
+        {barsUnusable ? (
+          // ADR-delta F-1 W-8: the whole line is replaced (it held only the rule counts and the completeness).
+          <p className="text-sm text-neutral-400">{ADVICE_EVALUATION_ROW_UNUSABLE_BARS}</p>
+        ) : (
+          <p className="text-sm text-neutral-400">
+            規則共 {advice.evaluation.total_rules} 條，可評估 {advice.evaluation.evaluated_rules}{" "}
+            條，命中 {advice.evaluation.matched_rules} 條，資料完整度{" "}
+            {formatPercent(advice.evaluation.data_completeness)}。
+          </p>
+        )}
         {advice.evaluation.skipped_rules.length > 0 && (
           <details className="mt-2 text-sm text-neutral-400">
             <summary className="cursor-pointer text-neutral-400">

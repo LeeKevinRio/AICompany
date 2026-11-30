@@ -21,6 +21,7 @@ import {
   DECISION_CARD_QUANTITY_LABEL,
   DECISION_CARD_UNUSABLE_BARS_CAUSE,
   DECISION_CARD_UNUSABLE_BARS_SECOND_LINE,
+  QUANTITY_UNUSABLE_BARS_CELL,
   buildDecisionCardUnusableBarsLine1,
 } from "../decisionCardWording";
 import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
@@ -128,7 +129,27 @@ function makeResponse(overrides: Partial<AdviceResponse> = {}): AdviceResponse {
   };
 }
 
-const HELD = makeResponse();
+// ADR-delta F-1: the RC-801 two-line assertions below are about the branch that keeps the decision card's
+// existing second line, i.e. a held DEFENSIVE conclusion (direction read from the card's own direction_weights).
+// A non-defensive held card gets W-11 and W-4 instead; that matrix is pinned in `adviceUnusableBarsF1.test.ts`.
+const HELD = makeResponse({
+  advice: makeCard({
+    action: "reduce",
+    aggregated_action: "reduce",
+    direction_weights: [{ direction: "defensive", weight: 0.5, actions: ["reduce", "stop_loss", "take_profit"] }],
+    matched_rules: [
+      {
+        id: "rsi_overbought",
+        name: "RSI 過熱",
+        action: "reduce",
+        weight: 0.5,
+        weight_meaning: "權重為規則優先序，非機率、勝率或預期報酬",
+        explanation: "RSI 偏高。",
+        invalidation: null,
+      },
+    ],
+  }),
+});
 const CANDIDATE = makeResponse({ held: false, position_ids: [] });
 const NO_ACTION = makeResponse({ advice: makeCard({ action: "insufficient_data", quantity_range: null }) });
 const NO_PRICE = makeResponse({ status: "insufficient_data", reason: "資料不足，無法計算。", advice: null });
@@ -334,11 +355,12 @@ describe("RC-801 whole page wiring (shared verdict from page.tsx)", () => {
     expect(evaluateDailyBarsUsability(goodBars())).toEqual({ status: "usable" });
   });
 
-  it("bad bars: the cells show 「—」 for close and stop, the quantity cell still shows its value", () => {
+  it("bad bars: the cells show 「—」 for close and stop, the quantity cell shows W-5a (ADR-delta F-1), never the range", () => {
     const html = renderPage({ bars: barsResponse(badBars()), advice: HELD });
     const card = html.slice(html.indexOf('aria-label="決策摘要"'), html.indexOf(LINE2));
     expect(card).toContain(`${DECISION_CARD_QUANTITY_LABEL}</p>`);
-    expect(card).toMatch(/500/);
+    expect(card).toContain(QUANTITY_UNUSABLE_BARS_CELL);
+    expect(card).not.toMatch(/500/);
     expect(card.split(">—<").length - 1).toBeGreaterThanOrEqual(2);
   });
 });
