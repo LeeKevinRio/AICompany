@@ -178,13 +178,24 @@ def test_the_fire_times_are_weekday_taipei_17_50_19_50_21_50(settings: SettingsS
 
 def test_the_job_does_not_run_at_start_up(settings: SettingsStore) -> None:
     engine = scheduler_module.build_scheduler(BackgroundScheduler(timezone="UTC"))
+    # While pending, a job registered with an explicit start-up time carries
+    # ``next_run_time``; one left to its trigger has none until ``start()``.
+    assert hasattr(engine.get_job("pit_snapshot_capture"), "next_run_time")
+    assert not hasattr(engine.get_job("dividend_sync"), "next_run_time")
+    before = datetime.now(UTC)
     engine.start(paused=True)
     try:
         started = datetime.now(UTC)
-        first = engine.get_job("dividend_sync").next_run_time
+        job = engine.get_job("dividend_sync")
+        first = job.next_run_time
         capture = engine.get_job("pit_snapshot_capture").next_run_time
         assert abs(capture - started) < timedelta(seconds=30)  # the sibling does
-        assert first - started > timedelta(seconds=30)
+        # The first run is the trigger's next point after start-up, however close
+        # the wall clock is to it. ``start()`` reads its own "now" between
+        # ``before`` and ``started``; one of the two yields the same point.
+        expected = {job.trigger.get_next_fire_time(None, moment) for moment in (before, started)}
+        assert first in expected
+        assert first >= before
         local = first.astimezone(TAIPEI)
         assert (local.hour, local.minute) in {(17, 50), (19, 50), (21, 50)}
         assert local.weekday() < 5
