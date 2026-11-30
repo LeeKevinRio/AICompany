@@ -1239,3 +1239,107 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
 - `unusable` 時，主視圖 2-O 不計入前端降成無法評估的第 4 條（補 3.4 前提 (3)）：風控已另案列管（RC-1078），交 tech-architect 評估；不在本補充的範圍，也不擋本補充的小 PR。
 - qa-e2e：照補三 3 和 RC-1070 第 7 點截圖，送風控觀察。
 - 後合併的 PR（本補充小 PR、F-3、W-21 小 PR 之一）：補 F-T17 的 `gap` 案例，或重送快照 diff。
+
+## 補充四：判定為 unusable 時，決策卡主視圖 2-O 計入清單上降成無法評估的第 4 條（RC-1078）
+
+- 狀態：proposed（隨本 ADR；本 ADR 轉 accepted 時一併生效）
+- 日期：2026-11-30
+- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權（RC-1110～RC-1127，APPROVE_WITH_NOTES；即 2026-10-26 T1 對 2-O 觸發條件的重審）；CEO 隨本 ADR 核可；風控判定為加嚴揭露，不需要 CEO 裁定，已知會 CEO（RC-1121）
+- 來源：
+  - [RC1078] `work/reviews/2026-11-30-ADR-0045補充三第三版核對-RC1071至RC1079-風控.md` 的 RC-1078
+  - [DL1065] `work/reviews/2026-11-30-RC-1065前提1書面確認-dev-lead.md` 第 2、4 點
+  - [C5] `work/reviews/2026-10-26-風控五項整改字面逐字審-風控.md` 的 2-O 定稿、C-5、T1
+  - [RC111x] `work/reviews/2026-11-30-RC-1078評估與補充四草案審查-RC1110至RC1122-風控.md` 的 RC-1110～RC-1122
+  - [補三] 本 ADR 補充三的補 3.4、補 3.7、補三 3
+  - [DLP1] `work/reviews/2026-11-30-RC-1078前提P-1書面確認-dev-lead.md`
+  - [RC112x] `work/reviews/2026-11-30-補充四審查補件-P-1與A1A2-RC1123至RC1127-風控.md` 的 RC-1123～RC-1127
+- 本補充不改正文、補充一、補充二、補充三的文字。衝突時以本補充為準。本補充引用的前端程式路徑都相對於 `apps/stock-desk/frontend/`；後端程式路徑寫成從 repo 根目錄起算的完整路徑。
+
+### 補四 1. Context（背景）
+1. 2-O 的計數只看後端狀態：`id !== "kelly_fraction"` 而且 `status === "not_evaluable"`（`app/lib/limitNotices.ts:97-99`）。第三個參數 `barsUnusable` 只用來隱藏違規句的數值（RC-960，`:94`、`:104`、`:109`），不影響 2-O。
+2. 判定為 `unusable` 時，上限清單把 id 為 `per_trade_loss` 的第 4 條，在 violated 以外的任何狀態下都標成「無法評估」，並附 W-14a（`app/position/[symbol]/LimitsCheckList.tsx:55-58`、`:72`、`:75-81`）。後端判為 `passed` 的第 4 條因此在清單上是「無法評估」，2-O 卻不計入它。
+3. 只有第 4 條是這種情形時，held、candidate 的決策卡主視圖完全沒有上限區塊（`app/position/[symbol]/DecisionCard.tsx:471-474`、`:586`）。補充三小 PR 合併後，`no_action` 也一樣。2-O 是為了防止讀者把「沒提到」讀成「通過」而採用的（2026-10-26）；這裡的誤讀會讓讀者以為單筆風險在上限內，也就是多承擔風險。
+4. 本 ADR 的正文、補充一、補充二都沒有核可過「2-O 不計入第 4 條」；補充三只把它記為現行行為並另案列管（補 3.4 前提 (3)，RC-1078），也不是核可。5.1 的 cap 4 列只規範清單；RC-960 只規範違規句的數值。
+
+### 補四 2. Decision（決策）
+- **補 4.1 計數**：決策卡 2-O 計入的上限，是下列兩類的聯集，每一條最多計一次：
+  (a) 現行：id 不是 `kelly_fraction`，而且 `status === "not_evaluable"`；
+  (b) 新增：`buildLimitNotices` 的第三個參數為 true，id 等於 `VOLATILITY_CAP_ID`，而且狀態不是 `violated`（A2，風控 RC-1111 選定；和 `app/position/[symbol]/LimitsCheckList.tsx:58` 的分類一致）。
+  - 狀態為 `violated` 的第 4 條照舊走 2-V／2-M，數值照 RC-960 隱藏，不計入 2-O。
+  - 第 5 條依 C-5、D-4 照舊以 id 排除。
+- **補 4.2 C-5 讀法修訂**：2026-10-26 C-5 的「2-O 只要有至少 1 條 not_evaluable 就顯示」，讀為「至少 1 條符合補 4.1 的上限」。2-O 字面、位置、字級、有沒有違反時的兩個版本都不變，不新增字面。
+- **補 4.3 單一來源**：判定只寫在 `buildLimitNotices` 內，第 4 條只用 `VOLATILITY_CAP_ID` 辨識。觸發的布林值，就是現行隱藏 RC-960 數值的同一個第三參數，不另外新增參數。held、candidate、`no_action`（補充三小 PR 合併起）一體適用。
+- **補 4.4 判定狀態**：`usable`、`empty`、null 時，2-O 的計數和現行逐字相同。`gap` 由 F-3 負責、未知值由 F-2 依 K-12 負責：在清單把第 4 條標成無法評估的同一組狀態下，讓第三參數為 true。
+- **補 4.5 對既有條文的影響**（自本補充小 PR 合併起）：
+  - 補充二 補 2.8 F-T16「5.1 最後一列五個元素各自有沒有出現，都和 `usable` 時相同」：`LimitNoticeBlock` 一項改為單向。判定為 `unusable`（含 F-3、F-2 擴及的狀態）時，`usable` 時有出現的，照樣要出現；`usable` 時沒有出現、但符合補 4.1 (b) 的，要出現，而且只多出 2-O。測試要依 fixture 斷言確定的有或沒有，不得寫成可有可無。其他四個元素照舊和 `usable` 時相同。
+  - 補充三 補 3.7 F-T17「都沒有違反、也沒有無法評估的那組」，其中「無法評估」依補 4.1 的分類判斷：判定為 `unusable` 時，第 4 條不是 `violated` 就算無法評估，該 fixture 在這些判定狀態下不屬於「都沒有」那組，改依 F-T18 斷言 1 驗證。F-T17 的其他斷言（含和對照卡相同、包含關係、不得斷言條數相等）照舊。
+  - 補充三 補 3.4 前提 (3)、補 3.7 F-T17 包含斷言的括號、補三 3 壞處裡第 4 條這個成因，在決策卡和清單同時判定 `unusable` 時不再成立；第 5 條的成因照舊，F-T17「不得斷言兩邊條數相等」保留。
+  - tech-writer 加六行註記，不改原文，送風控核對：補充二 補 2.8 F-T16「五個元素」那一點、補充三 補 3.4 前提 (3)、補 3.7 F-T17 包含斷言那一點、補 3.7 F-T17「都沒有違反、也沒有無法評估」那一點、補三 3 壞處「主視圖 2-O 的計數可能比清單上……」那一點，各加「（自 RC-1078 小 PR 合併起另依補充四 補 4.5）」；補三 4 第一項加「（RC-1078 的處置見補充四）」。
+  - 不是 5.1「`usable` 逐字不變」或 F-T7 的例外。
+- **補 4.6 PR 歸屬**：獨立小 PR，不併進補充三小 PR、W-21 小 PR、F-3，先後不限，後合併的那支 rebase 後補齊 F-T18 案例。
+- **補 4.7 合併前提 P-1**：凡是決策卡 `showUnusableBarsNotice` 為 true，清單的 `barsUnusable` 也是 true。不成立時本補充暫停，退回 tech-architect 重評，不得只改 `limitNotices.ts` 就合併。
+  - 查證狀態：dev-lead 2026-11-30 已書面確認成立（[DLP1]）。兩者在同一次 render 讀同一個 `dailyBarsUsability`（`app/position/[symbol]/page.tsx:147-155`、`:247-254`、`:614-620`；`app/position/[symbol]/AdviceCardView.tsx:256-261` 原樣傳給清單），`app/position/[symbol]/DecisionCard.tsx:428-433` 的條件只會更嚴。反方向不一定成立，見補四 3 的殘餘風險。advice 為 `insufficient_data` 或 null 時，`model.kind` 是 `no_price`，決策卡不建立上限區塊（[DL1065]；補充三 補 3.4 前提 (1)），不構成反例。
+
+- **補 4.8 測試 F-T18**：
+  - fixture：
+    - held `hold`、candidate `add`，補充三小 PR 合併起加 `no_action`；
+    - 第 4 條的狀態分 `passed`、`violated`、`not_evaluable`，另加一個型別聯集以外的值（`LimitStatus` 目前只有這三個值，`app/lib/types.ts:520`；以型別斷言注入，模擬執行期的未知值），斷言它和 `passed` 一樣計入 2-O，清單也標示無法評估；
+    - 其他上限分無異常、另 1 條 `not_evaluable`、另 1 條 `violated`、第 5 條 `not_evaluable`；
+    - 另加一組 `limits_check` 不含第 4 條 id。
+  - 判定狀態：`usable`、`unusable`、`empty`、null、未知值（F-2 補）、`gap`（F-3 補）。
+  - 斷言：
+    1. `unusable`、第 4 條 `passed`、其他無異常：`notEvaluableNotice` 等於 `buildNotEvaluableLimitsNotice(1, false)` 的回傳值（不寫死字面），`hasAny` 為真；決策卡主視圖渲染 `LimitNoticeBlock`，不在任何 `<details>` 內。
+    2. 同上，另有 1 條 `not_evaluable`：計數是 2。另有 1 條 `violated`：等於 `buildNotEvaluableLimitsNotice(1, true)`。
+    3. `unusable`、第 4 條 `not_evaluable`：計數是 1，不重複計算。
+    4. `unusable`、第 4 條 `violated`：不計入 2-O；2-V 的數值照 RC-960 隱藏。
+    5. 只有第 5 條 `not_evaluable`：2-O 是 null（D-4 不變）。
+    6. `usable`、`empty`、null：`buildLimitNotices` 的回傳值和 base 深度相等（逐字不變）。
+    7. `held_replaced`、candidate 不可用分支（RC-950）：2-O 照樣出現。
+    8. 頁面層級：2-O 計入的每一條，在清單上都標示「無法評估」（包含關係）。決策卡和清單都判定 `unusable` 時，2-O 的計數等於清單上 id 不是 `kelly_fraction` 的無法評估條數。
+    9. 不含第 4 條 id 的那組：2-O 照現行計算，清單照 W-14b，不斷言主視圖有區塊。
+    10. 原始碼掃描：`limitNotices.ts` 裡 `"per_trade_loss"` 只出現在 `VOLATILITY_CAP_ID` 的定義；不以 `index`、名稱或位置辨識第 4 條。
+  - 既有的 `limitNotices.test.ts`、`decisionCard.test.ts`：斷言零刪除、零放寬。原本「`unusable` 時沒有上限區塊」的斷言或快照，要標成「行為變更（風控 RC-1078）」。
+
+- **補 4.9 K 條款**（接在 K-25 之後）：
+  - **K-26**：決策卡建立上限區塊時（held、candidate；補充三小 PR 合併起依補充三 D-3 含 `no_action`），`buildLimitNotices` 第三參數為 true（`unusable`；F-3 起含 `gap`，F-2 起含未知值），而且 id 為 `VOLATILITY_CAP_ID` 的上限狀態不是 `violated`，主視圖 2-O 就計入這一條，每條最多計一次；第三參數為 false 時，回傳值和現行深度相等。2-O 計入的每一條，清單上都標示無法評估（F-T18）。
+  - **K-16 的保護對象擴及** F-T18、K-26。
+
+- **補 4.10 失效條件**：下列任何一項發生，本補充失效，先回報風控：
+  - 後端 `LIMIT_IDS` 的第 4 條 id 不再是 `per_trade_loss`，或 `VOLATILITY_CAP_ID` 改值；
+  - 第 4 條的觀察值不再依日線、ATR 計算（和 RC-960 同一個失效條件）；
+  - `LimitsCheckList` 在判定不可用時，對第 4 條的分類改變，或 RC-949 對 violated 的處理改變；
+  - `LimitStatus` 的型別聯集（`apps/stock-desk/backend/app/advice/limits.py:68`、`app/lib/types.ts:520`）新增或改變值；
+  - P-1 不再成立；
+  - 2-O 字面改變，或第 5 條改成不以 id 排除。
+  - 2026-10-26 T1 照舊適用：2-V／2-M、2-O 的觸發條件再變，就要同批重審。本補充本身就是 2-O 觸發條件的變更，風控核可本補充，就是這次的重審。
+
+- **補 4.11 對實作的約束**（qa-reviewer 逐條核對）：
+  - E-1：numstat 只能出現 `app/lib/limitNotices.ts`、測試檔，以及經風控核可 `-u` 的快照檔。`LimitsCheckList.tsx`、`DecisionCard.tsx`、`page.tsx`、`AdviceCardView.tsx`、`OperationSummaryPanel.tsx`、`riskRemediationWording.ts`、`adviceWording.ts`、`types.ts`、`apps/stock-desk/backend/` 零差異。
+  - E-2：不新增、不修改任何字面常數。2-O 一律經 `buildNotEvaluableLimitsNotice` 產生。
+  - E-3：第 4 條只用 `VOLATILITY_CAP_ID` 辨識，不靠名稱、`index` 或排列位置。
+  - E-4：`buildLimitNotices` 不新增參數。補 4.1 (b) 的觸發，用的就是 RC-960 隱藏數值所用的同一個第三參數。
+  - E-5：2-O 的計數用單一 `filter` 求出，不另外 concat 或 push。`violated` 的上限一律不計入 2-O。
+  - E-6：`NOT_EVALUABLE_EXCLUDED_LIMIT_ID` 和 2-V／2-M 依狀態過濾（D-4）零差異。
+  - E-7：不改寫、不複製後製 `card.limits_check` 的任何狀態值，`buildLimitNotices` 維持純函式。
+  - E-8：第三參數為 false 時，回傳值和 base 深度相等（F-T18 斷言 6）。
+  - E-9：`app/lib/limitNotices.ts:50` 的 `notEvaluableNotice` 說明、2-O 的過濾式和檔頭，改寫成反映補 4.1。註解本文用英文，旁邊加追溯標記，字串逐字為「風控 2026-11-30 補充四修訂 2-O 計數（RC-1078）；失效條件 T1、補 4.10」。
+  - E-10：PR 說明附 P-1 的書面確認、`unusable` 快照的 `-u` diff，以及風控對補充四的核可紀錄。
+
+### 補四 3. Consequences（後果）
+- 好處：
+  - 主視圖不再漏掉清單上已經標成無法評估的第 4 條，畫面和清單分類一致；
+  - 不用新字面，只動 1 支檔，`usable` 零差異；
+  - 資料不足卡自動一致。
+- 壞處：
+  - 2-O 的計數依賴前端判定，C-5 讀法修訂；
+  - 第 4 條的分類在兩處各寫一份，靠 F-T18 斷言 8 防止漂移；
+  - F-T16、F-T17 各多一個例外，閱讀時要對照三份補充；
+  - 要更新 `unusable` 的快照。
+- 殘餘風險：
+  - 清單找不到第 4 條 id、改附 W-14b 時，主視圖仍可能沒有上限區塊；
+  - 登記後後端依 S1 回 `advice=None`，這個情境只剩「前端判定比後端嚴」時才會出現；
+  - P-1 的反方向（清單判定 `unusable`、決策卡第三參數為 false）時，清單仍可能多出第 4 條；依現行碼兩者同源（`app/position/[symbol]/page.tsx:147-155`、`:253`），只差在 bars 是空陣列或 `no_price`，預期不發生。
+
+### 補四 4. 未決事項
+- F-3、F-2：依補 4.4，讓第三參數在 `gap`、未知值時為 true，並補 F-T18 的對應案例。
+- 後合併的 PR（本補充小 PR、補充三小 PR、F-3 之一）：rebase 後補齊 F-T17、F-T18 的案例。
