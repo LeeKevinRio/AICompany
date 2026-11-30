@@ -739,3 +739,34 @@ describe("RC-960 to RC-962: cap 4 figures in the decision card's violation sente
     }
   });
 });
+
+describe("M-1 / M-2: symmetric and candidate cases", () => {
+  const V4 = { status: "violated" as const, observed: 0.31, threshold: 0.2 };
+
+  it("M-1: same cap 4 violated fixture, usable: both the list row and the decision card show the 31% figure; unusable: neither does", () => {
+    const base = heldHold();
+    const card = base.advice;
+    if (card === null) throw new Error("card");
+    const limits = makeLimits().map((l) => (l.id === "per_trade_loss" ? { ...l, ...V4 } : l));
+    const response: AdviceResponse = { ...base, advice: { ...card, limits_check: limits } };
+    const figure = formatPercent(0.31);
+    for (const unusable of [false, true]) {
+      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable: unusable }));
+      const dc = decisionCard(response, "cost", unusable);
+      const listShows = list.includes(`觀察值：${figure}`);
+      const cardShows = dc.includes(figure);
+      expect(listShows, `list, unusable=${unusable}`).toBe(!unusable);
+      expect(cardShows, `card, unusable=${unusable}`).toBe(!unusable);
+    }
+  });
+
+  it("M-2: candidate with blocked_notices and unusable bars: the decision card shows no blocked content", () => {
+    const base = candidateAdd();
+    const card = base.advice;
+    if (card === null) throw new Error("card");
+    const blocked = "加碼建議被第 1 條上限（單一標的佔比上限）擋下。";
+    const response: AdviceResponse = { ...base, advice: { ...card, blocked_action: "add", blocked_notices: [blocked] } };
+    expect(decisionCard(response, "close-not-held", true)).not.toContain(blocked);
+    expect(buildLimitNotices(response.advice as NonNullable<AdviceResponse["advice"]>, "candidate", true).blockedNotices).toEqual([]);
+  });
+});
