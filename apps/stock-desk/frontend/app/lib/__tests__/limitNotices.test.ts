@@ -405,10 +405,20 @@ describe("DecisionCardBody — 上限區塊的位置與呈現（C-5、C-6）", (
     expect(html).not.toContain("無法評估，不代表已通過");
   });
 
-  it("no_action（insufficient_data）：不渲染上限區塊", () => {
+  // 行為變更（風控 RC-1060）：資料不足卡（no_action）原本「不渲染上限區塊」，改為顯示 2-V／2-M 與 2-O，
+  // 但不顯示 2-R 與加碼被擋句。風控 2026-11-30 補充三修訂 C-5 讀法（RC-1060）；失效條件 T1。
+  it("行為變更（風控 RC-1060）：no_action（insufficient_data）顯示違規句，不顯示 2-R 與被擋句", () => {
     const html = render(
-      makeCard({ action: "insufficient_data", aggregated_action: "insufficient_data", limits_check: [CAP1_VIOLATED] }),
+      makeCard({
+        action: "insufficient_data",
+        aggregated_action: "insufficient_data",
+        limits_check: [CAP1_VIOLATED, CAP2_NOT_EVALUABLE],
+        blocked_notices: [BLOCKED],
+      }),
     );
-    expect(html).not.toContain("已違反");
+    expect(html).toContain("已違反第 1 條上限：單一標的佔比 35.79%（上限 15.00%）");
+    expect(html).toContain("另有 1 條上限無法評估，不代表已通過；見下方建議卡。");
+    expect(html).not.toContain("不代表你的部位在上限內");
+    expect(html).not.toContain(BLOCKED);
   });
 });

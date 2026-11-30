@@ -575,3 +575,28 @@ export const CANDIDATE_COVERAGE_UNUSABLE_BARS = "本次規則覆蓋度不顯示�
  */
 export const ADVICE_OPPOSING_DIRECTIONS_NOTE =
   "本次同時命中方向相反的規則，無論上方操作摘要呈現的是什麼，這兩個方向的規則都已命中。";
+
+/**
+ * W-21 (RC-1019 current defect): the first line of the advice card's expanded content on an
+ * insufficient-data card. Drafted by creative-lead, reviewed verbatim by risk-compliance-officer
+ * (RC-1045); the wording, punctuation included, must not change. It is a string literal, not an
+ * alias of another constant. Shown on every insufficient-data card in every daily-bar verdict state.
+ * It names only the matched-rules and skipped-rules sections and deliberately not the limits check
+ * (RC-1042), and it points nowhere.
+ */
+export const ADVICE_CARD_XREF_INSUFFICIENT_DATA = "本次沒有產生結論；本卡以下的命中規則與跳過的規則不是結論，也不是操作建議。";
+
+/**
+ * First layer of the advice card's first-line selection. Inputs are only the single-source judgement
+ * result (`isInsufficientDataCard`, `operationSummary.ts`) and the daily-bar verdict state; the card,
+ * `held` and `direction_weights` are never read. Returns `null` when the card is not an
+ * insufficient-data card, which means "fall through to the next layer" (today the unchanged
+ * `ADVICE_CARD_XREF_TO_SUMMARY`; F-3 plugs the W-19 picker into that layer without changing this
+ * signature). The verdict state does not change the result for an insufficient-data card.
+ */
+export function pickAdviceCardXrefInsufficientLayer(
+  isInsufficientDataCard: boolean,
+  _verdict: string | null,
+): string | null {
+  return isInsufficientDataCard ? ADVICE_CARD_XREF_INSUFFICIENT_DATA : null;
+}

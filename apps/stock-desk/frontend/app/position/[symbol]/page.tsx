@@ -19,8 +19,8 @@ import { TECHNICAL_SECTION_NO_DATA_STATEMENT, evaluateDailyBarsUsability } from 
 import { ENTRY_PANEL_TITLE, buildEntryFooterItems } from "../../lib/entryObservationWording";
 import { PageFooterDisclosures } from "../../components/PageFooterDisclosures";
 import type { FooterGroup } from "../../components/PageFooterDisclosures";
-import { NON_REALTIME_NOTICE } from "../../lib/adviceWording";
-import { buildSummaryFooterItems } from "../../lib/operationSummary";
+import { NON_REALTIME_NOTICE, pickAdviceCardXrefInsufficientLayer } from "../../lib/adviceWording";
+import { buildSummaryFooterItems, isInsufficientDataCard } from "../../lib/operationSummary";
 import { buildFooterGuidance } from "../../lib/footerDisclosureWording";
 import { ADVICE_CARD_XREF_TO_SUMMARY, PAGE_LEVEL_DISCLOSURE_SECTION_TITLE } from "../../lib/sectionTaglines";
 import { ADVICE_CARD_TITLE, LEVERAGE_CHAPTER_TITLE, OPERATION_SUMMARY_TITLE, TECHNICAL_ANALYSIS_TITLE } from "../../lib/sectionTitles";
@@ -153,6 +153,11 @@ export default function PositionDetailPage() {
   // ADR-delta F-1: the SAME verdict drives the replaced advice presentation (operation summary, advice card,
   // limits list, candidate footer). Only `unusable` counts; no new state.
   const barsUnusable = dailyBarsUsability?.status === "unusable";
+  // W-21: first-line layer for the advice card; `null` = not an insufficient-data card (next layer).
+  const xrefInsufficientLayer = pickAdviceCardXrefInsufficientLayer(
+    advice.data !== undefined && isInsufficientDataCard(advice.data),
+    dailyBarsUsability?.status ?? null,
+  );
 
   const entryLevels =
     bars.data && bars.data.status === "ok"
@@ -586,7 +591,16 @@ export default function PositionDetailPage() {
             </summary>
             <div className="space-y-3 border-t border-neutral-800 p-5">
               {/* CEO 第二次裁定 2026-09-19：R9 交叉引用句從 summary 第二行移進展開內容第一行，字面不動。 */}
-              <p className="text-xs text-neutral-400">{ADVICE_CARD_XREF_TO_SUMMARY}</p>
+              {/*
+                W-21 (RC-1019): an insufficient-data card gets its own first line in every verdict state; the
+                judgement is the single `isInsufficientDataCard`, the sentence comes only from the picker.
+                Any other card keeps the unchanged sentence below (F-3 plugs W-19 into that layer).
+              */}
+              {xrefInsufficientLayer !== null ? (
+                <p className="text-xs text-neutral-400">{xrefInsufficientLayer}</p>
+              ) : (
+                <p className="text-xs text-neutral-400">{ADVICE_CARD_XREF_TO_SUMMARY}</p>
+              )}
               <p className="text-xs text-neutral-400">
                 {advice.data.held
                   ? `以目前持倉評估（部位 ID：${advice.data.position_ids.join("、")}）。`
