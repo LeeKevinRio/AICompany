@@ -3,9 +3,10 @@
  * main view 2-O also counts cap 4 (`VOLATILITY_CAP_ID`) in every status but `violated`, because the limits list
  * shows it as 「無法評估」 then. Test kind: 行為新增 (風控 RC-1078).
  *
- * Not covered here by design: the `no_action` case (it needs the supplement-three limit block; the PR merged
- * later adds it), and the verdict states `gap` (F-3) and unknown value (F-2); the verdict type only has
- * `usable` and `unusable` today, so `empty` is an empty bar array and null is a missing verdict.
+ * `no_action` (the insufficient-data card, supplement three K-25) is covered by the third fixture: its 2-O follows
+ * the same rule as a held card (K-26). Not covered here by design: the verdict states `gap` (F-3) and unknown
+ * value (F-2); the verdict type only has `usable` and `unusable` today, so `empty` is an empty bar array and null
+ * is a missing verdict.
  */
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -20,6 +21,8 @@ import { limitStatusLabel } from "../../../lib/format";
 import {
   badBars,
   candidateAdd,
+  makeCard,
+  makeResponse,
   goodBars,
   heldDowngradedHold,
   heldHold,
@@ -94,17 +97,33 @@ function outsideAnyDetails(html: string, needle: string): boolean {
 }
 
 const NOTICE_MARK = "無法評估，不代表已通過";
-const FIXTURES: ReadonlyArray<{ name: string; response: () => AdviceResponse }> = [
-  { name: "held hold", response: heldHold },
-  { name: "held replaced (downgraded hold)", response: heldDowngradedHold },
-  { name: "candidate add", response: candidateAdd },
+/** The insufficient-data card (decision card kind `no_action`): no rules, no direction weights. */
+function insufficientData(): AdviceResponse {
+  return makeResponse(
+    makeCard({
+      action: "insufficient_data",
+      aggregated: "insufficient_data",
+      rules: [],
+      directions: [],
+      evaluation: { total_rules: 3, evaluated_rules: 0, matched_rules: 0, data_completeness: 0, skipped_rules: [] },
+    }),
+    true,
+  );
+}
+
+type Kind = "held" | "candidate" | "no_action";
+const FIXTURES: ReadonlyArray<{ name: string; kind: Kind; response: () => AdviceResponse }> = [
+  { name: "held hold", kind: "held", response: heldHold },
+  { name: "held replaced (downgraded hold)", kind: "held", response: heldDowngradedHold },
+  { name: "candidate add", kind: "candidate", response: candidateAdd },
+  { name: "no_action (insufficient data)", kind: "no_action", response: insufficientData },
 ];
 
 describe("F-T18 assertion 1: unusable, cap 4 passed, nothing else abnormal", () => {
   for (const f of FIXTURES) {
     it(`${f.name}: 2-O counts one and sits outside any <details>`, () => {
       const response = withLimits(f.response(), {});
-      const kind = response.held ? "held" : "candidate";
+      const kind = f.kind;
       const n = buildLimitNotices(cardOf(response), kind, true);
       expect(n.notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(1, false));
       expect(n.hasAny).toBe(true);
@@ -117,7 +136,7 @@ describe("F-T18 assertion 1: unusable, cap 4 passed, nothing else abnormal", () 
     for (const f of FIXTURES) {
       const passed = withLimits(f.response(), {});
       const unknown = withLimits(f.response(), { [VOLATILITY_CAP_ID]: UNKNOWN_STATUS });
-      const kind = passed.held ? "held" : "candidate";
+      const kind = f.kind;
       expect(buildLimitNotices(cardOf(unknown), kind, true)).toEqual(buildLimitNotices(cardOf(passed), kind, true));
       expect(buildLimitNotices(cardOf(unknown), kind, true).notEvaluableNotice).toBe(
         buildNotEvaluableLimitsNotice(1, false),
@@ -131,7 +150,7 @@ describe("F-T18 assertion 1: unusable, cap 4 passed, nothing else abnormal", () 
 describe("F-T18 assertion 2: other abnormal limits with cap 4 passed", () => {
   it("another not_evaluable: the count is 2; another violated: the 「另有」 wording of the same builder", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       const two = withLimits(f.response(), { sector_weight: "not_evaluable" });
       expect(buildLimitNotices(cardOf(two), kind, true).notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(2, false));
       const viol = withLimits(f.response(), { single_position_weight: "violated" });
@@ -144,7 +163,7 @@ describe("F-T18 assertion 2: other abnormal limits with cap 4 passed", () => {
 describe("F-T18 assertion 3: cap 4 not_evaluable is counted once", () => {
   it("count is 1, not 2", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       const response = withLimits(f.response(), { [VOLATILITY_CAP_ID]: "not_evaluable" });
       expect(buildLimitNotices(cardOf(response), kind, true).notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(1, false));
       expect(listNotEvaluableRows(response).length).toBe(1);
@@ -155,7 +174,7 @@ describe("F-T18 assertion 3: cap 4 not_evaluable is counted once", () => {
 describe("F-T18 assertion 4: cap 4 violated is not counted by 2-O", () => {
   it("2-O is null, the figures stay hidden (RC-960), the violation goes through 2-V", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       const response = withLimits(f.response(), { [VOLATILITY_CAP_ID]: "violated" });
       const n = buildLimitNotices(cardOf(response), kind, true);
       expect(n.notEvaluableNotice).toBeNull();
@@ -170,7 +189,7 @@ describe("F-T18 assertion 4: cap 4 violated is not counted by 2-O", () => {
 describe("F-T18 assertion 5: only cap 5 not_evaluable", () => {
   it("2-O stays null (D-4), also while unusable", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       const response = withLimits(f.response(), { kelly_fraction: "not_evaluable" });
       // cap 4 is passed here, so while unusable it is the one counted; cap 5 alone never is
       expect(buildLimitNotices(cardOf(response), kind, false).notEvaluableNotice).toBeNull();
@@ -185,7 +204,7 @@ describe("F-T18 assertion 6 and E-8: usable, empty, null keep today's output", (
   const STATUSES: LimitStatus[] = ["passed", "violated", "not_evaluable", UNKNOWN_STATUS];
   it("a false third argument equals the default call, and 2-O follows the pre-change rule only", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       for (const cap4 of STATUSES) {
         for (const other of [{}, { sector_weight: "not_evaluable" as const }, { kelly_fraction: "not_evaluable" as const }]) {
           const card = cardOf(withLimits(f.response(), { [VOLATILITY_CAP_ID]: cap4, ...other }));
@@ -216,6 +235,22 @@ describe("F-T18 assertion 6 and E-8: usable, empty, null keep today's output", (
   });
 });
 
+describe("K-25 / K-26: the insufficient-data card counts 2-O exactly like a held card", () => {
+  it("same limits_check, same verdict flag: the same notEvaluableNotice and hasAny as held", () => {
+    for (const cap4 of ["passed", "violated", "not_evaluable", UNKNOWN_STATUS] as const) {
+      for (const other of [{}, { sector_weight: "not_evaluable" as const }, { single_position_weight: "violated" as const }]) {
+        for (const flag of [true, false]) {
+          const patch = { [VOLATILITY_CAP_ID]: cap4, ...other };
+          const none = buildLimitNotices(cardOf(withLimits(insufficientData(), patch)), "no_action", flag);
+          const held = buildLimitNotices(cardOf(withLimits(heldHold(), patch)), "held", flag);
+          expect(none.notEvaluableNotice).toBe(held.notEvaluableNotice);
+          expect(none.hasAny).toBe(held.hasAny);
+        }
+      }
+    }
+  });
+});
+
 describe("F-T18 assertion 7: held_replaced and the candidate branch keep 2-O", () => {
   it("2-O is rendered while the headline is replaced (RC-950)", () => {
     for (const f of [FIXTURES[1]!, FIXTURES[2]!]) {
@@ -238,7 +273,7 @@ describe("F-T18 assertion 8: inclusion, every counted limit is marked not evalua
     for (const [name, patch] of CASES) {
       it(`${f.name}, ${name}: the count equals the non-Kelly not-evaluable rows of the list`, () => {
         const response = withLimits(f.response(), patch);
-        const kind = response.held ? "held" : "candidate";
+        const kind = f.kind;
         const n = buildLimitNotices(cardOf(response), kind, true);
         const rows = listNotEvaluableRows(response);
         const hasViolation = cardOf(response).limits_check.some((l) => l.status === "violated");
@@ -251,7 +286,7 @@ describe("F-T18 assertion 8: inclusion, every counted limit is marked not evalua
 describe("F-T18 assertion 9: a limits_check without cap 4", () => {
   it("2-O follows the current rule while unusable too", () => {
     for (const f of FIXTURES) {
-      const kind = f.response().held ? "held" : "candidate";
+      const kind = f.kind;
       const clean = withLimits(f.response(), {}, true);
       expect(buildLimitNotices(cardOf(clean), kind, true).notEvaluableNotice).toBeNull();
       const one = withLimits(f.response(), { sector_weight: "not_evaluable" }, true);
