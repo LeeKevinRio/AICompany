@@ -127,3 +127,18 @@ export function buildDecisionCardUnusableBarsLine1(closeLabel: string, stopLabel
 }
 
 export const DECISION_CARD_UNUSABLE_BARS_SECOND_LINE = `本卡依規則得出的結論與「${DECISION_CARD_QUANTITY_LABEL}」也用到同一批日線資料，可能同樣受到影響。`;
+
+/**
+ * ADR-delta F-1 W-5a (risk-final, RC-922): the quantity cell's value when the
+ * shared daily-bar verdict is "unusable" (held and candidate alike); the cell
+ * label stays `DECISION_CARD_QUANTITY_LABEL`. Composed from the approved cause
+ * constant so the two can never drift.
+ */
+export const QUANTITY_UNUSABLE_BARS_CELL = `不顯示：${DECISION_CARD_UNUSABLE_BARS_CAUSE}`;
+
+/**
+ * ADR-delta F-1 W-11 (risk-final, RC-926): second line when the held headline
+ * is replaced (non-defensive or direction unknown); the defensive branch keeps
+ * `DECISION_CARD_UNUSABLE_BARS_SECOND_LINE`. Differs from it only in the tail.
+ */
+export const DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN = `本卡依規則得出的結論與「${DECISION_CARD_QUANTITY_LABEL}」也不顯示：它們用到同一批日線資料。`;
