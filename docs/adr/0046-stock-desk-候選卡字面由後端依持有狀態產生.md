@@ -199,7 +199,7 @@
 **PR-0**
 - 0-1：numstat 只能有 `engine.py`、`api/advice.py`、後端測試檔、一個 G-3 前端原始碼掃描測試檔，以及 `scripts/drawdown_rule_diff.py`。`scripts/drawdown_rule_diff.py` 的 diff 只能是兩處 `build_advice` 呼叫各新增一行 `held=False`，以及說明理由的英文註解行，並放在獨立的 commit。理由：這支腳本的 context 是未持有（`PortfolioContext(symbol=symbol, close=close)`，檔頭寫明 candidate），而且只讀 `action`；依 D-2，`action` 是不受 `held` 影響的機器值，所以腳本輸出不變。`tests/test_drawdown_rule_diff.py` 的斷言零修改，全部通過。
 - 0-2：`held=True` 和 `held=False` 的輸出，都和改動前逐位元組相同。
-- 0-3：`build_advice` 的呼叫端以測試窮舉：`app/` 和 `scripts/` 底下所有非測試檔裡的呼叫端，集合必須剛好等於 {`app/api/advice.py`、`scripts/drawdown_rule_diff.py`}；`scripts/` 底下的呼叫一律傳字面值 `held=False`。新增呼叫端卻沒有更新這個集合，就判失敗。之後新增任何呼叫端，都必須依 D-1 從可查證的來源取得 `held`；判斷不了是否持有時，傳 `False`。
+- 0-3：`build_advice` 的呼叫端以測試窮舉：`apps/stock-desk/backend/` 底下所有非測試的 `.py` 檔（排除 `tests/`，以及虛擬環境和第三方套件目錄），凡是引用 `build_advice` 的地方，包括直接呼叫、經模組屬性呼叫、import 別名、當成函式物件傳遞，以 AST 判定，不以字串比對；所在檔案的集合必須剛好等於 {`app/api/advice.py`、`scripts/drawdown_rule_diff.py`}。`scripts/drawdown_rule_diff.py` 的呼叫一律傳字面值 `held=False`，不得經 `**kwargs` 傳入。新增呼叫端卻沒有更新這個集合，就判失敗；更新這個集合要送風控核對。面向使用者的路徑，`held` 一律依 D-1 取自 `book.held`；只有不面向使用者、而且 context 不含部位的離線腳本，才可以傳字面值 `held=False`。判斷不了是否持有時，傳 `False`。
 
 **PR-C**
 - C-1：numstat 只能有 `limits.py`、`kelly_wording.py`、`engine.py`、`candidateCardWording.ts`、測試檔。
