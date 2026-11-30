@@ -19,6 +19,7 @@
  * `componentWordingScan.test.ts` 有守門測試。
  */
 import { pickRuleForAction } from "./ruleSelection";
+import { ruleDirection } from "./ruleDirection";
 import type { AdviceCard, AdviceResponse, CardAction } from "./types";
 import {
   AS_OF_CALENDAR_UNCONFIRMED_STATEMENT,
@@ -29,6 +30,7 @@ import {
   buildCandidateSupportiveComposition,
   buildRulesStatement,
   buildStaleDataProminentNotice,
+  CANDIDATE_COVERAGE_UNUSABLE_BARS,
   CANDIDATE_CONFIDENCE_NOT_COMPARABLE_NOTE,
   CANDIDATE_EVIDENCE_NOTICE,
   CANDIDATE_HEADING_LABEL,
@@ -186,7 +188,41 @@ export interface NoActionSummary {
 
 export type OperationSummaryModel = HeldSummary | CandidateSummary | NoPriceSummary | NoActionSummary;
 
-const DEFENSIVE_ACTIONS: readonly CardAction[] = ["reduce", "stop_loss", "take_profit"];
+export const DEFENSIVE_ACTIONS: readonly CardAction[] = ["reduce", "stop_loss", "take_profit"];
+
+/**
+ * ADR-delta F-1 (5.1 / 5.2): which presentation a card gets while the shared
+ * daily-bar verdict is "unusable". `null` = no change (verdict usable, or a
+ * kind that carries no conclusion to replace).
+ *  - `held_defensive`: the held conclusion is defensive; its label stays, with
+ *    the approved note (W-6a) and the unchanged second line.
+ *  - `held_replaced`: every other held case, direction unknown included
+ *    (fail-closed): the headline is replaced (W-4).
+ *  - `candidate`: the candidate composition is replaced (W-10).
+ */
+export type UnusableBarsBranch = "held_defensive" | "held_replaced" | "candidate";
+
+/**
+ * The card's own direction, read ONLY from `direction_weights[].actions` the
+ * same way `ruleDirection` does (never from a client-side action table). An
+ * action listed under no direction is not defensive (fail-closed).
+ */
+export function isCardActionDefensive(card: Pick<AdviceCard, "action" | "direction_weights">): boolean {
+  return ruleDirection(card, card.action) === "defensive";
+}
+
+export function resolveUnusableBarsBranch(
+  model: OperationSummaryModel,
+  card: Pick<AdviceCard, "action" | "direction_weights"> | null,
+  barsUnusable: boolean,
+): UnusableBarsBranch | null {
+  if (!barsUnusable) return null;
+  if (model.kind === "candidate") return "candidate";
+  if (model.kind === "held") {
+    return card !== null && isCardActionDefensive(card) ? "held_defensive" : "held_replaced";
+  }
+  return null;
+}
 
 /**
  * True when the card's conclusion came straight from the rules, i.e.
@@ -435,7 +471,7 @@ export function buildOperationSummary(
  * `operationSummary.test.ts` pin both branches so a sunk sentence can never
  * silently become a deleted one.
  */
-export function buildSummaryFooterItems(response: AdviceResponse): string[] {
+export function buildSummaryFooterItems(response: AdviceResponse, barsUnusable = false): string[] {
   const model = buildOperationSummary(response);
   // CEO 第二次裁定 2026-09-06（推翻風控 A+1～A+3）：notComparableNote、
   // asOfStatement 亦下沉；順序沿用面板原本的呈現順序。
@@ -445,7 +481,9 @@ export function buildSummaryFooterItems(response: AdviceResponse): string[] {
   // neutral-400) — the panel now renders it itself, exactly once, so it is
   // deliberately dropped from this list rather than rendered twice.
   if (model.kind === "candidate") {
-    return [model.notComparableNote, model.coverageStatement, model.required.asOfStatement, model.required.rulesStatement];
+    // ADR-delta F-1 W-15: the coverage percentage is not shown while the shared daily-bar verdict is "unusable".
+    const coverage = barsUnusable ? CANDIDATE_COVERAGE_UNUSABLE_BARS : model.coverageStatement;
+    return [model.notComparableNote, coverage, model.required.asOfStatement, model.required.rulesStatement];
   }
   if (model.kind === "held") return [model.required.asOfStatement, model.required.rulesStatement];
   return [];

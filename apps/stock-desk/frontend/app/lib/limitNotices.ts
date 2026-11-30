@@ -58,13 +58,26 @@ export function limitShortName(name: string): string {
   return name.replace(/上限$/, "");
 }
 
-function describe(limit: LimitCheck): {
+/**
+ * ADR-delta F-1: cap 4 (the one sized by recent volatility, ATR) is identified
+ * by the backend's fixed limit id (`LIMIT_IDS` in
+ * `apps/stock-desk/backend/app/advice/limits.py`: "per_trade_loss", the fourth
+ * entry; `PRICE_INPUT_LIMIT_IDS` there holds only this id), never by its wording
+ * or its position in the list. Keep in step with that tuple by hand. Shared by
+ * the limits list row and the decision card's violation sentence.
+ */
+export const VOLATILITY_CAP_ID = "per_trade_loss";
+
+function describe(limit: LimitCheck, hideNumbers: boolean): {
   index: number;
   shortName: string;
   observed: string | null;
   threshold: string | null;
 } {
-  const complete = limit.observed !== null && limit.threshold !== null;
+  // 風控 2026-11-30 RC-960；失效條件：cap 4 的 observed 不再依日線/ATR 計算，或 unusable 判定邏輯變更
+  // While the daily-bar verdict is unusable, cap 4's figures (computed from the same ATR) are withheld: passing
+  // null makes the approved wording builders take their no-number branch. Identified by id only.
+  const complete = !hideNumbers && limit.observed !== null && limit.threshold !== null;
   return {
     index: limit.index,
     shortName: limitShortName(limit.name),
@@ -76,7 +89,9 @@ function describe(limit: LimitCheck): {
 export function buildLimitNotices(
   card: AdviceCard,
   kind: "held" | "candidate",
+  barsUnusable = false,
 ): LimitNotices {
+  const hides = (limit: LimitCheck): boolean => barsUnusable && limit.id === VOLATILITY_CAP_ID;
   // D-4: by status only; a disabled cap (5-K) is never `violated`.
   const violated = card.limits_check.filter((limit) => limit.status === "violated");
   const notEvaluable = card.limits_check.filter(
@@ -86,12 +101,12 @@ export function buildLimitNotices(
   let violationTitle: string | null = null;
   let violationLines: string[] = [];
   if (violated.length === 1) {
-    const only = describe(violated[0]!);
+    const only = describe(violated[0]!, hides(violated[0]!));
     violationLines = [buildSingleViolationLine(only.index, only.shortName, only.observed, only.threshold)];
   } else if (violated.length >= 2) {
     violationTitle = buildMultiViolationTitle(violated.length);
     violationLines = violated.map((limit) => {
-      const d = describe(limit);
+      const d = describe(limit, hides(limit));
       return buildMultiViolationLine(d.index, d.shortName, d.observed, d.threshold);
     });
   }

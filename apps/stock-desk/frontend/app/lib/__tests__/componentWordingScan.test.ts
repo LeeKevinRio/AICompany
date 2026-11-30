@@ -219,6 +219,31 @@ import {
 } from "../decisionCardWording";
 import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import {
+  ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
+  ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
+  CANDIDATE_COVERAGE_UNUSABLE_BARS,
+  CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+  HELD_UNUSABLE_BARS_HEADLINE,
+  INSUFFICIENT_DATA_NO_EVALUATION as F1_INSUFFICIENT_DATA_NO_EVALUATION,
+  MATCHED_RULES_EMPTY_UNUSABLE_BARS,
+  MATCHED_RULES_HEADING_UNUSABLE_BARS,
+  OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE,
+  OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY,
+  QUANTITY_UNUSABLE_BARS_STATEMENT,
+  VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
+  VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+  VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
+} from "../adviceWording";
+import {
+  DECISION_CARD_QUANTITY_LABEL as F1_QUANTITY_LABEL,
+  DECISION_CARD_UNUSABLE_BARS_CAUSE as F1_CAUSE,
+  DECISION_CARD_UNUSABLE_BARS_SECOND_LINE as F1_SECOND_LINE_KEPT,
+  DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
+  QUANTITY_UNUSABLE_BARS_CELL,
+} from "../decisionCardWording";
+import { ADVICE_HIT_COUNT_UNUSABLE_BARS } from "../oneLinerWording";
+import { limitStatusLabel as f1LimitStatusLabel } from "../format";
+import {
   buildListingOrderSentence,
   buildLookbackChip,
   DEMO_DATA_CARD_WARNING,
@@ -1162,7 +1187,7 @@ describe("個股頁減負 新字面與頁級揭露區守門", () => {
       "utf8",
     );
     const technical = pageSource.indexOf(`{TECHNICAL_ANALYSIS_TITLE}</h2>`);
-    const summary = pageSource.indexOf("<OperationSummaryPanel advice={advice} />");
+    const summary = pageSource.indexOf("<OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />");
     const keyLevels = pageSource.indexOf("<KeyLevelsPanel");
     const footer = pageSource.indexOf("<PageFooterDisclosures groups={footerGroups} />");
     const mainClose = pageSource.lastIndexOf("</main>");
@@ -1508,7 +1533,7 @@ describe("揭露下沉頁尾 守門", () => {
     // 六組 `items:` 各自接到對應 builder（風控第二次裁定後 required：下沉不得等同刪除）。
     for (const [title, needle] of [
       ["PAGE_LEVEL_DISCLOSURE_SECTION_TITLE", "items: [NON_REALTIME_NOTICE]"],
-      ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data)"],
+      ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data, barsUnusable)"],
       ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars)"],
       ["TECHNICAL_ANALYSIS_TITLE", "buildTechnicalFooterItems(signals.data.signals)"],
       ["ADVICE_CARD_TITLE", "buildAdviceFooterItems(advice.data.advice)"],
@@ -2115,7 +2140,7 @@ describe("六項觀察條件 守門（T1～T14）", () => {
   });
 
   it("T9（一眼一句 §2.1 改序）：位置——操作摘要 → 關鍵價位參考 → 六項觀察條件；頁尾組同序", () => {
-    const summary = pageSrc.indexOf("<OperationSummaryPanel advice={advice} />");
+    const summary = pageSrc.indexOf("<OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />");
     const keyLevels = pageSrc.indexOf("<KeyLevelsPanel");
     const entry = pageSrc.indexOf("<EntryObservationPanel");
     expect(summary).toBeGreaterThan(-1);
@@ -2759,7 +2784,7 @@ describe("AdviceCardView 資料截至行（D-1 (b)）原始碼守門", () => {
     // N-156 (ADR-0032) adds a fourth, the list-level settings-fallback sentence,
     // from the same response; all four are pinned, in order.
     expect(pageSrc).toMatch(
-      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s*\/>/,
+      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s+barsUnusable=\{barsUnusable\}\s*\/>/,
     );
   });
 
@@ -3066,5 +3091,141 @@ describe("K-13（ADR-0019 D-5）：列層 as_of 不得以「取得」顯示", ()
       }
       expect(/formatDateTime\([^)]*_bar_date/.test("formatDateTime(chapter.drag.index_last_bar_date)")).toBe(true);
     });
+  });
+});
+
+/**
+ * ADR-delta F-1 (risk-final wording, RC-920 to RC-934,
+ * `work/reviews/2026-11-30-ADR-δ-F-1畫面字面逐字審-RC920至RC934-風控.md`): the sixteen
+ * literals shown while the shared daily-bar verdict is "unusable", pinned byte
+ * for byte, plus the RC-934 constraints (cause clause and labels equal the
+ * existing approved constants; punctuation; banned-term scan of the rendered
+ * values, since `adviceWording.ts` itself is not source-scanned).
+ */
+describe("ADR-delta F-1 final wording (RC-934): verbatim pins", () => {
+  const PINNED: ReadonlyArray<readonly [string, string, string]> = [
+    ["W-4", HELD_UNUSABLE_BARS_HEADLINE, "本次不提供操作評估：目前沒有可用的日線資料"],
+    ["W-5a", QUANTITY_UNUSABLE_BARS_CELL, "不顯示：目前沒有可用的日線資料"],
+    ["W-5b", QUANTITY_UNUSABLE_BARS_STATEMENT, "「股數參考」不顯示：目前沒有可用的日線資料。"],
+    [
+      "W-6a",
+      OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE,
+      "上方標籤與「詳細」裡的反面論點、失效條件，都是依本頁判定為不可用的日線資料得出的，可能受到影響。",
+    ],
+    [
+      "W-6b",
+      OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY,
+      "「詳細」裡的反面論點與失效條件，是依本頁判定為不可用的日線資料得出的，可能受到影響，僅供追溯。",
+    ],
+    ["W-7", ADVICE_HIT_COUNT_UNUSABLE_BARS, "命中數不顯示：目前沒有可用的日線資料"],
+    ["W-8", ADVICE_EVALUATION_ROW_UNUSABLE_BARS, "本次規則評估的條數統計與資料完整度不顯示：目前沒有可用的日線資料。"],
+    ["W-10", CANDIDATE_UNUSABLE_BARS_COMPOSITION, "本次不提供評估結論：目前沒有可用的日線資料。"],
+    [
+      "W-11",
+      DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
+      "本卡依規則得出的結論與「股數參考」也不顯示：它們用到同一批日線資料。",
+    ],
+    ["W-12a", MATCHED_RULES_HEADING_UNUSABLE_BARS, "命中規則（條數不顯示）"],
+    ["W-12b", MATCHED_RULES_EMPTY_UNUSABLE_BARS, "這裡沒有列出命中的規則，不代表規則都沒有命中：目前沒有可用的日線資料。"],
+    ["W-13", ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE, "以下規則明細是依本頁判定為不可用的日線資料得出的，可能受到影響，僅供追溯。"],
+    ["W-14 status (existing label, reused)", f1LimitStatusLabel("not_evaluable"), "無法評估"],
+    ["W-14a", VOLATILITY_CAP_UNUSABLE_BARS_NOTE, "依近期波動計算的上限無法評估：目前沒有可用的日線資料。"],
+    [
+      "W-14b",
+      VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
+      "這份清單中依近期波動計算的那一項上限無法評估：目前沒有可用的日線資料；該項即使顯示通過，也不代表符合上限。",
+    ],
+    [
+      "W-14c",
+      VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
+      "這項違規是依本頁判定為不可用的日線資料得出的，可能受到影響，但不代表沒有違反。",
+    ],
+    ["W-15", CANDIDATE_COVERAGE_UNUSABLE_BARS, "本次規則覆蓋度不顯示：目前沒有可用的日線資料。"],
+  ];
+
+  it("there are exactly seventeen pinned literals (the sixteen of RC-934 plus W-14c, RC-955), each byte for byte", () => {
+    expect(PINNED).toHaveLength(17);
+    for (const [id, actual, expected] of PINNED) {
+      expect(actual, id).toBe(expected);
+    }
+  });
+
+  it("RC-934 item 1: the cause clause equals DECISION_CARD_UNUSABLE_BARS_CAUSE wherever it is used", () => {
+    expect(F1_CAUSE).toBe("目前沒有可用的日線資料");
+    for (const [id, actual] of PINNED) {
+      if (id === "W-6a" || id === "W-6b" || id === "W-11" || id === "W-13" || id === "W-14c" || id === "W-12a" || id === "W-14 status (existing label, reused)") {
+        continue;
+      }
+      expect(actual, id).toContain(F1_CAUSE);
+    }
+    // "X not shown: {cause}" sentences: the clause after the full-width colon IS the cause.
+    for (const text of [
+      QUANTITY_UNUSABLE_BARS_CELL,
+      QUANTITY_UNUSABLE_BARS_STATEMENT,
+      ADVICE_HIT_COUNT_UNUSABLE_BARS,
+      ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
+      CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+      CANDIDATE_COVERAGE_UNUSABLE_BARS,
+      VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+    ]) {
+      expect(text.slice(text.indexOf("：") + 1).replace(/。$/, "")).toBe(F1_CAUSE);
+    }
+  });
+
+  it("RC-934 item 1: W-4 starts with INSUFFICIENT_DATA_NO_EVALUATION; W-5a, W-5b and W-11 name the cell with DECISION_CARD_QUANTITY_LABEL", () => {
+    expect(HELD_UNUSABLE_BARS_HEADLINE).toBe(`${F1_INSUFFICIENT_DATA_NO_EVALUATION}：${F1_CAUSE}`);
+    expect(QUANTITY_UNUSABLE_BARS_CELL).toBe(`不顯示：${F1_CAUSE}`);
+    expect(QUANTITY_UNUSABLE_BARS_STATEMENT).toBe(`「${F1_QUANTITY_LABEL}」不顯示：${F1_CAUSE}。`);
+    expect(DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN).toBe(
+      `本卡依規則得出的結論與「${F1_QUANTITY_LABEL}」也不顯示：它們用到同一批日線資料。`,
+    );
+  });
+
+  it("W-11 differs from the kept second line only in its tail", () => {
+    const head = "本卡依規則得出的結論與「股數參考」也";
+    expect(F1_SECOND_LINE_KEPT.startsWith(head)).toBe(true);
+    expect(DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN.startsWith(head)).toBe(true);
+    expect(F1_SECOND_LINE_KEPT).toBe("本卡依規則得出的結論與「股數參考」也用到同一批日線資料，可能同樣受到影響。");
+  });
+
+  it("RC-934 item 3: titles, cell values, summaries and headings carry no full stop; full sentences end with one", () => {
+    const noStop = [
+      HELD_UNUSABLE_BARS_HEADLINE,
+      QUANTITY_UNUSABLE_BARS_CELL,
+      ADVICE_HIT_COUNT_UNUSABLE_BARS,
+      MATCHED_RULES_HEADING_UNUSABLE_BARS,
+    ];
+    for (const text of noStop) expect(text.endsWith("。"), text).toBe(false);
+    const sentences = [
+      QUANTITY_UNUSABLE_BARS_STATEMENT,
+      OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE,
+      OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY,
+      ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
+      CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+      DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
+      MATCHED_RULES_EMPTY_UNUSABLE_BARS,
+      ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
+      VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+      VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
+      VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
+      CANDIDATE_COVERAGE_UNUSABLE_BARS,
+    ];
+    for (const text of sentences) expect(text.endsWith("。"), text).toBe(true);
+    // Full-width brackets, same kind as the existing 「命中規則（N 條）」.
+    expect(MATCHED_RULES_HEADING_UNUSABLE_BARS).toContain("（");
+    expect(MATCHED_RULES_HEADING_UNUSABLE_BARS).toContain("）");
+  });
+
+  it("RC-933: the banned-term list, the risk-named extra words and the bare-realtime scan all come back empty; no review ids, no dates", () => {
+    const EXTRA = ["沒有風險", "不影響", "已解決", "安全", "推薦", "最佳", "不用擔心", "很快", "保證", "一定", "穩賺", "必然", "進場", "可留意", "立即", "將會"];
+    for (const [id, text] of PINNED) {
+      assertNoForbiddenTerms(text, FRONTEND_FORBIDDEN_TERMS, id);
+      expect(findBareRealtimeClaims(text), id).toEqual([]);
+      for (const word of EXTRA) {
+        // 「進場」 is allowed only where it is the kept label; none of the sixteen literals carries it.
+        expect(text, `${id} / ${word}`).not.toContain(word);
+      }
+      expect(text, id).not.toMatch(/RC-?\d|\d{4}-\d{2}-\d{2}/);
+    }
   });
 });

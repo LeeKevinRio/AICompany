@@ -2,7 +2,16 @@ import type { LimitCheck } from "../../lib/types";
 import { formatPercent, limitStatusLabel } from "../../lib/format";
 import { riskGaugeChipClass } from "../../lib/riskGauge";
 import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
+import { VOLATILITY_CAP_ID } from "../../lib/limitNotices";
 import { SettingsFallbackNoticeLine } from "../../components/SettingsFallbackNoticeLine";
+import {
+  VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
+  VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+  VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
+} from "../../lib/adviceWording";
+
+// Single source of the cap 4 id lives in `limitNotices.ts` (the decision card uses the same condition).
+export { VOLATILITY_CAP_ID };
 
 /**
  * Renders every risk-budget cap (`app.advice.limits.LimitCheck`, verified
@@ -15,8 +24,16 @@ export function LimitsCheckList({
   limits,
   cap1MigrationNotice = null,
   settingsFallbackNotice = null,
+  barsUnusable = false,
 }: {
   limits: LimitCheck[];
+  /**
+   * ADR-delta F-1: the page's shared daily-bar verdict is "unusable". Cap 4's
+   * status then reads 「無法評估」 (never 「通過」) with its own note; when no
+   * item carries `VOLATILITY_CAP_ID` the whole list carries the list-level note
+   * (fail-closed). Absent = today's output, byte for byte.
+   */
+  barsUnusable?: boolean;
   /**
    * `AdviceResponse.settings_fallback_notice` (ADR-0032 N-1／N-2／N-3), the
    * backend's verbatim: list level, above every cap. `null` = none.
@@ -29,11 +46,17 @@ export function LimitsCheckList({
    */
   cap1MigrationNotice?: string | null;
 }) {
+  const cap4Identified = limits.some((limit) => limit.id === VOLATILITY_CAP_ID);
   return (
     <>
       <SettingsFallbackNoticeLine text={settingsFallbackNotice} className="mb-2" />
       <ul className="space-y-2">
-        {limits.map((limit) => (
+        {limits.map((limit) => {
+          const cap4Unusable = barsUnusable && limit.id === VOLATILITY_CAP_ID;
+          // RC-949: a backend "violated" is never overwritten; it keeps its status chip and gets W-14c.
+          const cap4Violated = cap4Unusable && limit.status === "violated";
+          const cap4NotEvaluable = cap4Unusable && !cap4Violated;
+          return (
           <li
             key={limit.id}
             className="rounded-md border border-neutral-800 p-3 text-sm"
@@ -43,19 +66,31 @@ export function LimitsCheckList({
                 第 {limit.index} 條・{limit.name}
               </span>
               <span
-                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(limit.status)}`}
+                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cap4NotEvaluable ? riskGaugeChipClass("not_evaluable") : riskGaugeChipClass(limit.status)}`}
               >
-                {limitStatusLabel(limit.status)}
+                {/* F-1: a cap 4 row that cannot be judged shows the existing not-evaluable status, never 「通過」. */}
+                {cap4NotEvaluable ? limitStatusLabel("not_evaluable") : limitStatusLabel(limit.status)}
               </span>
             </div>
-            <p className="mt-1 text-neutral-400">{limit.detail}</p>
+            {cap4Unusable ? (
+              // W-14a (not evaluable) or W-14c (violated) right after the status chip, inside this row. The
+              // row's name stays; the verdict text and the observed value below are withheld because they
+              // were computed from the same unusable bars (RC-948).
+              <p className="mt-1 text-neutral-400">
+                {cap4Violated ? VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE : VOLATILITY_CAP_UNUSABLE_BARS_NOTE}
+              </p>
+            ) : (
+              <p className="mt-1 text-neutral-400">{limit.detail}</p>
+            )}
             {/* Plan D sunset (日落期間字面表, required): after cap 5's detail. */}
             {showsCap5SunsetNote(limit.id, limit.status) && (
               <p className="mt-1 text-neutral-400">{CAP5_SUNSET_UNRELIABLE_NOTE}</p>
             )}
-            <p className="mt-1 text-xs text-neutral-400">
-              觀察值：{formatPercent(limit.observed)}　上限：{formatPercent(limit.threshold)}
-            </p>
+            {!cap4Unusable && (
+              <p className="mt-1 text-xs text-neutral-400">
+                觀察值：{formatPercent(limit.observed)}　上限：{formatPercent(limit.threshold)}
+              </p>
+            )}
             {/* #2' / S1, S1' (I-2): under the 觀察值／上限 line, cap 1 only.
                 同位原則：隨第 1 條狀態走 — it stays in the same <li> as cap 1's
                 status chip, never in a nested <details>, no truncation
@@ -68,8 +103,13 @@ export function LimitsCheckList({
               <p className="mt-1 text-xs text-amber-300">{cap1MigrationNotice}</p>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
+      {/* W-14b: cap 4 could not be identified by id, so the list itself says what a 「通過」 may not mean. */}
+      {barsUnusable && !cap4Identified && (
+        <p className="mt-2 text-sm text-neutral-300">{VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE}</p>
+      )}
     </>
   );
 }

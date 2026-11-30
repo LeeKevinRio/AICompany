@@ -504,3 +504,65 @@ export const FRONTEND_FORBIDDEN_TERMS: readonly string[] = [
   "時機未到",
   "可留意",
 ];
+
+/* ==========================================================================
+ * ADR-delta F-1: wording shown when the shared daily-bar verdict is
+ * "unusable" (`evaluateDailyBarsUsability`). Risk-final literals from
+ * `work/reviews/2026-11-30-ADR-δ-F-1畫面字面逐字審-RC920至RC934-風控.md`
+ * (RC-920 to RC-934), copied verbatim: any change is wording drift and must go
+ * back to risk review. Every cause clause equals `DECISION_CARD_UNUSABLE_BARS_CAUSE`
+ * (`decisionCardWording.ts`); this module cannot import it (that module pulls
+ * in a UI component), so the equality is locked by `componentWordingScan.test.ts`.
+ * `HELD_ACTION_LABELS` and every approved literal above stay untouched.
+ * ========================================================================== */
+
+/** W-4: held, non-defensive (or direction unknown): replaces the attributed headline. */
+export const HELD_UNUSABLE_BARS_HEADLINE = `${INSUFFICIENT_DATA_NO_EVALUATION}：目前沒有可用的日線資料`;
+
+/** W-5b: operation summary details, replaces the quantity-absence cause sentence. */
+export const QUANTITY_UNUSABLE_BARS_STATEMENT = "「股數參考」不顯示：目前沒有可用的日線資料。";
+
+/** W-6a: held defensive, one small line right under the operation summary headline. */
+export const OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE =
+  "上方標籤與「詳細」裡的反面論點、失效條件，都是依本頁判定為不可用的日線資料得出的，可能受到影響。";
+
+/** W-6b: held non-defensive and candidate, one small line right under the operation summary headline. */
+export const OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY =
+  "「詳細」裡的反面論點與失效條件，是依本頁判定為不可用的日線資料得出的，可能受到影響，僅供追溯。";
+
+/** W-8: advice card, replaces the whole rule-count and completeness line. */
+export const ADVICE_EVALUATION_ROW_UNUSABLE_BARS =
+  "本次規則評估的條數統計與資料完整度不顯示：目前沒有可用的日線資料。";
+
+/** W-10: candidate card, replaces the composition, supportive disclaimer and not-supportive sentences. */
+export const CANDIDATE_UNUSABLE_BARS_COMPOSITION = "本次不提供評估結論：目前沒有可用的日線資料。";
+
+/** W-12a: advice card matched-rules block title, replaces 「命中規則（N 條）」. */
+export const MATCHED_RULES_HEADING_UNUSABLE_BARS = "命中規則（條數不顯示）";
+
+/** W-12b: same block when zero rules matched, replaces 「目前沒有規則命中。」. */
+export const MATCHED_RULES_EMPTY_UNUSABLE_BARS =
+  "這裡沒有列出命中的規則，不代表規則都沒有命中：目前沒有可用的日線資料。";
+
+/** W-13: top of the advice card body, never inside a details element. */
+export const ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE =
+  "以下規則明細是依本頁判定為不可用的日線資料得出的，可能受到影響，僅供追溯。";
+
+/** W-14a: next to cap 4's not-evaluable status chip. */
+export const VOLATILITY_CAP_UNUSABLE_BARS_NOTE = "依近期波動計算的上限無法評估：目前沒有可用的日線資料。";
+
+/** W-14b: under the whole limits list when cap 4 cannot be identified (fail-closed). */
+export const VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE =
+  "這份清單中依近期波動計算的那一項上限無法評估：目前沒有可用的日線資料；該項即使顯示通過，也不代表符合上限。";
+
+/**
+ * W-14c (RC-953 to RC-957): next to cap 4's status chip when the backend says the cap is violated and the
+ * shared daily-bar verdict is "unusable". The chip keeps its violated wording; this sentence replaces W-14a
+ * (which says "cannot be evaluated" and would contradict the chip). The clause before the comma equals the
+ * one inside W-13 and W-6a/b; the tail blocks the "so it may not be violated" reading.
+ */
+export const VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE =
+  "這項違規是依本頁判定為不可用的日線資料得出的，可能受到影響，但不代表沒有違反。";
+
+/** W-15: candidate page footer, replaces `buildCandidateCoverageStatement`'s output. */
+export const CANDIDATE_COVERAGE_UNUSABLE_BARS = "本次規則覆蓋度不顯示：目前沒有可用的日線資料。";

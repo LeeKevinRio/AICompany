@@ -134,3 +134,10 @@ export const SUMMARY_BANNER_PARTIAL = "部分部位無法估值，總計僅含�
  * `work/dispatch/2026-10-07-任務單-X-3-持倉幣別與市場不符的legacy列.md` (section "XC-N2 字面核可")
  */
 export const SUMMARY_BANNER_NO_DATA = "所有部位皆無法估值，總計無法計算。";
+
+/**
+ * ADR-delta F-1 W-7 (risk-final, RC-924): advice card summary, replaces
+ * `buildAdviceHitCount(n)` when the shared daily-bar verdict is "unusable".
+ * Verbatim; pinned by `componentWordingScan.test.ts`.
+ */
+export const ADVICE_HIT_COUNT_UNUSABLE_BARS = "命中數不顯示：目前沒有可用的日線資料";

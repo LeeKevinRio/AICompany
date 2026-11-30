@@ -6,9 +6,11 @@ import type { AdviceResponse, Bar } from "../../lib/types";
 import type { AnchorSource } from "../../lib/keyLevels";
 import type { DailyBarsUsability } from "../../lib/dailyBarsUsability";
 import { computeCostPnlPct, computeKeyLevels } from "../../lib/keyLevels";
-import { buildOperationSummary } from "../../lib/operationSummary";
-import type { OperationSummaryModel } from "../../lib/operationSummary";
+import { buildOperationSummary, resolveUnusableBarsBranch } from "../../lib/operationSummary";
+import type { OperationSummaryModel, UnusableBarsBranch } from "../../lib/operationSummary";
 import {
+  CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+  HELD_UNUSABLE_BARS_HEADLINE,
   INSUFFICIENT_DATA_NO_EVALUATION,
   NOT_HELD_BADGE,
   RULE_SOURCE_CHIP,
@@ -23,6 +25,8 @@ import {
   DECISION_CARD_COST_PNL_UNAVAILABLE,
   DECISION_CARD_QUANTITY_LABEL,
   DECISION_CARD_UNUSABLE_BARS_SECOND_LINE,
+  DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
+  QUANTITY_UNUSABLE_BARS_CELL,
   buildCostPnlRow,
   buildDecisionCardUnusableBarsLine1,
   buildDecisionCardDistance,
@@ -191,7 +195,14 @@ function NumberCell({
  * `compositionText`／`supportiveDisclaimer`／`notSupportiveText`；no_action：
  * `INSUFFICIENT_DATA_NO_EVALUATION`；no_price：`InsufficientPanel`）。
  */
-function MainSlot({ model }: { model: OperationSummaryModel }) {
+function MainSlot({
+  model,
+  unusableBranch,
+}: {
+  model: OperationSummaryModel;
+  /** ADR-delta F-1: `null` = unchanged presentation. */
+  unusableBranch: UnusableBarsBranch | null;
+}) {
   if (model.kind === "no_price") {
     return <InsufficientPanel reason={model.reason} />;
   }
@@ -215,7 +226,10 @@ function MainSlot({ model }: { model: OperationSummaryModel }) {
         <span className="inline-block rounded-md border border-sky-800 bg-sky-950/40 px-4 py-2 text-2xl font-bold text-sky-300">
           {model.headingLabel}
         </span>
-        {model.supportive ? (
+        {unusableBranch === "candidate" ? (
+          // ADR-delta F-1 W-10: replaces the composition, the supportive disclaimer and the not-supportive sentence.
+          <span className="text-sm text-neutral-200">{CANDIDATE_UNUSABLE_BARS_COMPOSITION}</span>
+        ) : model.supportive ? (
           <span className="text-sm text-neutral-200">
             {model.compositionText}
             <span className="font-semibold text-amber-300">
@@ -235,14 +249,20 @@ function MainSlot({ model }: { model: OperationSummaryModel }) {
   }
 
   // model.kind === "held"
+  // ADR-delta F-1: a replaced headline (W-4) drops the source chip with it.
+  const headlineReplaced = unusableBranch === "held_replaced";
   return (
     <>
-      <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
-        {model.attributedHeadline}
+      <span
+        className={`inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100${headlineReplaced ? " max-w-full break-words [overflow-wrap:anywhere]" : ""}`}
+      >
+        {headlineReplaced ? HELD_UNUSABLE_BARS_HEADLINE : model.attributedHeadline}
       </span>
-      <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-xs text-neutral-400">
-        {RULE_SOURCE_CHIP}
-      </span>
+      {!headlineReplaced && (
+        <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-xs text-neutral-400">
+          {RULE_SOURCE_CHIP}
+        </span>
+      )}
       {/*
         Risk remediation 1-L (CEO #59, C-4): the old 「信心 {低/中/高}」 chip is
         gone. The standing 「未經歷史驗證」 label takes its slot on the same row,
@@ -395,8 +415,6 @@ export function DecisionCardBody({
       ? (model.required.quantityRangeShares ??
         QUANTITY_ABSENT_SHORT_BY_CAUSE[model.required.quantityAbsenceCause ?? "unspecified"])
       : "—";
-  const restoresWarning =
-    model.kind === "held" ? model.restoresComplianceWarning : null;
 
   // RC-801: two lines under the three cells when the shared verdict says the
   // daily bars are unusable. Branch on `=== "unusable"` (not `!== "usable"`)
@@ -415,6 +433,16 @@ export function DecisionCardBody({
     model.kind !== "no_price";
   const showUnusableBarsLine2 =
     showUnusableBarsNotice && (model.kind === "held" || model.kind === "candidate");
+  // ADR-delta F-1 (5.1 unusable column): same trigger as the two lines above. Decided from the card's own
+  // `direction_weights` (never from a client-side action table); null = unchanged presentation.
+  const unusableBranch = resolveUnusableBarsBranch(model, response.advice, showUnusableBarsNotice);
+  // The quantity range and `restoresComplianceWarning` are never shown while the verdict is unusable, whatever
+  // the direction (W-5a); the violation itself stays in `LimitNoticeBlock`.
+  const quantityCellText = unusableBranch !== null ? QUANTITY_UNUSABLE_BARS_CELL : quantityText;
+  const restoresWarning =
+    model.kind === "held" && unusableBranch === null ? model.restoresComplianceWarning : null;
+  // The basis line and the invalidation line belong to the headline: shown only while it is kept as is.
+  const keepsRuleAttribution = unusableBranch === null || unusableBranch === "held_defensive";
 
   // Risk review 2026-10-03 BLOCKING 3: when the conclusion was downgraded or
   // capped (action !== aggregated_action) the invalidation line does not
@@ -432,6 +460,7 @@ export function DecisionCardBody({
   // nothing is found the whole line is omitted, no substitute wording.
   const invalidationRule =
     card !== null &&
+    keepsRuleAttribution &&
     conclusionFromRules &&
     card.invalidation_conditions.length > 0 &&
     (model.kind === "held" || (model.kind === "candidate" && model.supportive))
@@ -441,8 +470,21 @@ export function DecisionCardBody({
   // Risk remediation item 2 (C-5 / C-6): held and candidate only; no_action / no_price have no limit block.
   const limitNotices =
     card !== null && (model.kind === "held" || model.kind === "candidate")
-      ? buildLimitNotices(card, model.kind)
+      ? buildLimitNotices(card, model.kind, showUnusableBarsNotice)
       : null;
+  // RC-950: when the headline is replaced (held_replaced / candidate) the two sentences that name or lean on
+  // the suppressed action ("加碼建議被…擋下" and the 「…不代表你的部位在上限內」 action sentence) are hidden.
+  // The violation sentences and the not-evaluable sentence stay; nothing else changes.
+  const hidesActionReferences = unusableBranch === "held_replaced" || unusableBranch === "candidate";
+  const shownLimitNotices: LimitNotices | null =
+    limitNotices !== null && hidesActionReferences
+      ? {
+          ...limitNotices,
+          blockedNotices: [],
+          actionNotice: null,
+          hasAny: limitNotices.violationLines.length > 0 || limitNotices.notEvaluableNotice !== null,
+        }
+      : limitNotices;
   // Risk review 2026-10-04 R1 (position B): keyed by the picked rule's id.
   const invalidationDisclosure = invalidationDisclosureForRule(invalidationRule);
   const invalidationPrefix =
@@ -495,7 +537,7 @@ export function DecisionCardBody({
 
       <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex min-h-[3.5rem] flex-wrap items-center gap-3">
-          <MainSlot model={model} />
+          <MainSlot model={model} unusableBranch={unusableBranch} />
         </div>
 
         {/*
@@ -519,7 +561,7 @@ export function DecisionCardBody({
           />
           <NumberCell
             label={DECISION_CARD_QUANTITY_LABEL}
-            value={quantityText}
+            value={quantityCellText}
           />
         </div>
       </div>
@@ -534,10 +576,14 @@ export function DecisionCardBody({
         </p>
       )}
       {showUnusableBarsLine2 && (
-        <p className="mt-1 text-xs text-neutral-400">{DECISION_CARD_UNUSABLE_BARS_SECOND_LINE}</p>
+        <p className="mt-1 text-xs text-neutral-400">
+          {unusableBranch === "held_replaced" || unusableBranch === "candidate"
+            ? DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN
+            : DECISION_CARD_UNUSABLE_BARS_SECOND_LINE}
+        </p>
       )}
 
-      {limitNotices !== null && limitNotices.hasAny && <LimitNoticeBlock notices={limitNotices} />}
+      {shownLimitNotices !== null && shownLimitNotices.hasAny && <LimitNoticeBlock notices={shownLimitNotices} />}
 
       {/*
         ADR-0032 (N-156; 風控 2026-10-29 N-156 字面定稿 第 2 項, required): the
