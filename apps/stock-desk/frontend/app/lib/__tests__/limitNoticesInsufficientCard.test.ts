@@ -258,8 +258,16 @@ describe("F-T17 insufficient-data card vs held control card (same limits_check)"
         // (supplement four, 補 4.5 point 2), so this set is no longer the "neither" set; it is verified by
         // F-T18 assertion 1 below. The other verdicts keep every original assertion.
         if (verdict?.status === "unusable") {
-          expect(html).toContain(buildNotEvaluableLimitsNotice(1, false));
+          const twoO = buildNotEvaluableLimitsNotice(1, false);
+          // RC-1256: the whole <p> equals the 2-O sentence (a "另有 1 條" variant must not satisfy a substring match).
+          expect(limitSentences(html).notEvaluable).toBe(`<p class="text-sm text-neutral-200">${twoO}</p>`);
+          // RC-1256: the 2-O sentence appears exactly once.
+          expect(count(html, twoO)).toBe(1);
           expect(html).not.toContain("已違反");
+          // RC-1256: nothing but the 2-O sentence may carry pass-style wording once it is removed.
+          const rest = html.replace(twoO, "");
+          expect(rest).not.toContain("通過");
+          expect(rest).not.toContain("符合");
           continue;
         }
         expect(html).not.toContain(BLOCK_OPEN);
@@ -356,7 +364,7 @@ describe("F-T17 page level: advice card exists and its expanded content carries 
     });
   }
 
-  it("unusable with cap 4 passed: 2-O (cap 2 only) is contained in the list, which may show more (cap 4)", () => {
+  it("unusable with cap 4 passed: 2-O counts cap 4 too (2), without the flag it stays 1, and the list shows both rows", () => {
     const limits = [CAP2_NOT_EVALUABLE, CAP4_PASSED];
     const html = renderPage(response(insufficientCard("pathA", limits), true), badBars());
     const n = buildLimitNotices(insufficientCard("pathA", limits), "no_action", true);
