@@ -555,5 +555,14 @@ export const VOLATILITY_CAP_UNUSABLE_BARS_NOTE = "依近期波動計算的上限
 export const VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE =
   "這份清單中依近期波動計算的那一項上限無法評估：目前沒有可用的日線資料；該項即使顯示通過，也不代表符合上限。";
 
+/**
+ * W-14c (RC-953 to RC-957): next to cap 4's status chip when the backend says the cap is violated and the
+ * shared daily-bar verdict is "unusable". The chip keeps its violated wording; this sentence replaces W-14a
+ * (which says "cannot be evaluated" and would contradict the chip). The clause before the comma equals the
+ * one inside W-13 and W-6a/b; the tail blocks the "so it may not be violated" reading.
+ */
+export const VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE =
+  "這項違規是依本頁判定為不可用的日線資料得出的，可能受到影響，但不代表沒有違反。";
+
 /** W-15: candidate page footer, replaces `buildCandidateCoverageStatement`'s output. */
 export const CANDIDATE_COVERAGE_UNUSABLE_BARS = "本次規則覆蓋度不顯示：目前沒有可用的日線資料。";

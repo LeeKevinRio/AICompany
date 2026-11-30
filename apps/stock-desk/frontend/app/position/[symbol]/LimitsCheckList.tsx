@@ -2,18 +2,16 @@ import type { LimitCheck } from "../../lib/types";
 import { formatPercent, limitStatusLabel } from "../../lib/format";
 import { riskGaugeChipClass } from "../../lib/riskGauge";
 import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
+import { VOLATILITY_CAP_ID } from "../../lib/limitNotices";
 import { SettingsFallbackNoticeLine } from "../../components/SettingsFallbackNoticeLine";
 import {
   VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
   VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+  VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
 } from "../../lib/adviceWording";
 
-/**
- * ADR-delta F-1: cap 4 (the one sized by recent volatility, ATR) is identified
- * by the backend's fixed limit id (`LIMIT_IDS` in `app/advice/limits.py`:
- * "per_trade_loss"), never by its wording or its position in the list.
- */
-export const VOLATILITY_CAP_ID = "per_trade_loss";
+// Single source of the cap 4 id lives in `limitNotices.ts` (the decision card uses the same condition).
+export { VOLATILITY_CAP_ID };
 
 /**
  * Renders every risk-budget cap (`app.advice.limits.LimitCheck`, verified
@@ -55,6 +53,9 @@ export function LimitsCheckList({
       <ul className="space-y-2">
         {limits.map((limit) => {
           const cap4Unusable = barsUnusable && limit.id === VOLATILITY_CAP_ID;
+          // RC-949: a backend "violated" is never overwritten; it keeps its status chip and gets W-14c.
+          const cap4Violated = cap4Unusable && limit.status === "violated";
+          const cap4NotEvaluable = cap4Unusable && !cap4Violated;
           return (
           <li
             key={limit.id}
@@ -65,16 +66,19 @@ export function LimitsCheckList({
                 第 {limit.index} 條・{limit.name}
               </span>
               <span
-                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cap4Unusable ? riskGaugeChipClass("not_evaluable") : riskGaugeChipClass(limit.status)}`}
+                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cap4NotEvaluable ? riskGaugeChipClass("not_evaluable") : riskGaugeChipClass(limit.status)}`}
               >
                 {/* F-1: a cap 4 row that cannot be judged shows the existing not-evaluable status, never 「通過」. */}
-                {cap4Unusable ? limitStatusLabel("not_evaluable") : limitStatusLabel(limit.status)}
+                {cap4NotEvaluable ? limitStatusLabel("not_evaluable") : limitStatusLabel(limit.status)}
               </span>
             </div>
             {cap4Unusable ? (
-              // W-14a next to the not-evaluable status; the verdict text and the observed value below are
-              // withheld because they were computed from the same unusable bars.
-              <p className="mt-1 text-neutral-400">{VOLATILITY_CAP_UNUSABLE_BARS_NOTE}</p>
+              // W-14a (not evaluable) or W-14c (violated) right after the status chip, inside this row. The
+              // row's name stays; the verdict text and the observed value below are withheld because they
+              // were computed from the same unusable bars (RC-948).
+              <p className="mt-1 text-neutral-400">
+                {cap4Violated ? VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE : VOLATILITY_CAP_UNUSABLE_BARS_NOTE}
+              </p>
             ) : (
               <p className="mt-1 text-neutral-400">{limit.detail}</p>
             )}

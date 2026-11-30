@@ -21,6 +21,7 @@ import {
   DECISION_CARD_QUANTITY_LABEL,
   DECISION_CARD_UNUSABLE_BARS_CAUSE,
   DECISION_CARD_UNUSABLE_BARS_SECOND_LINE,
+  DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
   QUANTITY_UNUSABLE_BARS_CELL,
   buildDecisionCardUnusableBarsLine1,
 } from "../decisionCardWording";
@@ -215,10 +216,11 @@ describe("RC-801 state matrix on the decision card (RC-808 PR-alpha item 4)", ()
     expect(count(html, LINE2)).toBe(1);
   });
 
-  it("candidate, unusable: each line exactly once", () => {
+  it("candidate, unusable: line 1 once; the second line is W-11, not the kept one (RC-951)", () => {
     const html = renderBody(CANDIDATE, badBars(), UNUSABLE, "close-not-held");
     expect(count(html, LINE1)).toBe(1);
-    expect(count(html, LINE2)).toBe(1);
+    expect(html).not.toContain(LINE2);
+    expect(count(html, DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN)).toBe(1);
   });
 
   it("no_action, unusable: line 1 only", () => {

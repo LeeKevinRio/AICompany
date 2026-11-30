@@ -314,7 +314,7 @@ export function SummaryBody({
     <div className="mt-3 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         {headlineReplaced ? (
-          <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
+          <span className="inline-block max-w-full break-words rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100 [overflow-wrap:anywhere]">
             {HELD_UNUSABLE_BARS_HEADLINE}
           </span>
         ) : (

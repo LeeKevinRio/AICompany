@@ -253,7 +253,9 @@ function MainSlot({
   const headlineReplaced = unusableBranch === "held_replaced";
   return (
     <>
-      <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
+      <span
+        className={`inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100${headlineReplaced ? " max-w-full break-words [overflow-wrap:anywhere]" : ""}`}
+      >
         {headlineReplaced ? HELD_UNUSABLE_BARS_HEADLINE : model.attributedHeadline}
       </span>
       {!headlineReplaced && (
@@ -468,8 +470,21 @@ export function DecisionCardBody({
   // Risk remediation item 2 (C-5 / C-6): held and candidate only; no_action / no_price have no limit block.
   const limitNotices =
     card !== null && (model.kind === "held" || model.kind === "candidate")
-      ? buildLimitNotices(card, model.kind)
+      ? buildLimitNotices(card, model.kind, showUnusableBarsNotice)
       : null;
+  // RC-950: when the headline is replaced (held_replaced / candidate) the two sentences that name or lean on
+  // the suppressed action ("加碼建議被…擋下" and the 「…不代表你的部位在上限內」 action sentence) are hidden.
+  // The violation sentences and the not-evaluable sentence stay; nothing else changes.
+  const hidesActionReferences = unusableBranch === "held_replaced" || unusableBranch === "candidate";
+  const shownLimitNotices: LimitNotices | null =
+    limitNotices !== null && hidesActionReferences
+      ? {
+          ...limitNotices,
+          blockedNotices: [],
+          actionNotice: null,
+          hasAny: limitNotices.violationLines.length > 0 || limitNotices.notEvaluableNotice !== null,
+        }
+      : limitNotices;
   // Risk review 2026-10-04 R1 (position B): keyed by the picked rule's id.
   const invalidationDisclosure = invalidationDisclosureForRule(invalidationRule);
   const invalidationPrefix =
@@ -562,13 +577,13 @@ export function DecisionCardBody({
       )}
       {showUnusableBarsLine2 && (
         <p className="mt-1 text-xs text-neutral-400">
-          {unusableBranch === "held_replaced"
+          {unusableBranch === "held_replaced" || unusableBranch === "candidate"
             ? DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN
             : DECISION_CARD_UNUSABLE_BARS_SECOND_LINE}
         </p>
       )}
 
-      {limitNotices !== null && limitNotices.hasAny && <LimitNoticeBlock notices={limitNotices} />}
+      {shownLimitNotices !== null && shownLimitNotices.hasAny && <LimitNoticeBlock notices={shownLimitNotices} />}
 
       {/*
         ADR-0032 (N-156; 風控 2026-10-29 N-156 字面定稿 第 2 項, required): the

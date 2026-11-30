@@ -232,6 +232,7 @@ import {
   QUANTITY_UNUSABLE_BARS_STATEMENT,
   VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
   VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+  VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
 } from "../adviceWording";
 import {
   DECISION_CARD_QUANTITY_LABEL as F1_QUANTITY_LABEL,
@@ -3134,11 +3135,16 @@ describe("ADR-delta F-1 final wording (RC-934): verbatim pins", () => {
       VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
       "這份清單中依近期波動計算的那一項上限無法評估：目前沒有可用的日線資料；該項即使顯示通過，也不代表符合上限。",
     ],
+    [
+      "W-14c",
+      VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
+      "這項違規是依本頁判定為不可用的日線資料得出的，可能受到影響，但不代表沒有違反。",
+    ],
     ["W-15", CANDIDATE_COVERAGE_UNUSABLE_BARS, "本次規則覆蓋度不顯示：目前沒有可用的日線資料。"],
   ];
 
-  it("there are exactly sixteen pinned literals, each byte for byte", () => {
-    expect(PINNED).toHaveLength(16);
+  it("there are exactly seventeen pinned literals (the sixteen of RC-934 plus W-14c, RC-955), each byte for byte", () => {
+    expect(PINNED).toHaveLength(17);
     for (const [id, actual, expected] of PINNED) {
       expect(actual, id).toBe(expected);
     }
@@ -3147,7 +3153,7 @@ describe("ADR-delta F-1 final wording (RC-934): verbatim pins", () => {
   it("RC-934 item 1: the cause clause equals DECISION_CARD_UNUSABLE_BARS_CAUSE wherever it is used", () => {
     expect(F1_CAUSE).toBe("目前沒有可用的日線資料");
     for (const [id, actual] of PINNED) {
-      if (id === "W-6a" || id === "W-6b" || id === "W-11" || id === "W-13" || id === "W-12a" || id === "W-14 status (existing label, reused)") {
+      if (id === "W-6a" || id === "W-6b" || id === "W-11" || id === "W-13" || id === "W-14c" || id === "W-12a" || id === "W-14 status (existing label, reused)") {
         continue;
       }
       expect(actual, id).toContain(F1_CAUSE);
@@ -3201,6 +3207,7 @@ describe("ADR-delta F-1 final wording (RC-934): verbatim pins", () => {
       ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
       VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
       VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
+      VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
       CANDIDATE_COVERAGE_UNUSABLE_BARS,
     ];
     for (const text of sentences) expect(text.endsWith("。"), text).toBe(true);

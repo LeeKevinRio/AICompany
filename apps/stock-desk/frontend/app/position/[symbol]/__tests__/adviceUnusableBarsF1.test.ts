@@ -21,8 +21,10 @@ import {
   ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
   buildAttributedHeadline,
   buildCandidateCoverageStatement,
+  CANDIDATE_QUANTITY_BASIS_NOTE,
   CANDIDATE_UNUSABLE_BARS_COMPOSITION,
   CANDIDATE_COVERAGE_UNUSABLE_BARS,
+  VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
   HELD_UNUSABLE_BARS_HEADLINE,
   MATCHED_RULES_EMPTY_UNUSABLE_BARS,
   MATCHED_RULES_HEADING_UNUSABLE_BARS,
@@ -42,9 +44,10 @@ import {
   QUANTITY_UNUSABLE_BARS_CELL,
 } from "../../../lib/decisionCardWording";
 import { ADVICE_HIT_COUNT_UNUSABLE_BARS, buildAdviceHitCount } from "../../../lib/oneLinerWording";
-import { buildLimitNotices } from "../../../lib/limitNotices";
+import { VOLATILITY_CAP_ID, buildLimitNotices } from "../../../lib/limitNotices";
 import { OPERATION_REFERENCE_DISCLAIMER } from "../../../lib/riskRemediationWording";
-import { limitStatusLabel } from "../../../lib/format";
+import { formatPercent, limitStatusLabel } from "../../../lib/format";
+import { riskGaugeChipClass } from "../../../lib/riskGauge";
 import { ruleDirection } from "../../../lib/ruleDirection";
 import {
   DEFENSIVE_ACTIONS,
@@ -284,9 +287,15 @@ describe("F-T7: 5.1 matrix, unusable column, cell by cell", () => {
           expect(html).toContain(NOT_HELD_BADGE);
           expect(html).not.toContain("建設性規則命中");
           expect(html).not.toContain("失效條件");
-          expect(html).toContain(DECISION_CARD_UNUSABLE_BARS_SECOND_LINE);
+          // RC-951: the candidate's second line is W-11, never the kept one.
+          expect(count(html, DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN)).toBe(1);
+          expect(html).not.toContain(DECISION_CARD_UNUSABLE_BARS_SECOND_LINE);
           const sum = summary(response, true);
           expect(count(sum, CANDIDATE_UNUSABLE_BARS_COMPOSITION)).toBe(1);
+          // RC-947: W-5b stands exactly once where the range or its cause sentence used to be; the hidden pieces stay hidden.
+          expect(count(sum, QUANTITY_UNUSABLE_BARS_STATEMENT)).toBe(1);
+          expect(sum).not.toContain("本次規則評估未支持進場");
+          expect(sum).not.toContain(CANDIDATE_QUANTITY_BASIS_NOTE);
           expect(sum).toContain("進場評估");
           expect(sum).toContain(NOT_HELD_BADGE);
           expect(sum).not.toContain("建設性規則命中");
@@ -473,5 +482,260 @@ describe("F-T10 (RC-908 item 2): ruleDirection and DEFENSIVE_ACTIONS agree on th
 
   it("DEFENSIVE_ACTIONS is exactly the three defensive actions", () => {
     expect([...DEFENSIVE_ACTIONS].sort()).toEqual(["reduce", "stop_loss", "take_profit"]);
+  });
+});
+
+describe("RC-946: the basis sentence and its second half", () => {
+  it("held_defensive shows the basis line and the 「——」 half; held_replaced and candidate show neither", () => {
+    const defensive = summary(heldReduce(), true);
+    expect(defensive).toContain(RULE_BASIS_PREFIX);
+    expect(defensive).toContain("——RSI 過熱的說明。");
+    for (const response of [heldHold(), heldAdd(), heldDowngradedHold(), heldConcentrationOnly(), candidateAdd()]) {
+      const html = summary(response, true);
+      expect(html).not.toContain(RULE_BASIS_PREFIX);
+      expect(html).not.toContain("——");
+    }
+    // usable: held shows both
+    expect(summary(heldHold(), false)).toContain("——");
+  });
+});
+
+describe("RC-948 / RC-949: cap 4 row", () => {
+  const limits = makeLimits();
+  const withCap4 = (patch: Partial<LimitCheck>): LimitCheck[] =>
+    limits.map((l) => (l.id === "per_trade_loss" ? { ...l, ...patch } : l));
+  const cap4Row = (html: string): string => html.split("<li ").slice(1)[3] ?? "";
+
+  it("violated: keeps the violated chip and its class, carries W-14c and not W-14a, hides detail and observed; name stays", () => {
+    const html = renderToStaticMarkup(
+      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4", observed: 0.31 }), barsUnusable: true }),
+    );
+    const row = cap4Row(html);
+    expect(row).toContain("第 4 條・單筆最大可承受虧損");
+    expect(row).toContain(`>${limitStatusLabel("violated")}</span>`);
+    expect(row).toContain(riskGaugeChipClass("violated"));
+    expect(row).not.toContain(limitStatusLabel("not_evaluable"));
+    expect(count(row, VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE)).toBe(1);
+    expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+    expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE);
+    expect(row).not.toContain("DETAIL-4");
+    expect(row).not.toContain("觀察值");
+    // W-14c is a child of the cap 4 row, right after the status block, not in a details element.
+    expect(row.indexOf(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE)).toBeGreaterThan(row.indexOf(limitStatusLabel("violated")));
+    expect(row).not.toContain("<details");
+    // Same style as W-14a: the note paragraph carries the same classes.
+    expect(row).toContain(`<p class="mt-1 text-neutral-400">${VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE}</p>`);
+  });
+
+  it("passed and not_evaluable: 無法評估 with W-14a, no W-14c; name stays, detail and observed hidden", () => {
+    for (const status of ["passed", "not_evaluable"] as const) {
+      const html = renderToStaticMarkup(
+        createElement(LimitsCheckList, { limits: withCap4({ status, detail: "DETAIL-4" }), barsUnusable: true }),
+      );
+      const row = cap4Row(html);
+      expect(row).toContain("單筆最大可承受虧損");
+      expect(row).toContain(`>${limitStatusLabel("not_evaluable")}</span>`);
+      expect(row).toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+      expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+      expect(row).not.toContain("DETAIL-4");
+      expect(row).not.toContain("觀察值");
+    }
+  });
+
+  it("cap 4 unidentifiable: W-14b only; neither W-14a nor W-14c; a violated row elsewhere is untouched", () => {
+    const rest = limits.filter((l) => l.id !== "per_trade_loss").map((l) => (l.index === 1 ? { ...l, status: "violated" as const } : l));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: rest, barsUnusable: true }));
+    expect(count(html, VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE)).toBe(1);
+    expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+    expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+    expect(html).toContain(`>${limitStatusLabel("violated")}</span>`);
+  });
+
+  it("usable: a violated cap 4 shows its detail and observed and no F-1 note", () => {
+    const html = renderToStaticMarkup(
+      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4" }), barsUnusable: false }),
+    );
+    expect(cap4Row(html)).toContain("DETAIL-4");
+    expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+  });
+
+  it("the card carries the violation sentence for cap 4 in the decision card while the list says violated", () => {
+    const base = heldReduce();
+    const card = base.advice;
+    if (card === null) throw new Error("card");
+    const response: AdviceResponse = {
+      ...base,
+      advice: { ...card, limits_check: limits.map((l) => (l.id === "per_trade_loss" ? { ...l, status: "violated" as const, observed: 0.31 } : l)) },
+    };
+    const notices = buildLimitNotices(response.advice as NonNullable<AdviceResponse["advice"]>, "held", true);
+    expect(notices.violationLines.length).toBe(1);
+    expect(decisionCard(response, "cost", true)).toContain(notices.violationLines[0] ?? "");
+    const list = adviceCard(response, true);
+    expect(list).toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+    expect(list).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+  });
+});
+
+describe("RC-950: action-naming sentences in the limit block", () => {
+  function withViolation(response: AdviceResponse, blocked: boolean): AdviceResponse {
+    const base = withRequiredElements(response);
+    const card = base.advice;
+    if (card === null) throw new Error("card");
+    return {
+      ...base,
+      advice: {
+        ...card,
+        blocked_action: blocked ? "add" : null,
+        blocked_notices: blocked ? ["加碼建議被第 1 條上限（單一標的佔比上限）擋下。"] : [],
+      },
+    };
+  }
+
+  it("held hold with a violation: violation sentence stays, actionNotice and the whole card's 「續抱參考」 are gone while unusable", () => {
+    const response = withViolation(heldHold(), false);
+    const card = response.advice;
+    if (card === null) throw new Error("card");
+    const notices = buildLimitNotices(card, "held");
+    expect(notices.actionNotice).not.toBeNull();
+    const html = decisionCard(response, "cost", true);
+    expect(html).toContain(notices.violationLines[0] ?? "");
+    expect(html).not.toContain(notices.actionNotice ?? "");
+    expect(html).not.toContain("續抱參考");
+    // usable: the sentence is shown as before
+    expect(decisionCard(response, "cost", false)).toContain(notices.actionNotice ?? "");
+  });
+
+  it("blockedNotices name the action (「加碼」): hidden on held_replaced, shown on held_defensive and when usable", () => {
+    const blocked = "加碼建議被第 1 條上限（單一標的佔比上限）擋下。";
+    const replaced = withViolation(heldDowngradedHold(), true);
+    expect(decisionCard(replaced, "cost", true)).not.toContain(blocked);
+    expect(decisionCard(replaced, "cost", false)).toContain(blocked);
+    const defensive = withViolation(heldReduce(), true);
+    expect(decisionCard(defensive, "cost", true)).toContain(blocked);
+  });
+
+  it("not-evaluable sentence stays on a replaced card", () => {
+    const base = withRequiredElements(heldHold());
+    const card = base.advice;
+    if (card === null) throw new Error("card");
+    const response: AdviceResponse = {
+      ...base,
+      advice: { ...card, limits_check: card.limits_check.map((l) => (l.index === 2 ? { ...l, status: "not_evaluable" as const } : l)) },
+    };
+    const notices = buildLimitNotices(response.advice as NonNullable<AdviceResponse["advice"]>, "held");
+    expect(notices.notEvaluableNotice).not.toBeNull();
+    expect(decisionCard(response, "cost", true)).toContain(notices.notEvaluableNotice ?? "");
+  });
+});
+
+describe("RC-957: W-14c drift locks", () => {
+  it("shares the W-13 clause, carries neither 「無法評估」 nor 「僅供追溯」, ends with a full stop", () => {
+    const clause = "是依本頁判定為不可用的日線資料得出的，可能受到影響";
+    expect(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE).toContain(clause);
+    expect(ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE).toContain(clause);
+    expect(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE).not.toContain("無法評估");
+    expect(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE).not.toContain("僅供追溯");
+    expect(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE.endsWith("。")).toBe(true);
+  });
+});
+
+describe("qa medium: W-13 size and W-4 overflow guard", () => {
+  it("W-13 is text-sm; W-4 carries a wrap guard on both surfaces while the kept headline markup is unchanged", () => {
+    expect(adviceCard(heldHold(), true)).toContain(`<p class="mb-2 text-sm text-neutral-300">${ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>`);
+    const dc = decisionCard(heldHold(), "cost", true);
+    expect(dc).toMatch(/<span class="[^"]*\[overflow-wrap:anywhere\][^"]*">本次不提供操作評估：目前沒有可用的日線資料<\/span>/);
+    expect(summary(heldHold(), true)).toMatch(/<span class="[^"]*\[overflow-wrap:anywhere\][^"]*">本次不提供操作評估：目前沒有可用的日線資料<\/span>/);
+  });
+});
+
+describe("RC-960 to RC-962: cap 4 figures in the decision card's violation sentence", () => {
+  const cardWith = (patches: Record<string, Partial<LimitCheck>>): NonNullable<AdviceResponse["advice"]> => {
+    const card = heldHold().advice;
+    if (card === null) throw new Error("card");
+    return {
+      ...card,
+      limits_check: makeLimits().map((l) => ({ ...l, ...(patches[l.id] ?? {}) })),
+    };
+  };
+  const V4 = { status: "violated" as const, observed: 0.31, threshold: 0.2 };
+  const V1 = { status: "violated" as const, observed: 0.25, threshold: 0.2 };
+  const SHORT4 = "單筆最大可承受虧損";
+  const SHORT1 = "單一標的佔比";
+  const NUM4 = `${formatPercent(0.31)}（上限 ${formatPercent(0.2)}）`;
+
+  it("1: unusable, only cap 4 violated: the no-number line, no figure and no percent sign", () => {
+    const n = buildLimitNotices(cardWith({ per_trade_loss: V4 }), "held", true);
+    expect(n.violationLines).toEqual([`已違反第 4 條上限：${SHORT4}`]);
+    expect(n.violationLines.join("")).not.toContain("%");
+    expect(n.violationLines.join("")).not.toContain(formatPercent(0.31));
+  });
+
+  it("2: unusable, cap 4 plus another violation: title counts two, cap 4 line has no figure, the other keeps its figures", () => {
+    const n = buildLimitNotices(cardWith({ per_trade_loss: V4, single_position_weight: V1 }), "held", true);
+    expect(n.violationTitle).toBe("已違反 2 條上限：");
+    expect(n.violationLines).toEqual([
+      `第 1 條・${SHORT1} ${formatPercent(0.25)}（上限 ${formatPercent(0.2)}）`,
+      `第 4 條・${SHORT4}`,
+    ]);
+  });
+
+  it("3: usable, cap 4 violated: identical to the output without the flag, figures included", () => {
+    const card = cardWith({ per_trade_loss: V4 });
+    expect(buildLimitNotices(card, "held", false)).toEqual(buildLimitNotices(card, "held"));
+    expect(buildLimitNotices(card, "held").violationLines).toEqual([`已違反第 4 條上限：${SHORT4} ${NUM4}`]);
+  });
+
+  it("4: unusable but only another cap violated: figures stay", () => {
+    const n = buildLimitNotices(cardWith({ single_position_weight: V1 }), "held", true);
+    expect(n.violationLines).toEqual([`已違反第 1 條上限：${SHORT1} ${formatPercent(0.25)}（上限 ${formatPercent(0.2)}）`]);
+  });
+
+  it("5: identified by id only: moving per_trade_loss to another index still hides; another id at index 4 keeps its figures", () => {
+    const moved = cardWith({ per_trade_loss: { ...V4, index: 9 } });
+    expect(buildLimitNotices(moved, "held", true).violationLines).toEqual([`已違反第 9 條上限：${SHORT4}`]);
+    const other = cardWith({ kelly_fraction: { ...V1, index: 4 }, per_trade_loss: { status: "passed" } });
+    const n = buildLimitNotices(other, "held", true);
+    expect(n.violationLines[0]).toContain(formatPercent(0.25));
+    expect(VOLATILITY_CAP_ID).toBe("per_trade_loss");
+  });
+
+  it("6: hasAny, blockedNotices, actionNotice and notEvaluableNotice are the same as without the flag", () => {
+    const base = cardWith({ per_trade_loss: V4, sector_weight: { status: "not_evaluable" } });
+    const card = { ...base, blocked_notices: ["加碼建議被第 4 條上限（單筆最大可承受虧損）擋下。"] };
+    const on = buildLimitNotices(card, "held", true);
+    const off = buildLimitNotices(card, "held");
+    expect(on.hasAny).toBe(off.hasAny);
+    expect(on.blockedNotices).toEqual(off.blockedNotices);
+    expect(on.actionNotice).toEqual(off.actionNotice);
+    expect(on.notEvaluableNotice).toEqual(off.notEvaluableNotice);
+  });
+
+  it("7: neither the notices nor the decision card DOM carry W-14c or any new string", () => {
+    const base = heldHold();
+    const card = cardWith({ per_trade_loss: V4 });
+    const n = buildLimitNotices(card, "held", true);
+    expect(JSON.stringify(n)).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+    const html = decisionCard({ ...base, advice: card }, "cost", true);
+    expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+    expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+    expect(html).toContain(`已違反第 4 條上限：${SHORT4}`);
+    expect(html).not.toContain(formatPercent(0.31));
+  });
+
+  it("8: list row and decision card agree, including when cap 4 cannot be identified", () => {
+    const base = heldHold();
+    for (const [name, patches] of [
+      ["cap 4 present", { per_trade_loss: V4 }],
+      ["cap 4 absent", { per_trade_loss: V4, single_position_weight: V1 }],
+    ] as const) {
+      const card = cardWith(patches);
+      const limitsForList = name === "cap 4 absent" ? card.limits_check.filter((l) => l.id !== "per_trade_loss") : card.limits_check;
+      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits: limitsForList, barsUnusable: true }));
+      const dc = decisionCard({ ...base, advice: { ...card, limits_check: limitsForList } }, "cost", true);
+      const listShowsCap4Figure = list.includes("第 4 條") && list.includes(`觀察值：${formatPercent(0.31)}`);
+      const cardShowsCap4Figure = dc.includes(formatPercent(0.31));
+      expect(listShowsCap4Figure, name).toBe(false);
+      expect(cardShowsCap4Figure, name).toBe(false);
+    }
   });
 });

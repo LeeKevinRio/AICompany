@@ -138,7 +138,7 @@ export function AdviceCardView({
   return (
     <div className="rounded-lg border border-neutral-800 p-5">
       {/* ADR-delta F-1 W-13: top of the card body, never inside a details element. */}
-      {barsUnusable && <p className="mb-2 text-xs text-neutral-300">{ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>}
+      {barsUnusable && <p className="mb-2 text-sm text-neutral-300">{ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>}
       {/*
         個股頁減負 FR-4 方向 A（風控預審 C5–C7；逐字審第一輪）：headline／信心等級／
         confidenceMeaning／disclaimer／建議數量區間／反面論點／失效條件 同進同退，
