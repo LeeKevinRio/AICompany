@@ -225,6 +225,21 @@ export function resolveUnusableBarsBranch(
 }
 
 /**
+ * Single source of "is this an insufficient-data card" (ADR-0045 supplement 2, 2.1): the response is
+ * not itself `insufficient_data` (that is the no-price kind), carries an advice card, and the engine's
+ * final action is `insufficient_data`. Same guard order as `buildOperationSummary`. Both the
+ * operation-summary branch below and the advice card's first-line selection in `page.tsx` call it;
+ * the condition must not be written a second time anywhere.
+ */
+export function isInsufficientDataCard(response: Pick<AdviceResponse, "status" | "advice">): boolean {
+  return (
+    response.status !== "insufficient_data" &&
+    response.advice !== null &&
+    response.advice.action === "insufficient_data"
+  );
+}
+
+/**
  * True when the card's conclusion came straight from the rules, i.e.
  * `action === aggregated_action` and `aggregated_action` is not null. A
  * downgraded or capped conclusion (or a null `aggregated_action`) returns
@@ -408,7 +423,7 @@ export function buildOperationSummary(
 
   const card = response.advice;
 
-  if (card.action === "insufficient_data") {
+  if (isInsufficientDataCard(response)) {
     return {
       kind: "no_action",
       reason: HELD_ACTION_LABELS.insufficient_data,
