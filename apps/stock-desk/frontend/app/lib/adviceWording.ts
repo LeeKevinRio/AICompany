@@ -16,11 +16,25 @@
  *   - §2 (8 required elements) -> the `build*` helpers below
  *   - §5 (non-realtime disclosure rules) -> `NON_REALTIME_NOTICE`
  *
- * `test_advice_wording_frontend.test.ts` scans every string literal declared
- * in this file against `FRONTEND_FORBIDDEN_TERMS_SAMPLE` (a local mirror of
- * §1.3's banned list) so this file cannot silently regress a red-line term.
- * That test only covers *this* file by design (§1.3's "required" clause: the
- * scan must reach the front-end wording surface, which previously had none).
+ * Three tests guard this file; none of them is a scan of every string literal
+ * against a mirror list, and each has limits:
+ *   - `adviceWordingFullScan.test.ts`: asserts the export-name set equals a
+ *     classified set, scans every export (functions are called with explicit
+ *     representative arguments), and scans the source text with the
+ *     `FRONTEND_FORBIDDEN_TERMS` block and comments removed. It cannot see
+ *     terms split across concatenations, arguments it does not list, or
+ *     backend-supplied text.
+ *   - `adviceWording.test.ts`: scans a hand-listed set of rendered outputs and
+ *     pins literals verbatim; it does not check that the list is complete.
+ *   - `componentWordingScan.test.ts`: scans hand-listed constants (the F-1 /
+ *     W-20 set and `RULE_INVALIDATION_DISCLOSURES`) and pins them verbatim; it
+ *     does not check completeness either.
+ * `FRONTEND_FORBIDDEN_TERMS` below is the front-end banned list itself, not a
+ * mirror. `sharedForbiddenTerms.test.ts` only checks that the `guarantee` and
+ * `price_target` groups of `shared/forbidden-terms.json` are present in it.
+ * This file is deliberately absent from the source-text scan list of
+ * `componentWordingScan.test.ts`, because the comments here quote banned terms
+ * as counter-examples.
  */
 
 import type { CardAction, Confidence } from "./types";
