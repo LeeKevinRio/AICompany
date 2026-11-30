@@ -477,8 +477,10 @@ describe("W-21 RC-1082: action labels on an insufficient-data page stay inside d
     return bad;
   }
 
-  it("path B: every label occurrence is inside a direction row; the section and the prefix exist", () => {
-    for (const f of FIXTURES.filter((x) => x.path === "B")) {
+  it("path B, held cards: every label occurrence is inside a direction row; the section and the prefix exist", () => {
+    const group = FIXTURES.filter((x) => x.path === "B" && x.held);
+    expect(group).toHaveLength(2);
+    for (const f of group) {
       for (const s of STATES) {
         const html = renderPage(s.bars, f.response);
         expect(misplacedLabels(html), `${f.name} / ${s.name}`).toEqual([]);
@@ -486,8 +488,23 @@ describe("W-21 RC-1082: action labels on an insufficient-data page stay inside d
         expect(section, `${f.name} / ${s.name}`).not.toBeNull();
         expect(section).toContain("（命中動作：");
         expect(html).toContain(">命中規則方向</h3>");
-        // The check is not vacuous: path B really prints at least one label.
+        // The check is not vacuous: a held path B card really prints at least one label.
         expect(LABELS.some((l) => (section ?? "").includes(l))).toBe(true);
+      }
+    }
+  });
+
+  // RC-1086: before the L-8 small PR a candidate direction row prints the parenthesis, after it does not;
+  // both states are accepted, so only the section is asserted here (rule 1 still applies below).
+  it("path B, candidate cards: the direction section exists; rule 1 holds whether or not the parenthesis is printed", () => {
+    const group = FIXTURES.filter((x) => x.path === "B" && !x.held);
+    expect(group).toHaveLength(2);
+    for (const f of group) {
+      for (const s of STATES) {
+        const html = renderPage(s.bars, f.response);
+        expect(misplacedLabels(html), `${f.name} / ${s.name}`).toEqual([]);
+        expect(directionSection(html), `${f.name} / ${s.name}`).not.toBeNull();
+        expect(html).toContain(">命中規則方向</h3>");
       }
     }
   });
@@ -574,8 +591,8 @@ describe("W-21 K-24 / C-2 / C-5: single source of the judgement and of the wordi
     expect(pageSrc).toContain("isInsufficientDataCard(advice.data)");
   });
 
-  it("C-2: page.tsx has no more double-quoted \"insufficient_data\" than the base (3 status comparisons); adviceWording.ts has none", () => {
-    expect(count(pageSrc, '"insufficient_data"')).toBeLessThanOrEqual(3);
+  it("C-2: page.tsx has no more double-quoted \"insufficient_data\" than the base (exactly the 3 status comparisons); adviceWording.ts has none", () => {
+    expect(count(pageSrc, '"insufficient_data"')).toBe(3);
     expect(count(wordingSrc, '"insufficient_data"')).toBe(0);
   });
 
