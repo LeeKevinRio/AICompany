@@ -71,14 +71,6 @@ export const HELD_ACTION_LABELS_LEGACY: Record<CardAction, string> = {
 };
 
 /**
- * §1.1: every action label's first appearance must carry an explicit source.
- * Orphaned constant since L-11 (d) (risk-compliance ruling 2026-10-04) removed
- * its only consumer, `buildLegacyAttributedHeadline`; kept on purpose to avoid
- * widening the change. Provenance on screen now comes from `RULE_SOURCE_CHIP`.
- */
-export const ATTRIBUTION_PREFIX = "規則評估";
-
-/**
  * wave3: returns the pure label only — the old "規則評估：" concatenation
  * (`buildLegacyAttributedHeadline`, removed in L-11 (d), risk-compliance ruling
  * 2026-10-04) baked the source attribution into the same string as the action
