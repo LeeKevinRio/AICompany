@@ -244,6 +244,9 @@ describe("K-25 / K-26: the insufficient-data card counts 2-O exactly like a held
           const none = buildLimitNotices(cardOf(withLimits(insufficientData(), patch)), "no_action", flag);
           const held = buildLimitNotices(cardOf(withLimits(heldHold(), patch)), "held", flag);
           expect(none.notEvaluableNotice).toBe(held.notEvaluableNotice);
+          // hasAny equality holds only because blocked_notices is empty in these fixtures (makeCard default; withLimits
+          // never sets it): the blocked-add sentence and 2-R (actionNotice) are held-only, and 2-R needs a violation,
+          // which already makes hasAny true through violationLines on both sides.
           expect(none.hasAny).toBe(held.hasAny);
         }
       }

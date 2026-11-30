@@ -630,6 +630,8 @@ describe("RC-950: action-naming sentences in the limit block", () => {
     const unusableNotices = buildLimitNotices(advice, "held", true);
     expect(unusableNotices.notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(2, true));
     expect(decisionCard(response, "cost", true)).toContain(unusableNotices.notEvaluableNotice ?? "");
+    // RC-1258: the usable-render sentence (count 1) must not survive in the unusable render.
+    expect(decisionCard(response, "cost", true)).not.toContain(notices.notEvaluableNotice ?? "");
     expect(decisionCard(response, "cost", false)).toContain(notices.notEvaluableNotice ?? "");
   });
 });
