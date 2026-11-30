@@ -45,7 +45,7 @@ import {
 } from "../../../lib/decisionCardWording";
 import { ADVICE_HIT_COUNT_UNUSABLE_BARS, buildAdviceHitCount } from "../../../lib/oneLinerWording";
 import { VOLATILITY_CAP_ID, buildLimitNotices } from "../../../lib/limitNotices";
-import { OPERATION_REFERENCE_DISCLAIMER } from "../../../lib/riskRemediationWording";
+import { OPERATION_REFERENCE_DISCLAIMER, buildNotEvaluableLimitsNotice } from "../../../lib/riskRemediationWording";
 import { formatPercent, limitStatusLabel } from "../../../lib/format";
 import { riskGaugeChipClass } from "../../../lib/riskGauge";
 import { ruleDirection } from "../../../lib/ruleDirection";
@@ -622,9 +622,15 @@ describe("RC-950: action-naming sentences in the limit block", () => {
       ...base,
       advice: { ...card, limits_check: card.limits_check.map((l) => (l.index === 2 ? { ...l, status: "not_evaluable" as const } : l)) },
     };
-    const notices = buildLimitNotices(response.advice as NonNullable<AdviceResponse["advice"]>, "held");
+    const advice = response.advice as NonNullable<AdviceResponse["advice"]>;
+    const notices = buildLimitNotices(advice, "held");
     expect(notices.notEvaluableNotice).not.toBeNull();
-    expect(decisionCard(response, "cost", true)).toContain(notices.notEvaluableNotice ?? "");
+    // 行為變更（風控 RC-1078）: while unusable the card's 2-O also counts cap 4 (passed here), so the sentence
+    // is the unusable-flag one (2, not 1; cap 1 is violated in this fixture, hence 「另有」); the usable render keeps the original assertion unchanged.
+    const unusableNotices = buildLimitNotices(advice, "held", true);
+    expect(unusableNotices.notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(2, true));
+    expect(decisionCard(response, "cost", true)).toContain(unusableNotices.notEvaluableNotice ?? "");
+    expect(decisionCard(response, "cost", false)).toContain(notices.notEvaluableNotice ?? "");
   });
 });
 
