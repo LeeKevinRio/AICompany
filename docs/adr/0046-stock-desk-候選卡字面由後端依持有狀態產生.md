@@ -196,8 +196,9 @@
 - G-5：新的前端常數只能放在 `app/lib/candidateCardWording.ts`。規則文字不鏡像（D-6 例外）。
 
 **PR-0**
-- 0-1：numstat 只能有 `engine.py`、`api/advice.py`、後端測試檔，以及一個 G-3 前端原始碼掃描測試檔。
+- 0-1：numstat 只能有 `engine.py`、`api/advice.py`、後端測試檔、一個 G-3 前端原始碼掃描測試檔，以及 `scripts/drawdown_rule_diff.py`。`scripts/drawdown_rule_diff.py` 的 diff 只能是兩處 `build_advice` 呼叫各新增一行 `held=False`，以及說明理由的英文註解行，並放在獨立的 commit。理由：這支腳本的 context 是未持有（`PortfolioContext(symbol=symbol, close=close)`，檔頭寫明 candidate），而且只讀 `action`；依 D-2，`action` 是不受 `held` 影響的機器值，所以腳本輸出不變。`tests/test_drawdown_rule_diff.py` 的斷言零修改，全部通過。
 - 0-2：`held=True` 和 `held=False` 的輸出，都和改動前逐位元組相同。
+- 0-3：`build_advice` 的呼叫端以測試窮舉：`app/` 和 `scripts/` 底下所有非測試檔裡的呼叫端，集合必須剛好等於 {`app/api/advice.py`、`scripts/drawdown_rule_diff.py`}；`scripts/` 底下的呼叫一律傳字面值 `held=False`。新增呼叫端卻沒有更新這個集合，就判失敗。之後新增任何呼叫端，都必須依 D-1 從可查證的來源取得 `held`；判斷不了是否持有時，傳 `False`。
 
 **PR-C**
 - C-1：numstat 只能有 `limits.py`、`kelly_wording.py`、`engine.py`、`candidateCardWording.ts`、測試檔。
