@@ -863,7 +863,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - W-19 的選擇只依共用判定狀態，不依分支，也不讀 `direction_weights`；
   - W-19 常數定義在 `app/lib/adviceWording.ts`；
   - `ADVICE_CARD_XREF_TO_SUMMARY` 的定義檔 `app/lib/sectionTaglines.ts` 在 F-2、F-3 零差異。
-  （資料不足卡另依補充二 補 2.3）
+  - （資料不足卡另依補充二 補 2.3）
 - **K-21**：任何判定狀態下，建議卡 blocked 區塊和降級區塊的顯示條件、字面、`role`、樣式都和 `usable` 相同；不可用時位於 W-13 之後（F-T14）。涵蓋 `usable`、`unusable`、`gap`、`empty`、null、未知值。
 - **K-22**：卡片有 advice 物件而且 `hasOpposingDirections` 為真時，任何判定狀態、三種分支都不含原句，同一位置是 W-20；W-20 不依判定狀態、分支或 `direction_weights` 切換；`hasOpposingDirections` 為假時兩者都不出現；`hasOpposingDirections` 本身不改（F-T15）。
 - **K-16 的保護對象擴及** F-T13、F-T14、F-T15 和 K-19～K-22。要移除或放寬補 2.1 三列的處置，PR 說明要附風控核可紀錄。**擴及的部分從各測試進入 `product/stock-desk` 起就適用，不以登記為條件。**
@@ -875,7 +875,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - 在哪支 PR 改：F-3。
   - 不改的部分：`usable`、`empty`、null，以及常數本身。
   - F-3 合併前，F-1 的現行輸出（不可用時照樣顯示原句）依 RC-975 列管維持不變，不得另外開 PR 搶先修改。
-  （資料不足卡另依補充二 補 2.3）
+  - （資料不足卡另依補充二 補 2.3）
 - **RC-985、RC-995**：`AdviceCardView.tsx` 中 `hasOpposingDirections` 原句的渲染處，在所有判定狀態、三種分支都改成 W-20，放 W-20 小 PR（補 2.3）。原句在 `usable` 下也不成立，屬現行缺陷，所以不等 F-3；但 W-20 沒有定稿前，不得另外開 PR 用其他字面替換或直接拿掉。
 
 ### 補 4. Consequences（後果）
@@ -982,7 +982,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
     - (1)：dev-lead 2026-11-30 已查證（`DecisionCard.tsx:608`，在 `DecisionCardBody` 唯一的 return 內，不受條件控制，四種 kind 都渲染，不在 `<details>` 內）。
     - (2) 的 `unusable` 部分、(3)：風控 2026-11-30 讀碼確認成立（RC-1039；`DecisionCard.tsx:427-433`、`:210-221`、`:438`），未另經 dev-lead 覆核。
     - (2) 的未知值部分：由 F-2 確認；`gap` 部分：由 F-3 確認。
-    - 5.1 最後一列和 K-13 用在資料不足卡時，意思是「和同一張卡在 `usable` 時相同」：`OPERATION_REFERENCE_DISCLAIMER` 和 `StaleDataAlert`（出現條件照現行）在所有判定狀態下都照常出現；`UnvalidatedNotice`、`LimitNoticeBlock`、`SettingsFallbackNoticeLine` 在現行 `no_action` 的決策卡本來就不渲染（`DecisionCard.tsx:246、272、470-474、597`），不可用時維持一樣，不算違反 K-13。這是把現行行為寫明，不是放寬；`LimitNoticeBlock` 在資料不足卡上不渲染的問題，另列 RC-1043。
+  - 5.1 最後一列和 K-13 用在資料不足卡時，意思是「和同一張卡在 `usable` 時相同」：`OPERATION_REFERENCE_DISCLAIMER` 和 `StaleDataAlert`（出現條件照現行）在所有判定狀態下都照常出現；`UnvalidatedNotice`、`LimitNoticeBlock`、`SettingsFallbackNoticeLine` 在現行 `no_action` 的決策卡本來就不渲染（`DecisionCard.tsx:246、272、470-474、597`），不可用時維持一樣，不算違反 K-13。這是把現行行為寫明，不是放寬；`LimitNoticeBlock` 在資料不足卡上不渲染的問題，另列 RC-1043。
 
 - **補 2.5 W-21 的行為要求**（只定行為，不定字面；creative-lead 起草，風控逐字審）：
   1. 下列情形都要成立：持有、候選；所有判定狀態；命中 0 條或有命中；`hasOpposingDirections` 為真或為假；有沒有 W-13 都一樣。
@@ -1038,7 +1038,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - C-3：選句函式的簽名只收兩個參數：判斷函式的結果（boolean）和判定狀態；不收 card、`held`、`direction_weights`、分支或摘要 model。判斷函式由 `page.tsx` 呼叫，再把結果傳進選句函式。
   - C-4：W-19 原本的選句函式（RC-1016 第 6 項）簽名不變，只在「不是資料不足卡」那一層被呼叫。
   - C-5：`page.tsx` 不得出現 W-21 的字面；W-21 的常數右邊是字串字面。
-  - C-6：`OperationSummaryPanel.tsx` 的 `no_action` 分支在 W-21 小 PR 和 F-3 都零差異（沒有 CEO 裁定乙之前）。
+  - C-6：`OperationSummaryPanel.tsx` 的 `no_action` 分支在 W-21 小 PR 和 F-3 都零差異；除非 CEO 對 2026-09-19 的裁定（「資料不足」的操作摘要不放免責句）另有裁定，並以 ADR 修訂寫明。
   - C-7：RC-1016 第 9 項的斷言照補 2.6 改寫。不得保留 `model.required.disclaimer === OPERATION_REFERENCE_DISCLAIMER`；不得對 `no_action` 的 model 存取 `required`。
   - C-8：F-3 的 PR 說明要附 W-21 小 PR 已合併的 commit，或寫明已經併入。
 
@@ -1060,7 +1060,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - RC-1016 第 9 項要改寫，F-3 任務單要跟著更新。
 
 ### 補二 4. 未決事項
-- risk-compliance-officer：W-21 的逐字審和負面子字串清單。
+- risk-compliance-officer：W-21 的逐字審和負面子字串清單已完成（RC-1045～RC-1055）。定稿字面不寫進本 ADR：W-21 小 PR 合併前以 RC-1045 為準，合併後以 `adviceWording.ts` 的 `ADVICE_CARD_XREF_INSUFFICIENT_DATA` 和釘住它的 `toBe` 測試為單一來源；字面要改，須再經風控逐字審。
 - F-2、F-3：依補 2.4 確認前提 (2) 的未知值部分和 `gap` 部分。
-- creative-lead：依補 2.5 起草 W-21（單一版本），送風控逐字審。
+- creative-lead：W-21 已起草，經風控定稿（RC-1045），本項結案。
 - RC-1043（資料不足卡的決策卡主視圖沒有上限違規句）：另案處理，不在本補充的範圍，也不擋 W-21。
