@@ -631,6 +631,7 @@ export default function PositionDetailPage() {
                 cap1MigrationNotice={advice.data.cap1_migration_notice}
                 settingsFallbackNotice={advice.data.settings_fallback_notice}
                 barsUnusable={barsUnusable}
+                held={advice.data.held}
               />
             </div>
           </details>
