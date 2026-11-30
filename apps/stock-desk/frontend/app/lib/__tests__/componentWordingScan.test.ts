@@ -220,6 +220,7 @@ import {
 import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import {
   ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
+  ADVICE_OPPOSING_DIRECTIONS_NOTE,
   ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
   CANDIDATE_COVERAGE_UNUSABLE_BARS,
   CANDIDATE_UNUSABLE_BARS_COMPOSITION,
@@ -1177,8 +1178,9 @@ describe("個股頁減負 新字面與頁級揭露區守門", () => {
     expect(pageSrc).toContain("{ADVICE_CARD_XREF_TO_SUMMARY}");
     // C5：headline／信心等級／confidenceMeaning／disclaimer 同進同退——任何一項回流即紅燈。
     expect(src).not.toMatch(/buildAttributedHeadline|CANDIDATE_HEADING_LABEL|advice\.disclaimer|confidenceLabel\(|confidence_meaning/);
-    // R-1：衝突揭露句指涉改為操作摘要的結論（逐字）。
-    expect(src).toContain("本次同時命中方向相反的規則，上方操作摘要的結論只代表權重較高的一方。");
+    // W-20 (RC-995, RC-1000): the old R-1 sentence is gone; the component renders the single-source constant only.
+    expect(src).not.toContain("本次同時命中方向相反的規則，上方操作摘要的結論只代表權重較高的一方。");
+    expect(src).toContain("{ADVICE_OPPOSING_DIRECTIONS_NOTE}");
   });
 
   it("P1／L6-5 順序守門（一眼一句 §2.1）：技術分析 → 操作摘要 → 關鍵價位參考，頁尾揭露區為 </main> 前最後一個節點", () => {
@@ -3227,5 +3229,27 @@ describe("ADR-delta F-1 final wording (RC-934): verbatim pins", () => {
       }
       expect(text, id).not.toMatch(/RC-?\d|\d{4}-\d{2}-\d{2}/);
     }
+  });
+});
+
+/**
+ * W-20 (RC-995, RC-1000 final wording): pinned byte for byte, plus the banned-term scan of the rendered value
+ * (`adviceWording.ts` itself is not source-scanned, so the constant is scanned here, RC-1005 items 1 and 2).
+ */
+describe("W-20 final wording (RC-1000): verbatim pin and scan", () => {
+  it("RC-1005 item 1: the constant equals the approved literal byte for byte, full-width comma and full stop included", () => {
+    expect(ADVICE_OPPOSING_DIRECTIONS_NOTE).toBe(
+      "本次同時命中方向相反的規則，無論上方操作摘要呈現的是什麼，這兩個方向的規則都已命中。",
+    );
+  });
+
+  it("RC-1005 item 2 and RC-1006 item 15: FRONTEND_FORBIDDEN_TERMS, the risk-named extra words and the bare-realtime scan all come back empty; no review ids, no dates", () => {
+    const EXTRA = ["沒有風險", "不影響", "已解決", "安全", "推薦", "最佳", "不用擔心", "很快", "保證", "一定", "穩賺", "必然", "進場", "可留意", "立即", "將會"];
+    assertNoForbiddenTerms(ADVICE_OPPOSING_DIRECTIONS_NOTE, FRONTEND_FORBIDDEN_TERMS, "W-20");
+    expect(findBareRealtimeClaims(ADVICE_OPPOSING_DIRECTIONS_NOTE), "W-20").toEqual([]);
+    for (const word of EXTRA) {
+      expect(ADVICE_OPPOSING_DIRECTIONS_NOTE, word).not.toContain(word);
+    }
+    expect(ADVICE_OPPOSING_DIRECTIONS_NOTE).not.toMatch(/RC-?\d|\d{4}-\d{2}-\d{2}/);
   });
 });

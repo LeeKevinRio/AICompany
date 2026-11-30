@@ -8,6 +8,7 @@ import { LimitsCheckList } from "./LimitsCheckList";
 import {
   ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
   ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
+  ADVICE_OPPOSING_DIRECTIONS_NOTE,
   MATCHED_RULES_EMPTY_UNUSABLE_BARS,
   MATCHED_RULES_HEADING_UNUSABLE_BARS,
 } from "../../lib/adviceWording";
@@ -238,22 +239,15 @@ export function AdviceCardView({
             <p className="mt-2 text-xs text-amber-300">本次命中規則涵蓋一種以上動作，方向分布如上列所示。</p>
           )}
           {/*
-            D2 suggested (波次1文案裁決.md「D 批」，2026-08-10，裁決建議句):
+            W-20 (RC-995, RC-1000): shown whenever `hasOpposingDirections` is true.
             `has_conflict` only means "more than one matched action type", not
-            necessarily an opposing *direction* (see the backend comment this
-            file already quotes above). A *real* opposite is constructive and
-            defensive both present (`hasOpposingDirections`) — the headline
-            action above is derived from the highest-weight direction only, so
-            a reader needs this sentence specifically then, not merely when
-            actions differ within the same direction, and not when the second
-            direction is the neutral `hold` bucket.
-            個股頁減負 FR-4 方向 A（風控第二輪 R-1）：headline 已移至操作摘要，
-            本句指涉改為「上方操作摘要的結論」，並統一為全形逗號。
+            necessarily an opposing *direction*; a real opposition is constructive
+            and defensive both present. The sentence is shown regardless of the
+            daily-bar verdict (`barsUnusable`) and deliberately does not describe
+            how the action in the operation summary above was chosen.
           */}
           {hasOpposingDirections(advice) && (
-            <p className="mt-2 text-xs text-amber-300">
-              本次同時命中方向相反的規則，上方操作摘要的結論只代表權重較高的一方。
-            </p>
+            <p className="mt-2 text-xs text-amber-300">{ADVICE_OPPOSING_DIRECTIONS_NOTE}</p>
           )}
         </Section>
       )}

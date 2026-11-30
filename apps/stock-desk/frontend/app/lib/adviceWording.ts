@@ -566,3 +566,12 @@ export const VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE =
 
 /** W-15: candidate page footer, replaces `buildCandidateCoverageStatement`'s output. */
 export const CANDIDATE_COVERAGE_UNUSABLE_BARS = "本次規則覆蓋度不顯示：目前沒有可用的日線資料。";
+
+/**
+ * W-20 (RC-995 current defect, RC-1000): shown in the matched-direction section when
+ * `hasOpposingDirections` is true, in every daily-bar verdict state. creative-lead drafted it,
+ * risk-compliance-officer reviewed it verbatim (RC-1000); the wording (punctuation included) must not
+ * be changed again. It deliberately says nothing about how the headline action was chosen.
+ */
+export const ADVICE_OPPOSING_DIRECTIONS_NOTE =
+  "本次同時命中方向相反的規則，無論上方操作摘要呈現的是什麼，這兩個方向的規則都已命中。";
