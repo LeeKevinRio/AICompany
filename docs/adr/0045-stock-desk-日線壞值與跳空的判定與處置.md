@@ -733,3 +733,144 @@ dev-lead 列的 13 項：
   - 最新一根涉入判定時整卡回資料不足；
   - 前提：(a) 引擎替代規則寫入；(b) 比重的估值價格來源已查證（[DL3]）；(c) F-4 決定上限違規句是否留在主視圖；(d) 跳過原因、W-9 和 `AdviceCardView.tsx:263` 的標題送風控。
 - **如果日後要改採 S2**：不得直接恢復上述條文。要另立 ADR 取代本 ADR 的 2.4，重新送風控（RC-905 第 1、2、4 點，RC-911，RC-912，RC-914 第 4 點，RC-916 都要重新核對），並送 CEO 決定。
+
+---
+
+## 補充一：建議卡交叉引用句、blocked／降級提示與方向相反說明句（RC-975、RC-976、RC-985）
+
+- 狀態：proposed（隨本 ADR；本 ADR 轉 accepted 時一併生效）
+- 日期：2026-11-30
+- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權；CEO 隨本 ADR 核可
+- 來源：
+  - [RC97x] `work/reviews/2026-11-30-F-1-risk-gate-RC970至RC977-風控.md` 的 RC-975、RC-976、RC-977「列管」
+  - F-1 已合併的實作（`product/stock-desk`）：`app/position/[symbol]/page.tsx`、`app/position/[symbol]/AdviceCardView.tsx`
+- 本補充不改正文任何一句。正文和本補充衝突時以本補充為準；本補充沒寫到的，照正文。
+
+### 補 1. Context（背景）
+
+1. **RC-975**：建議卡展開內容的第一行是 `ADVICE_CARD_XREF_TO_SUMMARY`。字面說結論、免責事項、反面論點、失效條件和建議數量區間「已完整列於上方操作摘要」。F-1 依 5.1 實作 `unusable` 欄之後，這句的指涉在下列情形不成立：
+   - 持有非防禦型、候選卡：上方摘要沒有結論，也沒有數量區間；
+   - 持有防禦型：依 5.1「數量區間：一律不顯示，不論方向」，上方摘要同樣沒有數量區間。
+   5.1 沒有這一列，所以 F-1 依 5.3 沒有處理。
+2. **RC-976**：建議卡本體有兩塊提示：
+   - blocked 提示：紅色 `role="alert"` 區塊，標題「加碼建議被風險上限擋下」，下面逐句列出 `blocked_notices`；
+   - 降級提示：琥珀色區塊，逐句列出 `downgrade_notices`。
+   F-1 在不可用判定下照常顯示這兩塊。風控暫判保留（偏防禦、位在 W-13 之下的追溯區，和 RC-971 同一套邏輯），但 5.1 沒有明文。決策卡依 RC-970 在持有非防禦型和候選卡隱藏 blocked 句，那是決策卡（結論面）的處置，不延伸到建議卡。
+3. 後端依 S1 回 `advice=None` 時，頁面走 `insufficient_data` 分支，不渲染建議卡展開內容，所以這三列不存在。這三列只在卡片有 advice 物件時才有作用：登記前是過渡期；登記後只在前端判定比後端嚴時（5.7）。
+4. **RC-985**（風控審本補充草案時新增）：`AdviceCardView.tsx` 中 `hasOpposingDirections` 為真時的說明句「本次同時命中方向相反的規則，上方操作摘要的結論只代表權重較高的一方。」，在持有非防禦型和候選卡的不可用判定下，指涉的結論不存在；在持有防禦型則成立，而且本身是不確定性揭露。5.1 沒有這一列。
+
+### 補 2. Decision（決策）
+
+**補 2.1 5.1 呈現矩陣新增三列**（「不變」的定義和 5.1 相同：和現在的 head 逐字、逐結構相同。分支名稱：持有防禦型、持有非防禦型、候選卡，判斷方式照 5.2）
+
+| 呈現面 | `usable` | `unusable` | `gap` | `empty`／null |
+|---|---|---|---|---|
+| 建議卡展開內容第一行的交叉引用句（`page.tsx` 渲染 `ADVICE_CARD_XREF_TO_SUMMARY` 處） | 不變 | 三種分支一律不顯示 `ADVICE_CARD_XREF_TO_SUMMARY`，同一位置改顯示 W-19，不依分支切換。位置（展開內容第一行）、層級（不另外包 `<details>`）、樣式都照現行 | 同左，W-19 gap 版 | 不變 |
+| 建議卡本體的 blocked 提示區塊（`AdviceCardView.tsx` 中 `hasBlockedNotices` 的渲染處：`role="alert"`、標題、逐句 `blocked_notices`）和降級提示區塊（同檔 `downgrade_notices` 的渲染處） | 不變 | **不變**：三種分支照常顯示。顯示條件、字面、`role`、樣式都和 `usable` 相同，不得隱藏、移位或弱化，不配 W。DOM 順序在 W-13 之後 | 同左 | 不變 |
+| 建議卡「命中規則方向」區塊裡的方向相反說明句（`AdviceCardView.tsx` 中 `hasOpposingDirections` 為真時渲染「本次同時命中方向相反的規則，上方操作摘要的結論只代表權重較高的一方。」之處） | 不變 | 顯示條件 `hasOpposingDirections` 不變；三種分支一律不顯示原句，同一位置改顯示 W-20，不依分支切換。位置、樣式照現行；不得以直接拿掉代替 | 同左，W-20 gap 版 | 不變 |
+
+- 判定狀態為未知值時（K-12 的 default 分支），各列比照 `unusable` 欄（RC-980）。
+- 第二列是**刻意保留**，依據是 RC-976。它和決策卡依 RC-970 隱藏 blocked 句是兩個不同呈現面的不同處置，不算不一致。日後要改成隱藏或弱化，比照 K-16 附風控核可。
+- 第二列「不變」的前提（RC-981）：`blocked_notices`、`downgrade_notices` 的字串不含由日線算出的數值，特別是 id 為 `per_trade_loss` 的上限依 ATR 算出的觀察值（RC-948 的清單列、RC-960 的決策卡違規句在 `unusable` 時都已隱藏這類數字）。dev-lead 在 F-2 開工前讀後端產生這兩組字串的程式碼，把結論寫進 F-2 任務單。前提不成立時，第二列改列未決事項，先回報風控裁示，frontend-engineer 不得自行調整。
+- 這三列適用於卡片有 advice 物件的情形；`advice=None` 時不存在，不算違反 5.1（同 2.10 第 3 點的邏輯）。
+
+**補 2.2 W 編號表新增**（接在 W-18 之後；W-9、W-18 照舊不重用）
+
+| W | 呈現面 | 出處 | 起草時點 |
+|---|---|---|---|
+| W-19 | 建議卡交叉引用句在不可用判定下的替代句，取代 `ADVICE_CARD_XREF_TO_SUMMARY`；三種分支共用一句；有 unusable 版和 gap 版 | 補充一 補 2.1 | F-3 |
+| W-20 | 建議卡方向相反說明句在不可用判定下的替代句，取代 `AdviceCardView.tsx` 中 `hasOpposingDirections` 的原句；三種分支共用一句；有 unusable 版和 gap 版 | 補充一 補 2.1 第三列 | F-3 |
+
+W-19 的行為要求（只定行為，不定字面；creative-lead 起草，風控逐字審）：
+1. 三種分支都要成立：
+   - 不得說上方操作摘要有結論（持有非防禦型、候選卡沒有），也不得說沒有結論（持有防禦型有）；
+   - 不得說數量區間列在上方（三種分支都不顯示）。
+2. 保留交叉引用的功能：要引導讀者到上方操作摘要看免責事項。三種分支都有 `OPERATION_REFERENCE_DISCLAIMER`（5.1 最後一列）。frontend-engineer 在 F-3 的 PR 說明確認：`unusable`、`gap` 下三種分支的 `OPERATION_REFERENCE_DISCLAIMER` 都渲染在操作摘要裡，不是只在決策卡或頁尾。不成立時先回報風控，W-19 不得引導讀者到操作摘要看不存在的免責事項。
+3. 如果提到反面論點和失效條件，不得用「完整」「全部」「所有」這類說法，以免和 W-6 的加註（這些內容可能受影響）衝突。
+4. 不得暗示任何結論或操作方向；要通過現行的禁用詞掃描。
+5. gap 版用在 `gap`。如果和 unusable 版同字，creative-lead 要明示，由風控確認。
+6. W-19 常數新增在 `app/lib/adviceWording.ts`（5.4 允許新增 W 常數）；`ADVICE_CARD_XREF_TO_SUMMARY` 的已核可字面和它的定義檔 `app/lib/sectionTaglines.ts` 都不改。
+7. W-19 不必重述原因。如果提到原因：unusable 版不得暗示短期內恢復或承諾自動修正；gap 版要寫成「疑似」，不得稱為資料錯誤（比照 W-16a、W-16b 的原則）。
+8. 判定狀態為未知值時用 unusable 版（K-12）。
+
+W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風控逐字審）：
+1. 三種分支都要成立：不得說上方操作摘要有結論，也不得說沒有結論。
+2. 保留不確定性揭露：要讓讀者知道本次同時命中方向相反的規則，而且上方如果顯示了結論，那個結論只代表權重較高的一方。不得為了字面簡短拿掉這層揭露。
+3. 不得指出哪一方權重較高，不得暗示任何結論或操作方向；要通過現行的禁用詞掃描。
+4. 比照 W-19 第 5、7、8 點（gap 版、原因用語、未知值）。
+5. W-20 常數新增在 `app/lib/adviceWording.ts`；原句字面不改。
+
+**補 2.3 PR 歸屬**（補充 5.3）
+- **F-3**：補 2.1 第一列和第三列的 `unusable` 欄和 `gap` 欄（W-19、W-20 各兩個版本）、F-T13 和 F-T15 全部，以及 F-T14 的 `gap` 案例。
+  - F-2 **不得**實作第一列和第三列。
+  - W-19、W-20 沒有定稿前，F-3 不得合併（和 W-1～W-3 一起把關）。
+- **F-2**：F-T14 的 `usable`、`unusable`、`empty`、null、未知值案例（只加測試，不改產品程式碼）。
+  - F-2 已經送審或已經合併時，改隨 F-3，由 coordinator 在 F-3 的任務單註記。
+- 理由：
+  1. 第一列和第三列需要新字面。F-2 是判定機制（V-3～V-5、`empty`、閘門、窮舉 switch），夾帶呈現字面會讓 F-2 卡在逐字審，numstat 也不好逐檔對帳。
+  2. F-3 本來就要做 5.1 所有列的 `gap` 欄，會動到同一批呈現面。第一列和第三列的兩欄一起做，`page.tsx`、`AdviceCardView.tsx` 各只改一次，W-19、W-20 也能和 W-1～W-3 一起審。
+  3. 第二列不改程式。F-2 為了 K-12 要把 `page.tsx` 讀判定狀態的地方改成窮舉 switch，這正是最可能意外改到 `barsUnusable` 語意的地方，所以鎖定測試要在 F-2 先進來。
+  4. 風控要求最晚隨 F-3，三列都符合。
+
+**補 2.4 測試**（補充 6.2）
+- **F-T13（RC-975）**：
+  - fixture 沿用 F-T7 的持有 `reduce`、`take_profit`、`stop_loss`（防禦型），持有 `hold`／0 條命中、持有 `add`、被降級的 `hold`、只有 `concentration_watch` 命中的 `hold`（非防禦型），以及候選 `add`。
+  - `usable`、`empty`、null：展開內容第一行逐字等於 `ADVICE_CARD_XREF_TO_SUMMARY`，而且不含 W-19。
+  - `unusable`：每一組 fixture 的建議卡展開內容都不含 `ADVICE_CARD_XREF_TO_SUMMARY` 的字串；第一行是 W-19；W-19 是建議卡外層 `<details>` 展開內容容器的第一個子元素；它的祖先裡只有建議卡外層那一個 `<details>`。
+  - `gap`：同上，用 W-19 gap 版。
+  - 未知判定值：同 `unusable`，用 W-19 unusable 版。
+  - W-19（兩個版本）加入 `componentWordingScan.test.ts` 逐字釘住的禁用詞掃描清單。
+- **F-T14（RC-976）**：
+  - fixture：
+    - 持有和候選各一組「`add` 因上限被擋、改成 `hold`」（有 `blocked_notices`）；
+    - 一組有降級提示（含 `BUDGET_FROM_DEFAULT_NOTICE`）；
+    - 一組兩塊都沒有。
+  - 同一筆 advice 在 `usable`、`unusable`、`empty`、null、未知值（F-3 起加 `gap`）下：
+    - blocked 區塊和降級區塊的顯示與否、`role="alert"`、標題字面、逐句內容、class 都相同；
+    - 不可用時，兩塊在 DOM 順序上都位於 W-13 之後。
+  - 同一組 fixture 下，決策卡依 RC-970 照樣隱藏 blocked 句（既有 M-2 斷言不改，在這裡並列，鎖住兩邊刻意不同的處置）。
+- **F-T15（RC-985）**：
+  - fixture（都要讓 `hasOpposingDirections` 為真）：持有防禦型（例如 `reduce`，同時命中 constructive 規則）、持有非防禦型（例如 `add`，同時命中 defensive 規則）、候選 `add`（同時命中 defensive 規則）。另外一組只有 defensive 加 neutral。
+  - `usable`、`empty`、null：原句逐字出現，不含 W-20。
+  - `unusable`、未知值：每一組都不含原句，同一位置是 W-20（unusable 版）。`gap`：用 W-20 gap 版。
+  - 只有 defensive 加 neutral 的那一組：任何判定狀態下，原句和 W-20 都不出現。
+  - W-20（兩個版本）加入 `componentWordingScan.test.ts` 的禁用詞掃描清單。
+
+**補 2.5 K 條款**（接在 K-18 之後）
+- **K-19**：判定為 `unusable`、`gap` 或未知值（未知值用 unusable 版）、卡片有 advice 物件時，三種分支的建議卡展開內容都不含 `ADVICE_CARD_XREF_TO_SUMMARY`，同一位置有 W-19（`gap` 時用 gap 版）。`usable`、`empty`、null 時逐字是 `ADVICE_CARD_XREF_TO_SUMMARY`，不含 W-19（F-T13）。
+- **K-20**：
+  - W-19 的選擇只依共用判定狀態，不依分支，也不讀 `direction_weights`；
+  - W-19 常數定義在 `app/lib/adviceWording.ts`；
+  - `ADVICE_CARD_XREF_TO_SUMMARY` 的定義檔 `app/lib/sectionTaglines.ts` 在 F-2、F-3 零差異。
+- **K-21**：任何判定狀態下，建議卡 blocked 區塊和降級區塊的顯示條件、字面、`role`、樣式都和 `usable` 相同；不可用時位於 W-13 之後（F-T14）。涵蓋 `usable`、`unusable`、`gap`、`empty`、null、未知值。
+- **K-22**：判定為 `unusable`、`gap` 或未知值，卡片有 advice 物件，而且 `hasOpposingDirections` 為真時，三種分支都不含原句，同一位置有 W-20（`gap` 用 gap 版）。`usable`、`empty`、null 時逐字是原句，不含 W-20；`hasOpposingDirections` 為假時兩者都不出現。原句和 W-20 之間的選擇只依判定狀態，不依分支；`hasOpposingDirections` 本身不改（F-T15）。
+- **K-16 的保護對象擴及** F-T13、F-T14、F-T15 和 K-19～K-22。要移除或放寬補 2.1 三列的處置，PR 說明要附風控核可紀錄。**擴及的部分從各測試進入 `product/stock-desk` 起就適用，不以登記為條件。**
+
+### 補 3. 與 F-1 已合併行為的關係
+- **RC-976**：F-1 的現行行為就是補 2.1 第二列的「不變」。本補充只是把它明文寫進去，不改任何產品程式碼，也不影響 RC-977 的核可。
+- **RC-975**：要改的是 `page.tsx` 渲染 `ADVICE_CARD_XREF_TO_SUMMARY` 的那一行。
+  - 改的範圍：`unusable` 和 `gap` 兩欄，**持有防禦型、持有非防禦型、候選卡三種分支都改**。持有防禦型不在 RC-975 原本點名的範圍，納入的依據是 5.1 的數量區間列。
+  - 在哪支 PR 改：F-3。
+  - 不改的部分：`usable`、`empty`、null，以及常數本身。
+  - F-3 合併前，F-1 的現行輸出（不可用時照樣顯示原句）依 RC-975 列管維持不變，不得另外開 PR 搶先修改。
+- **RC-985**：`AdviceCardView.tsx` 中 `hasOpposingDirections` 原句的渲染處，在 `unusable`、`gap` 兩欄三種分支都改成 W-20，放 F-3。F-3 合併前維持現行輸出，不得另外開 PR 搶先修改。
+
+### 補 4. Consequences（後果）
+- 好處：
+  - 交叉引用句不再指向畫面上不存在的東西；
+  - blocked／降級提示的保留有明文依據和測試鎖定；
+  - W-19、W-20 只依判定狀態選擇，`page.tsx`、`AdviceCardView.tsx` 都不用多接分支。
+- 壞處：
+  - F-3 合併前，落空的交叉引用句和方向相反說明句還會留在畫面上。F-2 的 V-3～V-5 會讓更多批次被判為 `unusable`，所以 F-2 合併到 F-3 合併之間，出現的次數會增加。風控已接受最晚隨 F-3。
+  - W-19 是一句共用句，持有防禦型的讀者從這句看不出上方其實有結論。
+  - 建議卡保留「加碼建議被風險上限擋下」，決策卡隱藏，兩邊不對稱；而且紅色 `role="alert"` 在視覺上比 W-13 醒目。依 RC-976 接受。
+  - 登記後在 S1 下，這三列只在前端判定比後端嚴時才有作用。
+  - W-20 是共用句，持有防禦型的讀者要靠句中的條件說法理解上方的結論只代表一方。
+
+### 補 5. 未決事項
+- risk-compliance-officer：
+  - 範圍、第二列寫法、`hasOpposingDirections` 那一句，已由 RC-980～RC-986 裁示；
+  - 待辦：W-19、W-20 各兩個版本的逐字審，以及補 2.1 第二列「不變」的前提（RC-981）不成立時的裁示。
+- creative-lead：依補 2.2 的行為要求起草 W-19、W-20（各含 unusable 版和 gap 版），送風控逐字審。
+- frontend-engineer：F-3 開工前，grep `ADVICE_CARD_XREF_TO_SUMMARY` 的全部使用處，確認只有 `page.tsx` 一處；並在 F-3 的 PR 說明確認 W-19 第 2 點的免責事項位置。
+- dev-lead：F-2 開工前回報補 2.1 第二列「不變」的前提（RC-981）是否成立。
