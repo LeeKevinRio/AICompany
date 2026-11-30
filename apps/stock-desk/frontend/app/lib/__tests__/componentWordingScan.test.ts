@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { FRONTEND_FORBIDDEN_TERMS, RULE_INVALIDATION_DISCLOSURES } from "../adviceWording";
+import { ADVICE_CARD_XREF_INSUFFICIENT_DATA, FRONTEND_FORBIDDEN_TERMS, RULE_INVALIDATION_DISCLOSURES } from "../adviceWording";
 import {
   CONFIGURED_SOURCES,
   US_DATA_SOURCE_DISCLOSURE_STATEMENT,
@@ -1045,6 +1045,8 @@ describe("個股頁減負 新字面與頁級揭露區守門", () => {
     PAGE_LEVEL_DISCLOSURE_SECTION_TITLE,
     PAGE_LEVEL_DISCLOSURE_SECTION_INTRO,
     ADVICE_CARD_XREF_TO_SUMMARY,
+    // W-21 (RC-1050 item 2): scanned for every forbidden term and the bare 「即時」 claim.
+    ADVICE_CARD_XREF_INSUFFICIENT_DATA,
   };
 
   it("每一句：不含 §1.3 禁用詞、無裸即時宣稱", () => {
