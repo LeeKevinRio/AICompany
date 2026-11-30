@@ -16,6 +16,12 @@ import type { AdviceCard, CardAction, LimitCheck } from "./types";
  * Pure: no React, no side effects, so every display condition is unit-tested
  * without a DOM. 風控 2026-10-26 定稿；失效條件 T1、T9.
  *
+ * C-5 as revised: the block is shown for the decision card kinds `held`,
+ * `candidate` and `no_action` (the insufficient-data card); `no_price` never
+ * gets one. 2-R and the blocked-add sentence stay `held` only, so `no_action`
+ * yields 2-V / 2-M and 2-O only.
+ * 風控 2026-11-30 補充三修訂 C-5 讀法（RC-1060）；失效條件 T1
+ *
  * Cap 5 (`kelly_fraction`) and these lists — 風控 2026-10-26
  * `第1條上限下修審查` D-4, which revises C-5 for the Kelly sunset (plan D):
  * - 2-V / 2-M / 2-R exclude cap 5 **by its status**, never by its id. During
@@ -88,7 +94,9 @@ function describe(limit: LimitCheck, hideNumbers: boolean): {
 
 export function buildLimitNotices(
   card: AdviceCard,
-  kind: "held" | "candidate",
+  // The decision card's `model.kind`, passed through unchanged (never converted). `no_price` is not accepted.
+  // 風控 2026-11-30 補充三修訂 C-5 讀法（RC-1060）；失效條件 T1
+  kind: "held" | "candidate" | "no_action",
   barsUnusable = false,
 ): LimitNotices {
   const hides = (limit: LimitCheck): boolean => barsUnusable && limit.id === VOLATILITY_CAP_ID;

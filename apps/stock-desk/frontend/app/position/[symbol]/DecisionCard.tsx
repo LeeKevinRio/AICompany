@@ -467,9 +467,13 @@ export function DecisionCardBody({
       ? pickRuleForAction(card.matched_rules, card.action)
       : null;
   const invalidationBody = invalidationRule?.invalidation ?? null;
-  // Risk remediation item 2 (C-5 / C-6): held and candidate only; no_action / no_price have no limit block.
+  // Risk remediation item 2 (C-5 as revised, C-6): held, candidate and no_action (the insufficient-data card)
+  // show the limit block; no_price never does (no advice card for 2-O to point at). The kinds are listed
+  // explicitly on purpose (never `card !== null` alone, never `!== "no_price"`), and `model.kind` is passed
+  // through as is: no_action is not converted to held or candidate.
+  // 風控 2026-11-30 補充三修訂 C-5 讀法（RC-1060）；失效條件 T1
   const limitNotices =
-    card !== null && (model.kind === "held" || model.kind === "candidate")
+    card !== null && (model.kind === "held" || model.kind === "candidate" || model.kind === "no_action")
       ? buildLimitNotices(card, model.kind, showUnusableBarsNotice)
       : null;
   // RC-950: when the headline is replaced (held_replaced / candidate) the two sentences that name or lean on
