@@ -810,9 +810,9 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
 - **F-3**：補 2.1 第一列的 `unusable` 欄和 `gap` 欄（W-19 兩個版本）、F-T13 全部、F-T14 的 `gap` 案例，以及 F-T15 的 `gap` 案例。
   - F-2 **不得**實作第一列和第三列；F-3 不得實作第三列，除非依下方 W-20 小 PR 的規定併入。
   - W-19 沒有定稿前，F-3 不得合併（和 W-1～W-3 一起把關）。
-- **F-2**：F-T14 的 `usable`、`unusable`、`empty`、null、未知值案例（只加測試，不改產品程式碼）。
+- **F-2**：F-T14 的 `usable`、`unusable`、`empty`、null、未知值案例（只加測試，不改產品程式碼）；W-20 小 PR 比 F-2 先合併時，F-2 另加 F-T15 的 `empty`、未知值案例。
   - F-2 已經送審或已經合併時，改隨 F-3，由 coordinator 在 F-3 的任務單註記。
-- **W-20 小 PR**（RC-995，名稱由 coordinator 定）：補 2.1 第三列全部（W-20）和 F-T15（`gap` 案例除外）。只動 `AdviceCardView.tsx` 那一句、`adviceWording.ts` 的 W-20 常數和對應測試。
+- **W-20 小 PR**（RC-995，名稱由 coordinator 定）：補 2.1 第三列全部（W-20）和 F-T15（W-20 小 PR 合併時已存在的判定狀態；其餘狀態由引入它的 PR 補上，見補 2.4）。只動 `AdviceCardView.tsx` 那一句、`adviceWording.ts` 的 W-20 常數和對應測試。
   - 不綁 F-2、F-3：W-20 定稿後就單獨送審合併；最晚隨 F-3，F-3 先準備好時併入 F-3。
   - PR 說明逐項列出因為這句而改變的既有斷言和快照；這句以外的 `usable` 輸出零差異；快照只能對只差在這句的那幾張 `-u`，附 diff 送風控。
   - PR 說明附上對 `app/` 逐檔 grep「權重較高」「較高的一方」的結果；有其他宣稱時先回報風控，不得一起改。
@@ -850,7 +850,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
     - 持有，防禦和建設同分（判給防禦方）；
     - 候選，建設方向較重而被改成 `hold`；
     - 只有 defensive 加 neutral 的一組。
-  - 每一組在 `usable`、`unusable`、`empty`、null、未知值（F-3 起加 `gap`）下：
+  - 每一組在 `usable`、`unusable`、`empty`、null、未知值、`gap` 下（W-20 小 PR 合併時還不存在的狀態，由引入它的 PR 補上：`empty`、未知值由 F-2 補，`gap` 由 F-3 補）：
     - 前六組：不含原句；同一位置是 W-20；同一筆 advice 在各判定狀態下 W-20 逐字相同；
     - 最後一組：原句和 W-20 都不出現。
   - W-20 加入 `componentWordingScan.test.ts` 的禁用詞掃描清單。
