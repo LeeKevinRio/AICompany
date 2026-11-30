@@ -350,11 +350,12 @@ Then 「關鍵價位參考」區塊可見字數 ≤ 1,777 字（現況 1,871 字
 
 **AC-7（既有守門測試維持綠燈）**
 Given `componentWordingScan.test.ts`、`sharedForbiddenTerms.test.ts`、
-`test_advice_wording_frontend.test.ts` 等既有逐字／禁用詞守門測試
+`adviceWording.test.ts` 等既有逐字／禁用詞守門測試
 When 批次2（頁級揭露合併、要素去重、交叉引用改寫）落地後執行既有測試套件
 Then 全數維持綠燈；若既有測試斷言的字串因去重呼叫點改變而需要調整斷言位置（而非斷言
 內容本身），需同步更新測試並在 PR 說明中列出調整項目，供 qa-reviewer 核對未變更斷言
 的「內容」本身。
+（2026-11-30 更正：原引用的測試檔不存在（RC-1131）。）
 
 ---
 
