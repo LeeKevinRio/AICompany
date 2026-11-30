@@ -1064,3 +1064,173 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
 - F-2、F-3：依補 2.4 確認前提 (2) 的未知值部分和 `gap` 部分。
 - creative-lead：W-21 已起草，經風控定稿（RC-1045），本項結案。
 - RC-1043（資料不足卡的決策卡主視圖沒有上限違規句）：另案處理，不在本補充的範圍，也不擋 W-21。
+
+## 補充三：資料不足卡的決策卡主視圖顯示上限違規句（RC-1043）
+
+- 狀態：proposed（隨本 ADR；本 ADR 轉 accepted 時一併生效）
+- 日期：2026-11-30
+- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權（RC-1060～RC-1070，APPROVE_WITH_NOTES；修訂稿核對 RC-1071～RC-1079，APPROVE_WITH_NOTES）；CEO 隨本 ADR 核可；風控判定為加嚴揭露，不需要 CEO 裁定，已知會 CEO（RC-1069）
+- 來源：
+  - [RC1043] `work/reviews/2026-11-30-ADR-0045補充二審查補件-RC1039至RC1044-風控.md` 的 RC-1043
+  - [RC106x] `work/reviews/2026-11-30-ADR-0045補充三與RC-1043評估審查-RC1060至RC1070-風控.md`
+  - [RC105x] `work/reviews/2026-11-30-ADR-0045補充二落檔核對-RC1056至RC1059-風控.md` 的 RC-1058、RC-1059
+  - [C5] `work/reviews/2026-10-26-風控五項整改字面逐字審-風控.md` 的 C-4～C-7、C-15、T1
+  - [C6] `work/reviews/2026-10-26-風控整改2R與README裁定-風控.md` 的新 C-6
+  - [RC905] `work/reviews/2026-11-26-ADR-δ草案行為審查-RC900至RC908-風控.md` 的 S2 前提 (c)
+  - [DL] `work/reviews/2026-11-30-資料不足卡四項事實查證-dev-lead.md`
+  - [DL1065] `work/reviews/2026-11-30-RC-1065前提1書面確認-dev-lead.md`
+  - [RC107x] `work/reviews/2026-11-30-ADR-0045補充三第三版核對-RC1071至RC1079-風控.md` 的 RC-1071～RC-1079
+- 本補充不改正文、補充一、補充二的文字。衝突時以本補充為準。「資料不足卡」的定義照補充二 補二 1 第 1 點。本補充引用的前端程式路徑都相對於 `apps/stock-desk/frontend/`；後端程式路徑寫成從 repo 根目錄起算的完整路徑。
+
+### 補三 1. Context（背景）
+
+1. **決策卡現況**：決策卡只在 `card !== null` 而且 `model.kind` 是 `held` 或 `candidate` 時，才呼叫 `buildLimitNotices(card, model.kind, showUnusableBarsNotice)` 建立 `LimitNoticeBlock`（`app/position/[symbol]/DecisionCard.tsx:470-474`），渲染位置在 `app/position/[symbol]/DecisionCard.tsx:586`。所以資料不足卡在所有判定狀態下（含 `usable`），主視圖都沒有 2-V／2-M 和 2-O。
+   - 主視圖順序（RC-1062）：
+     1. 主字位（`:540`；`no_action` 是 `model.reason`，加上「本次不提供操作評估」）；
+     2. 數字格（`:549-566`）；
+     3. RC-801 不可用說明第 1 行（`:573-577`，`no_action` 只有這一行）；
+     4. `LimitNoticeBlock`（`:586`）；
+     5. `SettingsFallbackNoticeLine`（`:597`，只有 held、candidate）；
+     6. `OPERATION_REFERENCE_DISCLAIMER`（`:608`）。
+     
+     以上行號都指 `app/position/[symbol]/DecisionCard.tsx`。
+   - `buildLimitNotices` 的 `kind` 參數型別是 `"held" | "candidate"`（`app/lib/limitNotices.ts:91`）。被擋句和 2-R 都由 `kind === "held"` 控制（`:114`、`:117`）；2-R 還要求 action 在 `NOTICE_ACTIONS` 裡，而 `NOTICE_ACTIONS` 只含 `"hold"`（`:39`）。RC-960 的 cap 4 數值隱藏，由第三個參數 `showUnusableBarsNotice` 帶入。
+
+2. **違反目前只在收合區**：
+   - 資料不足卡的 `limits_check` 在三條路徑都照樣計算，可能含違反（補充二 補二 1 第 1 點）。
+   - 違反只出現在建議卡的上限清單裡。建議卡在決策卡下方（`app/position/[symbol]/page.tsx:247` 對 `:577`），外層 `<details>` 沒有 `open` 屬性，預設收合（`app/position/[symbol]/page.tsx:577`）；收合時 summary 仍顯示「建議卡」標題（`app/position/[symbol]/page.tsx:583`）。
+   - W-21 定稿刻意不點名風險上限檢查，也不承擔上限揭露（RC-1045、RC-1053）。所以在本補充之前，資料不足卡的主視圖沒有任何上限揭露或指路（RC-1066）。
+
+3. **成因**：
+   - 2026-10-26 C-5 寫成「held 與 candidate 都要顯示」，起草不明確。同一批定稿裡，C-4 明文排除 `no_action`，C-7 明文涵蓋每一種 kind，只有 C-5 兩者都沒寫。
+   - 實作照正面列舉讀成只限 held、candidate，是合理的讀法，不算實作錯誤；frontend 交件自評通過。
+   - C-6（原版和 2026-10-26 修訂版）只管 2-R 和加碼被擋句，違規句不受它限制。
+   - 這個缺口風控在 RC-905 S2 前提 (c)（2026-11-26）已經點出，但 CEO 選 S1 之後沒有跟進。
+   - 這是現行缺陷，和 RC-995、RC-1019 同類，不是日線判定造成的。沒有 CEO 裁定涉入：那一批 CEO 涉入的只有 5-K，以及「違反上限要不要改主動作」。
+
+4. **前端型別和後端行為的落差**（[DL1065] 第 3 點）：
+   - 前端型別允許「`status` 是 `insufficient_data`，而 advice 不是 null」的組合：`status`（`app/lib/types.ts:366`）和 `advice`（`app/lib/types.ts:677`）是兩個獨立欄位，型別或前端程式都沒有規定兩者互斥。
+   - 這種組合下，操作摘要是 `no_price`，但 `card !== null`；頁面不渲染建議卡（`app/position/[symbol]/page.tsx:570-576`）。
+   - 後端 `get_advice` 目前不會產生這種組合：只有兩個回傳點，`apps/stock-desk/backend/app/api/advice.py:238-258` 的 advice 寫死為 None，`:279-295` 的 `status` 是 ok。
+   - 本補充不依賴後端的這個行為，所以補 3.10 D-3 以 kind 明列，不以 `card !== null` 判斷。
+
+### 補三 2. Decision（決策）
+
+- **補 3.1 顯示**：2026-10-26 C-5「held 與 candidate 都要顯示」，讀為：決策卡 `model.kind` 為 `held`、`candidate`、`no_action` 時都要顯示；`no_price` 不顯示。
+  - 資料不足卡（持有和候選）的決策卡主視圖，顯示 2-V／2-M 和 2-O。顯示條件、排除第 5 條、簡稱和數值格式、字級、「不得收進 `<details>`」，都和 held、candidate 相同（C-5）。不新增任何字面。
+  - `no_price` 維持排除：這種卡頁面上沒有建議卡可以指（`app/position/[symbol]/page.tsx:570-575` 只渲染 `InsufficientPanel`），2-O 的指涉不成立；而且這一類是 CEO 選 S1 時已經接受的代價。
+  - 結構約束（RC-1064）：
+    - `LimitNoticeBlock` 在資料不足卡上的位置和容器，和 held、candidate 相同：留在數字格（以及 RC-801 第 1 行）之後；
+    - 不得移進主字位；
+    - 不得和標題、「本次不提供操作評估」包進同一個容器或同一列；
+    - 不得加「因此」「所以」「由於」這類連接字。
+
+- **補 3.2 單一來源**：資料不足卡的違規句，和 held、candidate 用同一個建構函式（`buildLimitNotices`）產生，不得另外寫一份條件或字面。判定狀態的處理，包括 `unusable` 時依 RC-960 經 `showUnusableBarsNotice` 隱藏由日線算出的數值，以及 `gap`、未知值照 F-2、F-3 為 held、candidate 定的處置，都自動適用，不得另外分歧。
+
+- **補 3.3 不顯示的部分**：
+  - 2-R：照新 C-6，資料不足卡不顯示（由 `buildLimitNotices` 內既有的 `kind === "held"` 和 `NOTICE_ACTIONS` 判斷決定）。
+  - 加碼被擋句：由 kind 決定，比照 candidate。`buildLimitNotices` 只在 `kind === "held"` 時產生被擋句，`no_action` 一律不產生。引擎三條路徑的 `blocked_notices` 都是空陣列，只當作佐證。
+  - `UnvalidatedNotice`、`SettingsFallbackNoticeLine`：照補充二 補 2.4，維持不渲染（RC-1040）。
+
+- **補 3.4 2-O「見下方建議卡」的指涉前提**：
+  - 2-O 在資料不足卡上成立。「見下方建議卡」是位置指引，不是宣稱內容已經展開可見。held、candidate 的建議卡同樣預設收合（`app/position/[symbol]/DecisionCard.tsx:588-596` 的註解），資料不足卡和它們一致，不算新的弱化。
+  - 前提三項，任何一項不成立，本點失效，先回報風控：
+    (1) 決策卡畫違規句的條件（補 3.10 D-3 的 kind 列舉），蘊含 `app/position/[symbol]/page.tsx:576` 的「`status === "ok"` 而且 advice 不是 null」。
+    (2) 建議卡渲染在決策卡下方，收合時 summary 仍顯示「建議卡」標題。
+    (3) 展開內容含 `LimitsCheckList`，而且 2-O 計入的每一條上限，在清單上都標示為無法評估。這是單向包含，清單上「無法評估」的條數可能比 2-O 的計數多，不會少，成因有二：第 5 條（`kelly_fraction`）依 C-5、D-4 以 id 排除在 2-O 之外，它在清單上仍可能標示無法評估；判定為 `unusable` 時，後端判為通過的第 4 條在清單上也標示無法評估，2-O 不計入它（另案列管，RC-1078）。兩者都是 held、candidate 的現行行為，不是本補充造成的。
+  - 前提的查證狀態：dev-lead 2026-11-30 已書面確認三項都成立（[DL1065]），小 PR 說明要附上這份確認（RC-1070 合併條件 4）。
+    - (1)：`app/lib/operationSummary.ts:400-419`（`no_price` 的守衛排在唯一的 `no_action` 分支之前），加上 `app/lib/types.ts:329`、`:366`、`:676`（`AdviceResponse` 的 `status` 只有 ok 和 `insufficient_data` 兩個值）。held、candidate 同樣在守衛之後，D-3 列的三種 kind 都滿足。這項蘊含依賴前端型別的二值聯集；後端 `status` 的型別定義沒有查證。執行期出現第三種 status 時，依補 3.9 第二項處理。
+    - (2)：`app/position/[symbol]/page.tsx:577`、`:583`。
+    - (3)：`app/position/[symbol]/AdviceCardView.tsx:255-262`（無條件渲染 `LimitsCheckList`），`app/position/[symbol]/LimitsCheckList.tsx:72`，`app/lib/format.ts:333-334`。
+
+- **補 3.5 對既有條文的影響**：
+  - 補充二 補 2.4 最後一點把 `LimitNoticeBlock` 列為「在現行 `no_action` 的決策卡本來就不渲染」。自本補充的小 PR 合併起，這一項由本補充取代：5.1 最後一列「`LimitNoticeBlock` 的違規句照常顯示」和 K-13，對資料不足卡完整適用。同一點裡的 `UnvalidatedNotice`、`SettingsFallbackNoticeLine` 不變。
+  - 補充二「補二 3 壞處」裡「資料不足卡的決策卡主視圖仍然沒有上限違規句……（RC-1043，另案處理）」那一點，以及「補二 4」的 RC-1043 那一項，自本補充的小 PR 合併起由本補充取代。
+  - 補充二 F-T16「五個元素各自有沒有出現，都和 `usable` 時相同」照舊成立，不用改。
+  - 這是 5.1「`usable` 逐字不變」和 F-T7 的例外，只限資料不足卡的決策卡違規句。
+  - 2-R 的顯示動作集合沒有變，不觸發 2026-10-26 失效條件 T1 的增補條款（「2-R 的顯示動作集合再變動，就要重送風控」）。
+
+- **補 3.6 PR 歸屬**：
+  - 另開一支獨立小 PR，只動 `app/position/[symbol]/DecisionCard.tsx`、`app/lib/limitNotices.ts` 和對應測試，numstat 依補 3.10 D-1。
+  - 非資料不足卡的輸出零差異；決策卡快照只能對資料不足卡那幾張 `-u`，並附 diff 送風控。
+  - 不綁 F-2、F-3、W-21 小 PR，也不擋它們，先後不限。後合併的那支要 rebase，補上 F-T17 的 `gap` 案例，或重送快照 diff（RC-1066、RC-1070 第 8 點）。
+  - PR 說明附上：
+    - 資料不足卡實際的主視圖順序，確認違規句位在數字格之後、`OPERATION_REFERENCE_DISCLAIMER` 之前（C-7 的位置規定）；
+    - C-5 修訂讀法的原文引用；
+    - 資料不足卡快照 `-u` 的 diff；
+    - [DL1065] 的書面確認（補 3.4）。
+  - 註解：
+    - `app/position/[symbol]/DecisionCard.tsx:470` 的註解（現在寫「no_action / no_price have no limit block」），以及 `app/lib/limitNotices.ts` 檔頭、`kind` 參數的說明，要改寫成引用 C-5 修訂讀法。
+    - 依 2026-10-26 C-15，旁邊標註「風控 2026-11-30 補充三修訂 C-5 讀法（RC-1060）；失效條件 T1」。
+    - 註解本文依章程用英文；追溯標記照 C-15 的既有寫法。
+  - 合併條件：RC-1070 列的八項全部成立。
+
+- **補 3.7 測試 F-T17**：
+  - fixture：
+    - 持有和候選的資料不足卡，三條路徑各一組；`limits_check` 分成只有違反、只有無法評估、兩者都有、都沒有四種；
+    - 每一組另配一張 held `hold` 對照卡，帶相同的 `limits_check`。
+  - 判定狀態：`usable`、`unusable`、`empty`、null、未知值、`gap`（還不存在的狀態，由引入它的 PR 補上）。
+  - 斷言：
+    - 資料不足卡主視圖的 2-V／2-M、2-O，有沒有出現、逐字內容、容器 class，都和同一判定狀態下的對照卡相同。比對範圍只限這三種句子和容器 class；對照卡有違反時會出現 2-R，所以不得擴大成整個區塊逐字相同；
+    - 不在任何 `<details>` 內；
+    - 沒有 2-R，也沒有加碼被擋句；
+    - `unusable` 時，由日線算出的數值隱藏方式和對照卡相同；
+    - `unusable` 時，資料不足卡主視圖的順序是：數字格 → RC-801 第 1 行 → `LimitNoticeBlock` → `OPERATION_REFERENCE_DISCLAIMER`；
+    - `LimitNoticeBlock` 不是主字位容器的後代（RC-1064）；
+    - 有 `limits_check` 不是空的那幾組：頁面層級渲染時，建議卡存在，展開內容含 `LimitsCheckList`（鎖住補 3.4 前提 (1)、(3)）；
+    - 含無法評估的那幾組：2-O 計入的每一條上限，在清單上都標示「無法評估」；只斷言這個包含關係，不得斷言兩邊條數相等（`unusable` 時清單可能多出第 4 條，補 3.4 前提 (3)）；
+    - 都沒有違反、也沒有無法評估的那組：`LimitNoticeBlock` 容器本身不渲染；不出現任何違規句，也不出現「通過」之類的字樣（F-T11 清單）；
+    - 原始碼掃描：資料不足卡的違規句和 held、candidate 走同一個建構函式。
+  - 既有的 `limitNotices.test.ts`、`decisionCard.test.ts`：held、candidate 的斷言零刪除、零放寬，只准新增。資料不足卡原本「不渲染上限區塊」的斷言，算風控授權的行為變更，qa 要標成「行為變更（風控 RC-1060）」。
+
+- **補 3.8 K 條款**（接在 K-24 之後）：
+  - **K-25**：資料不足卡的決策卡主視圖，在任何判定狀態下，2-V／2-M、2-O 的顯示都和相同 `limits_check` 的 held 卡一致；2-R 和加碼被擋句不出現（F-T17）。`buildLimitNotices` 以 `model.kind` 原值傳入，`no_action` 不換算成 held 或 candidate（原始碼掃描）。
+  - **K-16 的保護對象擴及** F-T17、K-25。
+
+- **補 3.9 失效條件**：下列任何一項發生，本補充失效，先回報風控：
+  - 引擎改成可以對資料不足卡產生 `blocked_notices`；
+  - `no_action` 不再蘊含 `status` ok、advice 不是 null；
+  - 資料不足卡不再渲染建議卡或上限清單。
+  
+  2026-10-26 的 T1 照舊適用：2-V／2-M、2-O 的觸發條件變了，就要同批重審。
+
+- **補 3.10 對實作的約束**（qa-reviewer 逐條核對）：
+  - D-1：小 PR 的 numstat 只能出現 `app/position/[symbol]/DecisionCard.tsx`、`app/lib/limitNotices.ts`、測試檔，以及經風控核可 `-u` 的快照檔；`page.tsx`、`OperationSummaryPanel.tsx`、`AdviceCardView.tsx`、`adviceWording.ts`、`riskRemediationWording.ts` 零差異。
+  - D-2：不得新增或修改任何字面常數。
+  - D-3：建構違規句的程式裡，判斷「要不要建立違規句」的條件只能有一份。條件改成 `card !== null` 而且 `model.kind` 是 `held`、`candidate`、`no_action` 其中之一（以 kind 明列，不得寫成只看 `card !== null` 或 `model.kind !== "no_price"`）；`buildLimitNotices` 的 `kind` 參數型別放寬為含 `"no_action"`，直接傳入 `model.kind`。不得依 `card.held` 或其他欄位把 `no_action` 換算成 `held` 或 `candidate` 再傳入。不得另外寫一條只給 `no_action` 的分支；`buildLimitNotices` 內既有的 `kind === "held"` 判斷不改，`no_action` 的被擋句和 2-R 因此一律不產生。
+  - D-4：負責 2-R 的 `NOTICE_ACTIONS`（只含 `"hold"`）零差異。
+
+- **補 3.11 W 編號表新增**（接在補充一 補 2.2 的 W-20 之後；RC-1058 suggested）
+
+  | W | 呈現面 | 出處 | 起草時點 |
+  |---|---|---|---|
+  | W-21 | 建議卡交叉引用句在資料不足卡上的替代句，取代 `ADVICE_CARD_XREF_TO_SUMMARY` 和 W-19；所有判定狀態、持有和候選共用一句，不分 unusable 版和 gap 版。定稿字面不寫進本 ADR，單一來源見補充二 補二 4（RC-1058） | 補充二 補 2.2、補 2.5 | W-21 小 PR |
+
+- **補 3.12 補充二前提查證狀態的更新**（RC-1059）：
+  - 補充二 補 2.4「前提的查證狀態」裡「(2) 的 `unusable` 部分、(3)」那一點，狀態更新為：W-21 小 PR 將以 F-T16 新增斷言鎖住（RC-1059）。W-21 小 PR 合併後，以這兩條斷言為準。
+  - 補充二 補 2.8 F-T16 的斷言新增兩條（RC-1059；第一條的斷言依據依 RC-1072 更正）：
+    - 判定為 `unusable` 時（未知值由 F-2 補）：資料不足卡的決策卡主視圖，含現行不可用說明第一行的逐字內容（以 `buildDecisionCardUnusableBarsLine1(KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE)` 的回傳值做斷言；渲染處 `app/position/[symbol]/DecisionCard.tsx:573-577`，顯示條件 `:427-433`）。不另外斷言第二行不出現，免得把較少的揭露鎖死；
+    - 所有判定狀態：決策卡和操作摘要對資料不足卡的標題，都逐字等於 `HELD_ACTION_LABELS.insufficient_data`，小字都逐字等於 `INSUFFICIENT_DATA_NO_EVALUATION`。
+  - 這兩條任何一條不成立，依補充二 補 2.4「本點失效，先回報風控」處理。它們屬於 F-T16，受 K-16 保護。
+
+### 補三 3. Consequences（後果）
+- 好處：
+  - 部位已經超過使用者自訂上限時，資料不足卡的主視圖會揭露，不再只出現在收合的區塊裡；本補充是資料不足卡唯一在主視圖揭露上限的地方（RC-1066）；
+  - 決策卡四種 kind 中，有建議卡的三種，上限揭露一致；
+  - 不用新字面；`buildLimitNotices` 的邏輯不用改，只放寬型別；
+  - D-3 以 kind 明列，不依賴後端「不會給出 `insufficient_data` 而 advice 不是 null」的現行行為。
+- 壞處：
+  - 要動決策卡，並更新資料不足卡的快照；
+  - `usable` 欄多一個例外；
+  - 剩餘風險：
+    - 違規句和「資料不足」出現在同一張卡上（中間隔著數字格），可能被讀成「因為違反才資料不足」；
+    - 主字位的「本次不提供操作評估」和 2-O 的「上限無法評估」都用了「評估」，也有混讀的可能。
+    
+    風控判定先不處理，由實機驗收觀察：qa-e2e 在 375 和 1280 兩種寬度，各截一張含違反和無法評估的資料不足卡，送風控看。風控判斷需要時，退回 creative-lead 起草，再走逐字審。起草限制：不得宣稱上限檢查和資料不足互相獨立，不得淡化違反，不得指路；
+  - 主視圖 2-O 的計數可能比清單上「無法評估」的條數少：第 5 條依 C-5、D-4 不計入 2-O；判定為 `unusable` 時，後端判為通過的第 4 條在清單上標示無法評估，2-O 也不計入（另案列管，RC-1078）。資料不足卡沿用 held、candidate 的這兩項現行行為；
+  - 補充二補 2.4、補二 3、補二 4 各有一處，會在小 PR 合併後被本補充取代，閱讀時要對照兩份補充。
+
+### 補三 4. 未決事項
+- `unusable` 時，主視圖 2-O 不計入前端降成無法評估的第 4 條（補 3.4 前提 (3)）：風控已另案列管（RC-1078），交 tech-architect 評估；不在本補充的範圍，也不擋本補充的小 PR。
+- qa-e2e：照補三 3 和 RC-1070 第 7 點截圖，送風控觀察。
+- 後合併的 PR（本補充小 PR、F-3、W-21 小 PR 之一）：補 F-T17 的 `gap` 案例，或重送快照 diff。
