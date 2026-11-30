@@ -790,6 +790,7 @@ W-19 的行為要求（只定行為，不定字面；creative-lead 起草，風�
    - 不得說上方操作摘要有結論（持有非防禦型、候選卡沒有），也不得說沒有結論（持有防禦型有）；
    - 不得說數量區間列在上方（三種分支都不顯示）。
 2. 保留交叉引用的功能：要引導讀者到上方操作摘要看免責事項。三種分支都有 `OPERATION_REFERENCE_DISCLAIMER`（5.1 最後一列）。frontend-engineer 在 F-3 的 PR 說明確認：`unusable`、`gap` 下三種分支的 `OPERATION_REFERENCE_DISCLAIMER` 都渲染在操作摘要裡，不是只在決策卡或頁尾。不成立時先回報風控，W-19 不得引導讀者到操作摘要看不存在的免責事項。
+   （前提已由補充二 補 2.6 更正）
 3. 如果提到反面論點和失效條件，不得用「完整」「全部」「所有」這類說法，以免和 W-6 的加註（這些內容可能受影響）衝突。
 4. 不得暗示任何結論或操作方向；要通過現行的禁用詞掃描。
 5. gap 版用在 `gap`。如果和 unusable 版同字，creative-lead 要明示，由風控確認。
@@ -857,10 +858,12 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
 
 **補 2.5 K 條款**（接在 K-18 之後）
 - **K-19**：判定為 `unusable`、`gap` 或未知值（未知值用 unusable 版）、卡片有 advice 物件時，三種分支的建議卡展開內容都不含 `ADVICE_CARD_XREF_TO_SUMMARY`，同一位置有 W-19（`gap` 時用 gap 版）。`usable`、`empty`、null 時逐字是 `ADVICE_CARD_XREF_TO_SUMMARY`，不含 W-19（F-T13）。
+  （資料不足卡另依補充二 補 2.3）
 - **K-20**：
   - W-19 的選擇只依共用判定狀態，不依分支，也不讀 `direction_weights`；
   - W-19 常數定義在 `app/lib/adviceWording.ts`；
   - `ADVICE_CARD_XREF_TO_SUMMARY` 的定義檔 `app/lib/sectionTaglines.ts` 在 F-2、F-3 零差異。
+  （資料不足卡另依補充二 補 2.3）
 - **K-21**：任何判定狀態下，建議卡 blocked 區塊和降級區塊的顯示條件、字面、`role`、樣式都和 `usable` 相同；不可用時位於 W-13 之後（F-T14）。涵蓋 `usable`、`unusable`、`gap`、`empty`、null、未知值。
 - **K-22**：卡片有 advice 物件而且 `hasOpposingDirections` 為真時，任何判定狀態、三種分支都不含原句，同一位置是 W-20；W-20 不依判定狀態、分支或 `direction_weights` 切換；`hasOpposingDirections` 為假時兩者都不出現；`hasOpposingDirections` 本身不改（F-T15）。
 - **K-16 的保護對象擴及** F-T13、F-T14、F-T15 和 K-19～K-22。要移除或放寬補 2.1 三列的處置，PR 說明要附風控核可紀錄。**擴及的部分從各測試進入 `product/stock-desk` 起就適用，不以登記為條件。**
@@ -872,6 +875,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - 在哪支 PR 改：F-3。
   - 不改的部分：`usable`、`empty`、null，以及常數本身。
   - F-3 合併前，F-1 的現行輸出（不可用時照樣顯示原句）依 RC-975 列管維持不變，不得另外開 PR 搶先修改。
+  （資料不足卡另依補充二 補 2.3）
 - **RC-985、RC-995**：`AdviceCardView.tsx` 中 `hasOpposingDirections` 原句的渲染處，在所有判定狀態、三種分支都改成 W-20，放 W-20 小 PR（補 2.3）。原句在 `usable` 下也不成立，屬現行缺陷，所以不等 F-3；但 W-20 沒有定稿前，不得另外開 PR 用其他字面替換或直接拿掉。
 
 ### 補 4. Consequences（後果）
@@ -894,3 +898,169 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - 待辦：W-19 兩個版本和 W-20 的逐字審。
 - creative-lead：依補 2.2 的行為要求起草 W-19（unusable 版和 gap 版）和 W-20（單一版本），送風控逐字審；W-20 優先。
 - frontend-engineer：F-3 開工前，grep `ADVICE_CARD_XREF_TO_SUMMARY` 的全部使用處，確認只有 `page.tsx` 一處；並在 F-3 的 PR 說明確認 W-19 第 2 點的免責事項位置。
+
+## 補充二：資料不足卡的交叉引用句，以及 W-19 免責前提的更正（RC-1014、RC-1016 第 9 項、RC-1019）
+
+- 狀態：proposed（隨本 ADR；本 ADR 轉 accepted 時一併生效）
+- 日期：2026-11-30
+- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權（RC-1030～RC-1044，APPROVE_WITH_NOTES）；CEO 隨本 ADR 核可
+- 來源：
+  - [RC101x] `work/reviews/2026-11-30-W-19字面逐字審-RC1010至RC1019-風控.md` 的 RC-1014、RC-1016 第 9 項、RC-1019
+  - [RC103x] `work/reviews/2026-11-30-ADR-0045補充二審查-RC1030至RC1038-風控.md`
+  - [RC104x] `work/reviews/2026-11-30-ADR-0045補充二審查補件-RC1039至RC1044-風控.md`
+  - [DL] `work/reviews/2026-11-30-資料不足卡四項事實查證-dev-lead.md`
+- 本補充不改正文任何一句；補充一只依補 2.3 加四行註記，其他文字不改。正文、補充一和本補充衝突時，以本補充為準；本補充沒寫到的，照正文和補充一。
+
+### 補二 1. Context（背景）
+
+1. **資料不足卡的定義與成因**：`/api/advice` 的 `status` 是 ok、`advice` 不是 null，而且 `advice.action` 等於 `insufficient_data` 的卡，本補充稱為「資料不足卡」。依 dev-lead 2026-11-30 讀 `engine.py:372-375` 的查證（讀碼推得，沒有實機重現），引擎有三條路徑會得出這個 action：
+
+   | 路徑 | 條件 | 命中規則 | 方向權重 | `has_conflict` |
+   |---|---|---|---|---|
+   | A | 全部規則都被跳過 | 0 條 | 空 | false |
+   | B | 資料完整度 < 0.5，而且彙總結果是 `add`（建設方向權重最重） | 至少 1 條 | 不是空的，第一個是建設方向；可能同時有防禦或中立 | 命中的動作超過一種時為 true |
+   | C | 資料完整度 < 0.5，有可評估的規則，但沒有任何命中 | 0 條 | 空 | false |
+
+   - 三條路徑共通：
+     - `blocked_notices`、`downgrade_notices` 都是空的；
+     - 信心一律是 low；
+     - `limits_check` 照樣計算（`engine.py:389`），可能含違反。
+   - 路徑 B 在上限閘門（`engine.py:393`）之前，就已經把 `add` 改成 `insufficient_data`，所以沒有任何加碼被擋下。
+   - 完整度剛好等於 0.5，或完整度 < 0.5 但勝出方向是防禦或中立時，不會得出 `insufficient_data`。
+   - 路徑 B 和補充一 補 1 第 4 點「建設方向較重時……完整度不足時是 `insufficient_data`」一致。
+
+2. **操作摘要**：資料不足卡不論持有或候選，操作摘要一律產生 `kind === "no_action"`（`operationSummary.ts:411-419`，判斷排在持有、候選分叉之前）。`status` 是 `insufficient_data` 或 `advice` 是 null 時，會先走 `no_price`（`operationSummary.ts:400-407`），和建議卡互斥。
+   - `no_action` 只渲染這些：
+     - 標題（資料不足）；
+     - 「未評估」小字；
+     - `StaleDataAlert`；
+     - 「詳細」：只有資料來源那一行和舊標籤。
+   - 不渲染免責句（CEO 2026-09-19），也沒有反面論點、失效條件、數量區間、W-4、W-5、W-6。
+
+3. **建議卡**：`page.tsx:576` 只要 `status` 是 ok 而且 `advice` 不是 null，就渲染建議卡，而且展開內容裡無條件渲染 `AdviceCardView`（`page.tsx:614`），所以資料不足卡會有建議卡。外層 `<details>` 沒有 `open` 屬性，預設收合（`page.tsx:577`）。依 [DL]，`AdviceCardView` 在資料不足卡上的渲染如下：
+   - 三條路徑都會出現：
+     - 「命中規則（N 條）」標題：路徑 A、C 顯示「目前沒有規則命中。」；不可用時換成 W-12；
+     - 風險上限清單（`LimitsCheckList`），違反照常標示；
+     - 評估那一行：不可用時換成 W-8；
+     - 跳過清單：收在 `<details>` 裡。
+   - 一定不出現：blocked 區塊、降級區塊。
+   - 方向權重區只在路徑 B 出現。區內的 `has_conflict` 句可能出現；`hasOpposingDirections` 為真時顯示 W-20（W-20 小 PR 已合併，`6bd2b60c`；風控在工作樹核對過，`AdviceCardView.tsx:242-250` 渲染的是 `ADVICE_OPPOSING_DIRECTIONS_NOTE`，原句已經不存在）。
+   - `AdviceCardView` 本身不渲染免責句。
+
+4. **RC-1019**：建議卡展開內容第一行的 `ADVICE_CARD_XREF_TO_SUMMARY`，在資料不足卡上，所有判定狀態下都不成立：它點名的結論、免責事項、反面論點、失效條件、建議數量區間，上方操作摘要都沒有。這是現行缺陷，不是日線判定造成的，和 RC-995 同類。
+
+5. **RC-1014**：補充一的 K-19 要求「三種分支」都顯示 W-19。照 5.2 的字面，持有的資料不足卡算持有非防禦型，所以 W-19 會出現在資料不足卡上，指向一句不存在的免責句。
+
+6. **補充一 補 2.2 W-19 第 2 點的起草錯誤**：這一點把操作摘要裡的免責句寫成 `OPERATION_REFERENCE_DISCLAIMER`。實際情形如下：
+   - 操作摘要 held、candidate 的「詳細」渲染的是該卡的 `disclaimer` 欄位，經 `RequiredElements.disclaimer` 原樣傳遞（`operationSummary.ts:334`）。
+   - 依 [DL]：
+     - 後端 `DISCLAIMER` 是 `Final` 常數（`engine.py:71-74`），每張卡都無條件帶入（`engine.py:432`），API 層原樣傳遞（`api/advice.py:284`），不會是空字串；
+     - 前端常數 `OPERATION_REFERENCE_DISCLAIMER`（`riskRemediationWording.ts:97-98`）和它逐字相同，兩邊有一致性測試；
+     - 這個前端常數只在 `DecisionCard.tsx:608` 渲染，不受任何條件控制，四種 kind（含 `no_action`）都在決策卡主視圖，不在 `<details>` 內。
+
+### 補二 2. Decision（決策）
+
+- **補 2.1 判斷條件只有一個來源**：「是不是資料不足卡」由一個判斷函式定義，操作摘要的分支和建議卡的選句都呼叫它。判斷條件的寫法不得在任何地方再出現第二份。
+
+- **補 2.2 選句順序**：建議卡展開內容第一行，先看判斷函式。
+  - 是資料不足卡：顯示 W-21，不論判定狀態（`usable`、`unusable`、`gap`、`empty`、null、未知值）。
+  - 不是：照補充一 補 2.1 第一列和 K-12 的窮舉 switch 處理。`usable`、`empty`、null 顯示原句；`unusable`、未知值顯示 W-19 unusable 版；`gap` 顯示 W-19 gap 版。
+  - 選句的輸入只有判斷函式的結果和判定狀態；不讀 `direction_weights`、`held`，也不讀 5.2 的分支。
+
+- **補 2.3 修改補充一的適用範圍**：補 2.1 第一列和 K-19 說的「三種分支」，限定為非資料不足卡。K-20「W-19 的選擇只依判定狀態」改成：W-19 只用在非資料不足卡，在這個範圍內選哪一版只依判定狀態。
+  - 這是 5.1「`usable` 逐字不變」和 F-T7「`usable` 時逐字和現況相同」的例外，只限資料不足卡的這一行。
+  - 補充一下列各處，在資料不足卡上以本補充為準：補 2.1 第一列；補 2.5 的 K-19、K-20；補 3 RC-975 那一點的「在哪支 PR 改：F-3」「不改的部分：`usable`……」和「F-3 合併前……不得另外開 PR 搶先修改」（W-21 小 PR 是依本補充開的 PR，不算搶先修改；非資料不足卡照舊）；補 4 好處第三點「W-19 只依判定狀態選擇」。
+  - tech-writer 只在補充一的四處後面各加一行註記，不改補充一其他文字：補 2.2 W-19 第 2 點後面加「（前提已由補充二 補 2.6 更正）」；K-19、K-20、補 3 RC-975 那一點後面各加「（資料不足卡另依補充二 補 2.3）」。四行都送風控核對。
+
+- **補 2.4 資料不足卡在 5.1、5.2 的定位：** 資料不足卡不屬於 5.2 的三種分支。5.1 裡依 5.2 分支處置的各列（T2 的決策卡標題和操作摘要標題、W-11、依據行和失效條件行、W-6、W-5、數量區間），對資料不足卡在所有判定狀態下都照現行，也就是 F-1 已合併的行為：標題維持資料不足和「未評估」小字，不換 W-4，不加 W-6、W-5、W-11，也不另配 W。理由是這種卡沒有可以替換的結論，也沒有需要加註的反面論點和失效條件。RC-1013 的前提和 RC-1016 第 10 項，都只適用三種分支。
+  - 本點成立的前提（RC-1033）：
+    (1) 資料不足卡的決策卡主視圖，在所有判定狀態下都渲染 `OPERATION_REFERENCE_DISCLAIMER`，不在任何 `<details>` 內；
+    (2) 判定為 `unusable`、未知值時，資料不足卡的決策卡主視圖照常有現行的不可用說明第一行；判定為 `gap` 時有 F-3 定稿的 gap 版，或同等的主視圖說明（未知值由 F-2 依 K-12 負責，`gap` 由 F-3 負責）；
+    (3) 決策卡和操作摘要對資料不足卡的標題說法一致。
+    任何一項不成立，本點失效，先回報風控。
+  - 前提的查證狀態：
+    - (1)：dev-lead 2026-11-30 已查證（`DecisionCard.tsx:608`，在 `DecisionCardBody` 唯一的 return 內，不受條件控制，四種 kind 都渲染，不在 `<details>` 內）。
+    - (2) 的 `unusable` 部分、(3)：風控 2026-11-30 讀碼確認成立（RC-1039；`DecisionCard.tsx:427-433`、`:210-221`、`:438`），未另經 dev-lead 覆核。
+    - (2) 的未知值部分：由 F-2 確認；`gap` 部分：由 F-3 確認。
+    - 5.1 最後一列和 K-13 用在資料不足卡時，意思是「和同一張卡在 `usable` 時相同」：`OPERATION_REFERENCE_DISCLAIMER` 和 `StaleDataAlert`（出現條件照現行）在所有判定狀態下都照常出現；`UnvalidatedNotice`、`LimitNoticeBlock`、`SettingsFallbackNoticeLine` 在現行 `no_action` 的決策卡本來就不渲染（`DecisionCard.tsx:246、272、470-474、597`），不可用時維持一樣，不算違反 K-13。這是把現行行為寫明，不是放寬；`LimitNoticeBlock` 在資料不足卡上不渲染的問題，另列 RC-1043。
+
+- **補 2.5 W-21 的行為要求**（只定行為，不定字面；creative-lead 起草，風控逐字審）：
+  1. 下列情形都要成立：持有、候選；所有判定狀態；命中 0 條或有命中；`hasOpposingDirections` 為真或為假；有沒有 W-13 都一樣。
+  2. 不得說上方操作摘要有結論、免責事項、反面論點、失效條件或數量區間。W-21 不做指路：不得引導讀者到任何位置（上方、下方、頁尾、決策卡）找這五項。
+  3. 要保留揭露：本卡以下的規則明細不是結論，也不是操作建議。字面如果點名區塊，只能點名在三條路徑、每一個判定狀態下都會渲染的區塊：命中規則（不含條數）、風險上限檢查、跳過的規則；不得點名方向分布或方向權重（只在路徑 B 出現）、資料完整度或評估那一行（`unusable`、`gap` 時由 W-8 取代），也不得點名命中條數（由 W-12 取代）。不得讓讀者把風險上限檢查的結果（包括「違反」）讀成無效、不適用或可以忽略。
+  4. 可以說本次沒有產生結論，但不得和操作摘要、決策卡的資料不足標題和「未評估」小字矛盾；不得說「沒有資料」；不得暗示之後會恢復、什麼時候恢復，或會自動補上；不得提資料不足的門檻或數字。
+  5. 不暗示任何方向；不用「完整」「全部」「所有」；要通過現行的禁用詞掃描。
+  6. 不提原因，沒有 gap 版，只有一個版本。不可用時和 W-13、W-8、W-12 並存；`hasOpposingDirections` 為真時和 W-20 並存；都不得互相矛盾，也不重述它們。`usable` 時沒有 W-13，W-21 不得假設讀者看過任何不可用說明。
+  7. 常數新增在 `app/lib/adviceWording.ts`，用字串字面定義。`ADVICE_CARD_XREF_TO_SUMMARY` 和 `sectionTaglines.ts` 零差異。W-21 常數用字串字面定義，不得是其他常數的別名。
+  8. 位置、元素、樣式照現行第一行：展開容器的第一個子元素，`<p className="text-xs text-neutral-400">`，不另外包 `<details>`。
+
+- **補 2.6 W-19 第 2 點的前提更正**：「操作摘要裡有免責事項」指的是 held、candidate 的「詳細」裡，渲染出該卡 `disclaimer` 欄位的逐字內容，而且這個內容 trim 之後不是空字串。不再要求它等於 `OPERATION_REFERENCE_DISCLAIMER`。資料不足卡不顯示 W-19，所以不在這個前提的範圍。
+  - production 端「後端一定給出固定、非空的免責句」：dev-lead 2026-11-30 已查證，風控確認成立（RC-1039）。F-3 的 PR 說明要逐一引用三處出處：`engine.py:71-74`、`engine.py:432`、`api/advice.py:284`，不得只寫「已查證」。日後後端改成依條件給值，或可能給出空字串時，本點失效，先回報風控。
+
+- **補 2.7 PR 歸屬**：
+  - W-21 小 PR 只動下列範圍：
+    - `page.tsx` 第一行的選句和相關註解；
+    - `adviceWording.ts` 的 W-21 常數和選句函式；
+    - `operationSummary.ts` 抽出判斷函式（純重構，行為零差異）；
+    - 對應的測試。
+  - 非資料不足卡的 `usable` 輸出要零差異；快照只能對只差在這一行的那幾張 `-u`，並附 diff 送風控。
+  - W-20 小 PR 已合併（`6bd2b60c`）。W-21 小 PR 以含這個 commit 的 `product/stock-desk` 開分支；F-T15（含第 3 組）已經在 base 裡，W-21 小 PR 不得刪除或放寬 F-T15 和 K-22 的任何斷言。
+  - W-21 小 PR 的說明附上 `LimitsCheckList` 違反列的實際字面，確認它不暗示有任何動作被擋下（RC-1041 條件 1）。不成立時先回報風控。
+  - 最晚隨 F-3，F-3 不得比它早合併。
+  - W-21 沒有定稿前不得合併。
+
+- **補 2.8 測試 F-T16**：
+  - fixture：持有和候選各一套，涵蓋引擎給出 `insufficient_data` 的三條路徑（dev-lead 2026-11-30 讀 `engine.py:372-375` 的查證）：路徑 A，全部規則被跳過、沒有命中；路徑 B，完整度 < 0.5、彙總為 `add`、有命中，再分 `hasOpposingDirections` 為真（沿用 F-T15 第 3 組）和為假兩組，其中至少一組的 `limits_check` 含 `violated`；路徑 C，完整度 < 0.5、可評估規則不是 0、沒有命中。另加一組有 `context_notes`。三條路徑的 `blocked_notices`、`downgrade_notices` 都是空陣列，`confidence` 都是 `low`。
+  - 判定狀態：`usable`、`unusable`、`empty`、null、未知值、`gap`（W-21 小 PR 合併時還不存在的狀態，由引入它的 PR 補上：`empty`、未知值由 F-2 補，`gap` 由 F-3 補）；
+  - 斷言：
+    - 建議卡展開容器的第一個子元素逐字是 W-21；
+    - 不含 `ADVICE_CARD_XREF_TO_SUMMARY`，也不含 W-19；
+    - W-21 在整頁恰好出現 1 次；
+    - W-21 元素的 `className` 等於 `text-xs text-neutral-400`；
+    - W-21 的祖先裡只有建議卡外層那一個 `<details>`；
+    - 同一筆 advice 在各判定狀態下，W-21 節點逐字相同；
+    - 資料不足卡的操作摘要在各判定狀態下的輸出，都和 `usable` 時相同（補 2.4）；
+    - 每一組 F-T16 fixture 經 `buildOperationSummary` 得到 `kind === "no_action"`；每一組 F-T13 fixture 得到的 `kind` 都不是 `no_action`，而且建議卡不含 W-21；
+    - 資料不足卡的決策卡主視圖在各判定狀態下都含 `OPERATION_REFERENCE_DISCLAIMER` 逐字，而且它的祖先沒有任何 `<details>`；
+    - 資料不足卡的決策卡主視圖，在各判定狀態下，5.1 最後一列五個元素各自有沒有出現，都和 `usable` 時相同；
+    - `hasOpposingDirections` 為真的那一組，同一張卡仍有 W-20（K-22），W-21、W-20 各出現 1 次；
+    - 含 `violated` 的那組：`LimitsCheckList` 照常標示違反；建議卡沒有 blocked 區塊，也沒有降級區塊；
+  - W-21 加入 `componentWordingScan.test.ts` 的禁用詞掃描清單；負面子字串清單由風控在逐字審時定。
+
+- **補 2.9 K 條款**（接在 K-22 之後）：
+  - **K-23**：資料不足卡在任何判定狀態下，第一行都是 W-21，而且不含原句和 W-19；決策卡主視圖含 `OPERATION_REFERENCE_DISCLAIMER`；非資料不足卡不含 W-21（F-T16）。
+  - **K-24**：判斷函式只有一個來源，選句順序照補 2.2（原始碼掃描）。
+  - **K-16 的保護對象擴及** F-T16、K-23、K-24。
+
+- **補 2.10 對實作的約束**（qa-reviewer 逐條核對）：
+  - C-1：W-21 小 PR 的 numstat 只能出現 `page.tsx`、`adviceWording.ts`、`operationSummary.ts`、測試檔，以及依補 2.7 經風控核可 `-u` 的快照檔；`sectionTaglines.ts`、`OperationSummaryPanel.tsx`、`DecisionCard.tsx`、`AdviceCardView.tsx` 零差異。
+  - C-2：`operationSummary.ts` 匯出唯一的判斷函式，`buildOperationSummary` 和選句都呼叫它。用原始碼掃描檢查：`page.tsx` 原始碼中帶雙引號的 `"insufficient_data"` 出現次數，不得多於 W-21 小 PR 的 base（base 目前 3 處，都是對 `status` 的比對，在第 400、420、570 行，這 3 處零差異）；`adviceWording.ts` 原始碼不得出現帶雙引號的 `"insufficient_data"`。
+  - C-3：選句函式的簽名只收兩個參數：判斷函式的結果（boolean）和判定狀態；不收 card、`held`、`direction_weights`、分支或摘要 model。判斷函式由 `page.tsx` 呼叫，再把結果傳進選句函式。
+  - C-4：W-19 原本的選句函式（RC-1016 第 6 項）簽名不變，只在「不是資料不足卡」那一層被呼叫。
+  - C-5：`page.tsx` 不得出現 W-21 的字面；W-21 的常數右邊是字串字面。
+  - C-6：`OperationSummaryPanel.tsx` 的 `no_action` 分支在 W-21 小 PR 和 F-3 都零差異（沒有 CEO 裁定乙之前）。
+  - C-7：RC-1016 第 9 項的斷言照補 2.6 改寫。不得保留 `model.required.disclaimer === OPERATION_REFERENCE_DISCLAIMER`；不得對 `no_action` 的 model 存取 `required`。
+  - C-8：F-3 的 PR 說明要附 W-21 小 PR 已合併的 commit，或寫明已經併入。
+
+### 補二 3. Consequences（後果）
+- 好處：
+  - 資料不足卡的第一行在所有判定狀態下都說實話；
+  - W-19 不會再指向不存在的免責句；
+  - CEO 2026-09-19 的裁定原封不動；
+  - 判斷函式只有一個來源，選句不會和操作摘要的分支漂移；
+  - 資料不足卡的上限清單照常標示違反，由 F-T16 鎖住。
+- 壞處：
+  - 多一句字面要起草、要逐字審；
+  - K-20 不再是「只依判定狀態」，選句變成兩層；
+  - 5.1 `usable` 多一個只限這一行的例外；
+  - F-3 的合併要等 W-21 小 PR；
+  - 資料不足卡的操作摘要裡仍然沒有免責句，最近的免責是決策卡主視圖的 `OPERATION_REFERENCE_DISCLAIMER`（對所有 kind 都渲染，含 `no_action`；由 F-T16、K-23 鎖住；前提見補 2.4）和全站頁尾；
+  - 資料不足卡的決策卡主視圖仍然沒有上限違規句，違反只出現在預設收合的建議卡裡（RC-1043，另案處理）；
+  - W-21 小 PR 合併之前，原句在資料不足卡上照樣不實（現行缺陷，限期修正）；
+  - RC-1016 第 9 項要改寫，F-3 任務單要跟著更新。
+
+### 補二 4. 未決事項
+- risk-compliance-officer：W-21 的逐字審和負面子字串清單。
+- F-2、F-3：依補 2.4 確認前提 (2) 的未知值部分和 `gap` 部分。
+- creative-lead：依補 2.5 起草 W-21（單一版本），送風控逐字審。
+- RC-1043（資料不足卡的決策卡主視圖沒有上限違規句）：另案處理，不在本補充的範圍，也不擋 W-21。
