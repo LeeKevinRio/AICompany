@@ -315,7 +315,9 @@ describe("DecisionCardBody — R2（決策卡第二輪修正）：兩來源矛�
       avgCost: null,
     });
     expect(html).toContain(NOT_HELD_BADGE);
-    expect(html).toContain("未持有此標的，以最新收盤");
+    // ADR-0025 supplement 1 (RC-1344): no_action with a usable close uses the insufficient-data variant, same gate.
+    expect(html).toContain("未持有此標的；最新收盤為");
+    expect(html).not.toContain("未持有此標的，以最新收盤");
   });
 });
 

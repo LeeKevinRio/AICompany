@@ -143,6 +143,24 @@ export function buildStopBasisConfirmedNotHeld(x: string): string {
   return `未持有此標的，以最新收盤 ${x} 試算；此數字不是任何進場暗示。`;
 }
 
+/**
+ * ADR-0025 supplement 1 (RC-1344, risk-approved verbatim): the not-held sentence for a not-held
+ * symbol whose advice card is insufficient data (`no_action` on the decision card, the whole stop block
+ * on this panel). No 「試算」: no number is derived from the close on that screen. Use it ONLY when `x` is
+ * an actual number; when `x` would print 「—」 the caller must fall back to `buildStopBasisConfirmedNotHeld`.
+ * The outer not-held gate (badge and sentence share it, Q1) is never changed by the choice of string.
+ */
+export function buildStopBasisConfirmedNotHeldInsufficient(x: string): string {
+  return `未持有此標的；最新收盤為 ${x}，此數字不是任何進場暗示。`;
+}
+
+/**
+ * ADR-0025 supplement 1 (RC-1345, risk-approved verbatim): shown in the main view in place of the
+ * stop big number when the symbol is not held and the advice is insufficient data (card or no-price).
+ * Real text node, text-sm, no lighter than neutral-300; exact complement of the stop figure.
+ */
+export const KEY_LEVELS_STOP_ABSENT_INSUFFICIENT = "因資料不足，不提供停損參考。";
+
 export const KEY_LEVELS_STOP_CONDITION_ATR_AVAILABLE =
   "大字為 2×ATR(14) 與 −8% 兩者中較緊（虧損較小）者。";
 
@@ -162,6 +180,13 @@ export const KEY_LEVELS_TARGET_ANCHOR_CROSS_REF =
 export const KEY_LEVELS_TARGET_STANDING_NOTICE =
   "以下數字皆由固定算式自基準價推得，僅為算式計算結果，不代表價格未來會到達此水位；" +
   "「2R」所稱賺賠比 2:1，僅描述算式中兩個差值之間的比例關係，不代表任何達成機率。";
+
+/**
+ * ADR-0025 supplement 1 (RC-1340, risk-approved verbatim): the footer standing notice on a not-held
+ * page, where the 2R and +20% rows are not shown. Replaces `KEY_LEVELS_TARGET_STANDING_NOTICE` there.
+ */
+export const KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD =
+  "以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。";
 
 export const KEY_LEVELS_TARGET_ROW_2R = "2R（賺賠比 2:1）";
 export const KEY_LEVELS_TARGET_ROW_FIXED_PCT = "+20% 固定停利";
@@ -248,6 +273,16 @@ export const KEY_LEVELS_BASIS_TARGET: BasisItem = {
 };
 
 /**
+ * ADR-0025 supplement 1 (RC-1341, risk-approved verbatim): the not-held variant of
+ * `KEY_LEVELS_BASIS_TARGET` (no 2R, no fixed +20%). Formula line and qualifier stay in one <li>.
+ */
+export const KEY_LEVELS_BASIS_TARGET_NOT_HELD: BasisItem = {
+  formula: ["停利參考：", "移動停利觀察=MA20"],
+  qualifier:
+    "「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。",
+};
+
+/**
  * 決策卡（`work/stock-desk-一眼一句簡化-派工單.md` §5.4／視覺規範 B.7）required
  * 條件 3（風控 2026-09-19 預審 APPROVE_WITH_CONDITIONS）：決策卡的停損／停利
  * 距離小字是新推導數字，需在本組（關鍵價位參考）補一條算式行——分母為最新
@@ -266,6 +301,25 @@ export const KEY_LEVELS_BASIS_CLOSE_DISTANCE: BasisItem = {
   ],
   qualifier:
     "停損參考與停利參考皆由基準價推得；此處距離之分母依上列條件為最新收盤或該參考本身，" +
+    "不是持倉平均成本，距離亦非持倉損益；" +
+    "距離為算式結果，不代表價格會依此幅度到達任一價位。",
+};
+
+/**
+ * ADR-0025 supplement 1 (RC-1343, risk-approved verbatim): the not-held (not insufficient-data)
+ * variant of `KEY_LEVELS_BASIS_CLOSE_DISTANCE`, without the take-profit distance. The decision card on
+ * a not-held page therefore must not print any take-profit distance small text. Not shown at all
+ * when the not-held page is also insufficient data (RC-1315 (5)).
+ */
+export const KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD: BasisItem = {
+  formula: [
+    "距最新收盤：",
+    "停損距離=(停損參考-最新收盤)/最新收盤×100%",
+    "最新收盤低於停損參考時，距離改為：",
+    "距離=(最新收盤-停損參考)/停損參考×100%",
+  ],
+  qualifier:
+    "停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，" +
     "不是持倉平均成本，距離亦非持倉損益；" +
     "距離為算式結果，不代表價格會依此幅度到達任一價位。",
 };
@@ -343,9 +397,18 @@ function zoneSuffix(zone: RangeZone): string {
   return ZONE_LABEL[zone].replace("區間", "");
 }
 
-function anchorBasisSentence(source: Exclude<AnchorSource, "holding-unknown">, levels: KeyLevels): string {
+function anchorBasisSentence(
+  source: Exclude<AnchorSource, "holding-unknown">,
+  levels: KeyLevels,
+  stopHidden: boolean,
+): string {
   const x = fmt(levels.anchorPrice);
-  if (source === "close-not-held") return buildStopBasisConfirmedNotHeld(x);
+  if (source === "close-not-held") {
+    // RC-1344: the insufficient-data variant only when X is an actual number; otherwise the current sentence.
+    return stopHidden && Number.isFinite(levels.anchorPrice)
+      ? buildStopBasisConfirmedNotHeldInsufficient(x)
+      : buildStopBasisConfirmedNotHeld(x);
+  }
   // R-6: cost known ("cost") and cost not obtained ("close-unknown") share LM-16.
   return buildStopBasisHeld(x, levels.closeDate);
 }
@@ -415,10 +478,17 @@ export function KeyLevelsPanel({
   anchorSource,
   observationBand = null,
   market,
+  adviceInsufficient = false,
 }: {
   bars: Bar[];
   avgCost: number | null;
   anchorSource: AnchorSource;
+  /**
+   * ADR-0025 supplement 1 (S-1(b)(c), S-3): true only when the advice query is in success AND the response is an
+   * insufficient-data card (`isInsufficientDataCard`) or the no-price outcome (`isNoPriceResponse`). Computed once in
+   * `page.tsx` from those two single sources; never derived from `held`, cost or quantity. Default false = judge nothing.
+   */
+  adviceInsufficient?: boolean;
   /** 六項觀察條件 R-18: MA20 ±3% band handed to the ladder; null marks nothing. */
   observationBand?: EntryObservation["observationBand"];
   /** Page market for the F-7 price-unit chip; absent or unknown = no chip. */
@@ -444,7 +514,16 @@ export function KeyLevelsPanel({
   // The held / not-held helpers only accept the narrowed union, so they cannot
   // see "holding-unknown" at all.
   const holdingKnown = anchorSource !== "holding-unknown";
-  const ladder = anchorSource !== "holding-unknown" ? buildLadderViewModel(levels, anchorSource) : null;
+  // ADR-0025 supplement 1: display gates only. Not held -> the two upward levels (+20%, 2R) are not shown;
+  // not held AND insufficient advice -> the stop numbers are not shown either. Read from `anchorSource` and
+  // `adviceInsufficient` only. The excluded rungs are dropped before the ladder's distance scale is computed.
+  const notHeld = anchorSource === "close-not-held";
+  const stopHidden = notHeld && adviceInsufficient;
+  const excludedRungIds: Array<LadderRung["id"]> = [
+    ...(notHeld ? (["target-fixed", "target-2r"] as const) : []),
+    ...(stopHidden ? (["stop-atr", "stop-fixed"] as const) : []),
+  ];
+  const ladder = anchorSource !== "holding-unknown" ? buildLadderViewModel(levels, anchorSource, excludedRungIds) : null;
   const pnlRow = anchorSource !== "holding-unknown" ? costPnlRow(anchorSource, levels, avgCost) : null;
 
   // 一眼一句 §2.4 `KEYLEVELS_ONE_LINER`／R7 fallback: the same three-way branch
@@ -495,8 +574,15 @@ export function KeyLevelsPanel({
       */}
       <div className="mt-4">
         <p className="text-sm text-neutral-400">{KEY_LEVELS_STOP_CARD_TITLE}</p>
-        <p className="mt-1 font-mono text-xl font-bold text-neutral-100">{holdingKnown ? fmt(levels.stopSuggested) : "—"}</p>
-        {holdingKnown && <StopQualifier atr14Available={levels.atr14 !== null} />}
+        {stopHidden ? (
+          // RC-1345: exact complement of the stop figure (same boolean); a real text node, main view, text-sm, >= neutral-300.
+          <p className="mt-1 text-sm text-neutral-300">{KEY_LEVELS_STOP_ABSENT_INSUFFICIENT}</p>
+        ) : (
+          <>
+            <p className="mt-1 font-mono text-xl font-bold text-neutral-100">{holdingKnown ? fmt(levels.stopSuggested) : "—"}</p>
+            {holdingKnown && <StopQualifier atr14Available={levels.atr14 !== null} />}
+          </>
+        )}
         {/* CEO 第二次裁定 2026-09-19: R6 兩句改收進 <details>（見下方）。 */}
       </div>
 
@@ -522,16 +608,20 @@ export function KeyLevelsPanel({
           */}
           {anchorSource !== "holding-unknown" && (
             <div>
-              <p className="text-neutral-400">{KEY_LEVELS_STOP_CARD_TITLE}</p>
+              {/* ADR-0025 supplement 1 (RC-1315 (8), T-8): with the stop hidden the title and the condition line are not
+                  rendered (they describe a big number that is not there); the not-held sentence stays in place. */}
+              {!stopHidden && <p className="text-neutral-400">{KEY_LEVELS_STOP_CARD_TITLE}</p>}
               {/*
                 風控 B0 required 2: the 「大字為…（虧損較小）」 condition line comes BEFORE the
                 LM-16 sentence, so it is never directly under the cost P&L row (LM-19).
                 LM-16 -> LM-19 stay adjacent siblings ("另列於下").
               */}
-              <p className="mt-1">
-                {levels.atr14 !== null ? KEY_LEVELS_STOP_CONDITION_ATR_AVAILABLE : KEY_LEVELS_STOP_CONDITION_ATR_UNAVAILABLE}
-              </p>
-              <p className="mt-1">{anchorBasisSentence(anchorSource, levels)}</p>
+              {!stopHidden && (
+                <p className="mt-1">
+                  {levels.atr14 !== null ? KEY_LEVELS_STOP_CONDITION_ATR_AVAILABLE : KEY_LEVELS_STOP_CONDITION_ATR_UNAVAILABLE}
+                </p>
+              )}
+              <p className="mt-1">{anchorBasisSentence(anchorSource, levels, stopHidden)}</p>
               {/* R-6 "另列於下": the cost P&L row sits directly under the LM-16 sentence (LM-19, or LM-53 replacing the whole row). */}
               {pnlRow !== null && <p className="mt-1">{pnlRow}</p>}
             </div>
@@ -594,10 +684,12 @@ export function KeyLevelsPanel({
             <p className="text-neutral-400">{KEY_LEVELS_TARGET_CARD_TITLE}</p>
             {/* Risk remediation 4-T (C-11): formula tag directly under the card title. 風控 2026-10-26 定稿；失效條件 T4. */}
             <p className="mt-1 text-neutral-400">{TARGET_FORMULA_TAG}</p>
-            {holdingKnown && <p className="mt-1 text-neutral-300">{KEY_LEVELS_TARGET_ANCHOR_CROSS_REF}</p>}
+            {/* ADR-0025 supplement 1 (RC-1315 (1)): on a not-held page the card has no number derived from the anchor, so the cross reference goes with them. */}
+            {holdingKnown && !notHeld && <p className="mt-1 text-neutral-300">{KEY_LEVELS_TARGET_ANCHOR_CROSS_REF}</p>}
             <div className="mt-2 space-y-1">
-              <LevelRow label={KEY_LEVELS_TARGET_ROW_2R} value={holdingKnown ? fmt(levels.target2R) : "—"} />
-              <LevelRow label={KEY_LEVELS_TARGET_ROW_FIXED_PCT} value={holdingKnown ? fmt(levels.targetFixedPct) : "—"} />
+              {/* ADR-0025 supplement 1 (S-1(a), SC-6): not rendered on a not-held page, and no 「—」 in their place. */}
+              {!notHeld && <LevelRow label={KEY_LEVELS_TARGET_ROW_2R} value={holdingKnown ? fmt(levels.target2R) : "—"} />}
+              {!notHeld && <LevelRow label={KEY_LEVELS_TARGET_ROW_FIXED_PCT} value={holdingKnown ? fmt(levels.targetFixedPct) : "—"} />}
               <LevelRow label={KEY_LEVELS_TARGET_ROW_TRAILING_LABEL} value={fmt(levels.ma20)} />
             </div>
             <p className="mt-1 text-neutral-400">{KEY_LEVELS_TARGET_ROW_TRAILING_NOTE}</p>
@@ -625,9 +717,16 @@ export function KeyLevelsPanel({
  * numbers inside the formula lines (收盤 X、近 N 根) can never diverge from
  * the panel. Returns [] when the panel itself would show the no-data state.
  */
-export function buildKeyLevelsFooterItems(bars: Bar[]): FooterItem[] {
+export function buildKeyLevelsFooterItems(
+  bars: Bar[],
+  /** ADR-0025 supplement 1 (T-10): only these two are read, and only to pick the not-held wording variants. */
+  anchorSource?: AnchorSource,
+  adviceInsufficient = false,
+): FooterItem[] {
   const levels = computeKeyLevels(bars);
   if (levels === null) return [];
+  const notHeld = anchorSource === "close-not-held";
+  const stopHidden = notHeld && adviceInsufficient;
   // Order mirrors the panel's original top-to-bottom reading order (CEO 第二次裁定
   // 2026-09-06 added DISCLAIMER／DASH／位階≠估值／停利 standing notice／階梯註記).
   const zone = rangeZoneOf(levels);
@@ -636,7 +735,7 @@ export function buildKeyLevelsFooterItems(bars: Bar[]): FooterItem[] {
     KEY_LEVELS_HEADER_STALENESS_SELF_NOTICE,
     KEY_LEVELS_HEADER_DASH_NOTICE,
     ...(zone !== null ? [buildRangeNotValuationNote(levels.rangeBarCount)] : []),
-    KEY_LEVELS_TARGET_STANDING_NOTICE,
+    notHeld ? KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD : KEY_LEVELS_TARGET_STANDING_NOTICE,
     KEY_LEVELS_LADDER_NOTE,
     { heading: KEY_LEVELS_BASIS_SECTION_TITLE },
     KEY_LEVELS_BASIS_UNADJUSTED_XREF,
@@ -646,9 +745,11 @@ export function buildKeyLevelsFooterItems(bars: Bar[]): FooterItem[] {
     KEY_LEVELS_BASIS_MA,
     KEY_LEVELS_BASIS_RECENT_LOW60,
     KEY_LEVELS_BASIS_ATR,
-    KEY_LEVELS_BASIS_STOP,
-    KEY_LEVELS_BASIS_TARGET,
-    KEY_LEVELS_BASIS_CLOSE_DISTANCE,
+    ...(stopHidden ? [] : [KEY_LEVELS_BASIS_STOP]),
+    notHeld ? KEY_LEVELS_BASIS_TARGET_NOT_HELD : KEY_LEVELS_BASIS_TARGET,
+    ...(stopHidden
+      ? []
+      : [notHeld ? KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD : KEY_LEVELS_BASIS_CLOSE_DISTANCE]),
     KEY_LEVELS_BASIS_ANCHOR,
     KEY_LEVELS_BASIS_PULLBACK,
     buildFooterSample(levels.barCount, levels.closeDate),
