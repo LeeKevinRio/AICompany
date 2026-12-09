@@ -1,0 +1,325 @@
+diff --git a/apps/stock-desk/frontend/app/components/RiskGauge.tsx b/apps/stock-desk/frontend/app/components/RiskGauge.tsx
+index 474169c4..7fff3752 100644
+--- a/apps/stock-desk/frontend/app/components/RiskGauge.tsx
++++ b/apps/stock-desk/frontend/app/components/RiskGauge.tsx
+@@ -14,7 +14,12 @@ import {
+   riskGaugeChipClass,
+ } from "../lib/riskGauge";
+ import { DETAILS_SUMMARY_RISK_GAUGE } from "../lib/oneLinerWording";
+-import { buildCap1LedgerSummary, CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../lib/cap1SunsetWording";
++import {
++  buildCap1LedgerSummary,
++  CAP5_SUNSET_UNRELIABLE_NOTE,
++  cap5SunsetDisplayStatus,
++  showsCap5SunsetNote,
++} from "../lib/cap1SunsetWording";
+ import type { BookLimitCheck, PortfolioLimitsResponse, SymbolDataMeta } from "../lib/types";
+ import { DataMetaStatusBadge } from "./DataMetaStatusBadge";
+ import { SettingsFallbackNoticeLine } from "./SettingsFallbackNoticeLine";
+@@ -157,6 +162,8 @@ function SourcesList({ sources }: { sources: SymbolDataMeta[] }) {
+ function LimitGaugeRow({ check, migrationNotice }: { check: BookLimitCheck; migrationNotice: string | null }) {
+   const hasExcluded = check.excluded.length > 0;
+   const ledgerSummary = buildCap1LedgerSummary(check);
++  // RC-1390: a sunset cap 5 `passed` reads 「無法評估」; violated is untouched.
++  const chipStatus = cap5SunsetDisplayStatus(check.limit_id, check.status);
+   return (
+     <li className="border-t border-neutral-800 py-2 text-sm first:border-t-0">
+       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+@@ -166,9 +173,9 @@ function LimitGaugeRow({ check, migrationNotice }: { check: BookLimitCheck; migr
+         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+           <span className="flex items-center gap-1">
+             <span
+-              className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(check.status)}`}
++              className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(chipStatus)}`}
+             >
+-              {limitStatusLabel(check.status)}
++              {limitStatusLabel(chipStatus)}
+             </span>
+             {/* H2：未納入檔數與狀態同視覺層級，故同排、同字級呈現。 */}
+             {hasExcluded && (
+diff --git a/apps/stock-desk/frontend/app/lib/__tests__/homeReflow.test.ts b/apps/stock-desk/frontend/app/lib/__tests__/homeReflow.test.ts
+index 765f65ae..15e7c222 100644
+--- a/apps/stock-desk/frontend/app/lib/__tests__/homeReflow.test.ts
++++ b/apps/stock-desk/frontend/app/lib/__tests__/homeReflow.test.ts
+@@ -388,7 +388,7 @@ describe("風險儀表配色（非紅綠）", () => {
+     }
+     expect(html).not.toMatch(/emerald|rose|green|red-/);
+     const src = readSource("../../position/[symbol]/LimitsCheckList.tsx");
+-    expect(src).toContain("riskGaugeChipClass(limit.status)");
++    expect(src).toContain("riskGaugeChipClass(chipStatus)");
+     expect(src).not.toContain("limitStatusColorClass");
+   });
+ 
+diff --git a/apps/stock-desk/frontend/app/lib/__tests__/kellySunset.test.ts b/apps/stock-desk/frontend/app/lib/__tests__/kellySunset.test.ts
+index 7dc117ef..fc7586e5 100644
+--- a/apps/stock-desk/frontend/app/lib/__tests__/kellySunset.test.ts
++++ b/apps/stock-desk/frontend/app/lib/__tests__/kellySunset.test.ts
+@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
+ import { RiskGaugeView } from "../../components/RiskGauge";
+ import { LimitsCheckList } from "../../position/[symbol]/LimitsCheckList";
+ import { KellyManualInputForm } from "../../settings/KellyManualInputForm";
+-import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../cap1SunsetWording";
++import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../cap1SunsetWording";
+ import type { BookLimitCheck, LimitCheck, LimitStatus, PortfolioLimitsResponse } from "../types";
+ 
+ function bookCheck(overrides: Partial<BookLimitCheck>): BookLimitCheck {
+@@ -79,6 +79,65 @@ describe("cap 5 sunset line (日落期間字面表)", () => {
+   });
+ });
+ 
++/**
++ * The status chip text of the `<li>` row for cap `index`: located by element
++ * (the row that names the cap, then its chip span), never by counting text.
++ */
++function chipTextOfRow(html: string, index: number): string | null {
++  const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
++  const chip = row?.match(/<span class="inline-flex[^"]*">([^<]*)<\/span>/);
++  return chip?.[1] ?? null;
++}
++
++function rowOf(html: string, index: number): string {
++  const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
++  if (row === undefined) throw new Error(`row ${index} not found`);
++  return row;
++}
++
++describe("cap 5 sunset badge (RC-1390 / RC-1391)", () => {
++  it.each<[LimitStatus, LimitStatus]>([
++    ["passed", "not_evaluable"],
++    ["violated", "violated"],
++    ["not_evaluable", "not_evaluable"],
++  ])("cap 5 %s is displayed as %s", (status, shown) => {
++    expect(cap5SunsetDisplayStatus("kelly_fraction", status)).toBe(shown);
++  });
++
++  it("never changes another cap's status", () => {
++    for (const status of ["passed", "violated", "not_evaluable"] as const) {
++      expect(cap5SunsetDisplayStatus("single_position_weight", status)).toBe(status);
++    }
++  });
++
++  it("gauge: cap 5 passed shows 無法評估 (not 通過) and keeps the line; caps 1-4 are untouched", () => {
++    const others = [1, 2, 3, 4].map((i) => bookCheck({ index: i, status: "passed", name: `CAP_${i}` }));
++    const html = gauge([...others, CAP5], null);
++    expect(chipTextOfRow(html, 5)).toBe("無法評估");
++    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
++    for (const i of [1, 2, 3, 4]) expect(chipTextOfRow(html, i)).toBe("通過");
++  });
++
++  it("gauge: cap 5 violated still shows 已違反 and keeps the line", () => {
++    const html = gauge([{ ...CAP5, status: "violated" }], null);
++    expect(chipTextOfRow(html, 5)).toBe("已違反");
++    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
++  });
++
++  it("gauge: cap 5 passed draws no progressbar; violated does; caps 1-4 passed do (RC-1400)", () => {
++    const others = [1, 2, 3, 4].map((i) => bookCheck({ index: i, status: "passed", observed: 0.05, name: `CAP_${i}` }));
++    const passedHtml = gauge([...others, CAP5], null);
++    expect(rowOf(passedHtml, 5)).not.toContain('role="progressbar"');
++    for (const i of [1, 2, 3, 4]) expect(rowOf(passedHtml, i)).toContain('role="progressbar"');
++    expect(rowOf(gauge([{ ...CAP5, status: "violated" }], null), 5)).toContain('role="progressbar"');
++  });
++
++  it("gauge: cap 5 passed keeps its observed / threshold figures", () => {
++    const html = gauge([CAP5], null);
++    expect(html).toContain("5.00%／10.00%");
++  });
++});
++
+ function limit(overrides: Partial<LimitCheck>): LimitCheck {
+   return {
+     index: 1,
+@@ -104,6 +163,28 @@ describe("LimitsCheckList cap 5 line", () => {
+   });
+ });
+ 
++describe("LimitsCheckList cap 5 badge (RC-1390 / RC-1391)", () => {
++  const cap5 = limit({ index: 5, id: "kelly_fraction", name: "分數 Kelly 部位上限", status: "passed", detail: "CAP5_DETAIL" });
++  const others = [1, 2, 3, 4].map((i) => limit({ index: i, id: `cap_${i}`, status: "passed", name: `CAP_${i}` }));
++
++  it("passed: badge reads 無法評估, the line, detail and observed/threshold stay; caps 1-4 stay 通過", () => {
++    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [...others, cap5] }));
++    expect(chipTextOfRow(html, 5)).toBe("無法評估");
++    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
++    expect(html).toContain("CAP5_DETAIL");
++    expect(html).toContain("觀察值：12.00%");
++    for (const i of [1, 2, 3, 4]) expect(chipTextOfRow(html, i)).toBe("通過");
++  });
++
++  it("violated: badge stays 已違反 and the line stays", () => {
++    const html = renderToStaticMarkup(
++      createElement(LimitsCheckList, { limits: [...others, { ...cap5, status: "violated" }] }),
++    );
++    expect(chipTextOfRow(html, 5)).toBe("已違反");
++    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
++  });
++});
++
+ describe("paused Kelly manual submit (plan D)", () => {
+   it("shows the backend's paused label and is disabled", () => {
+     const html = renderToStaticMarkup(
+diff --git a/apps/stock-desk/frontend/app/lib/__tests__/riskGauge.test.ts b/apps/stock-desk/frontend/app/lib/__tests__/riskGauge.test.ts
+index 1b88922e..72318470 100644
+--- a/apps/stock-desk/frontend/app/lib/__tests__/riskGauge.test.ts
++++ b/apps/stock-desk/frontend/app/lib/__tests__/riskGauge.test.ts
+@@ -47,22 +47,22 @@ function makeCheck(overrides: Partial<BookLimitCheck>): BookLimitCheck {
+ 
+ describe("shouldShowLimitBar", () => {
+   it("never draws a bar when the cap is not_evaluable, even with a real threshold", () => {
+-    expect(shouldShowLimitBar("not_evaluable", 0.2)).toBe(false);
++    expect(shouldShowLimitBar("single_position_weight", "not_evaluable", 0.2)).toBe(false);
+   });
+ 
+   it("does not draw a bar when threshold is null (defensive, cap 5)", () => {
+-    expect(shouldShowLimitBar("passed", null)).toBe(false);
+-    expect(shouldShowLimitBar("violated", null)).toBe(false);
++    expect(shouldShowLimitBar("single_position_weight", "passed", null)).toBe(false);
++    expect(shouldShowLimitBar("single_position_weight", "violated", null)).toBe(false);
+   });
+ 
+   it("does not draw a bar when threshold is zero or negative", () => {
+-    expect(shouldShowLimitBar("passed", 0)).toBe(false);
+-    expect(shouldShowLimitBar("passed", -0.1)).toBe(false);
++    expect(shouldShowLimitBar("single_position_weight", "passed", 0)).toBe(false);
++    expect(shouldShowLimitBar("single_position_weight", "passed", -0.1)).toBe(false);
+   });
+ 
+   it("draws a bar for a passed or violated cap with a real positive threshold", () => {
+-    expect(shouldShowLimitBar("passed", 0.2)).toBe(true);
+-    expect(shouldShowLimitBar("violated", 0.2)).toBe(true);
++    expect(shouldShowLimitBar("single_position_weight", "passed", 0.2)).toBe(true);
++    expect(shouldShowLimitBar("single_position_weight", "violated", 0.2)).toBe(true);
+   });
+ });
+ 
+diff --git a/apps/stock-desk/frontend/app/lib/cap1SunsetWording.ts b/apps/stock-desk/frontend/app/lib/cap1SunsetWording.ts
+index 64022b6a..5f7efa12 100644
+--- a/apps/stock-desk/frontend/app/lib/cap1SunsetWording.ts
++++ b/apps/stock-desk/frontend/app/lib/cap1SunsetWording.ts
+@@ -10,8 +10,13 @@
+  *   #4a/#4b (ledger summary, 實作約束 8);
+  * - `work/reviews/2026-10-26-第1條上限下修審查-風控.md` 日落期間字面表 (cap 5 line).
+  *
+- * Batch two (5-K) must withdraw `KELLY_SUNSET_LEAD` (R-2) and
+- * `CAP5_SUNSET_UNRELIABLE_NOTE` (R-3) in the same PR.
++ * Batch two (5-K) must withdraw `KELLY_SUNSET_LEAD` (R-2),
++ * `CAP5_SUNSET_UNRELIABLE_NOTE` (R-3) and `cap5SunsetDisplayStatus` (RC-1390 /
++ * RC-1391, the passed -> not_evaluable badge swap) in the same PR, together
++ * with its call sites: the two badge call sites (`chipStatus` in
++ * `RiskGauge.tsx` and `LimitsCheckList.tsx`) and the call inside
++ * `shouldShowLimitBar` (`lib/riskGauge.ts`, RC-1400: no progress bar while the
++ * badge reads 「無法評估」; drop its `limitId` parameter too).
+  */
+ 
+ import { formatPercent } from "./format";
+@@ -47,6 +52,18 @@ export function showsCap5SunsetNote(limitId: string, status: LimitStatus): boole
+   return limitId === "kelly_fraction" && (status === "passed" || status === "violated");
+ }
+ 
++/**
++ * RC-1390 / RC-1391: the status a cap's badge (label, chip colour) is drawn
++ * from. During the sunset a cap 5 `passed` is shown as the existing
++ * `not_evaluable` (「無法評估」), never 「通過」, because its number is stated
++ * unreliable on the same row. `violated` is unchanged. Display layer only: the
++ * backend `status` is never rewritten. Tied to the same sunset state as
++ * `showsCap5SunsetNote`, so the two switch off together.
++ */
++export function cap5SunsetDisplayStatus(limitId: string, status: LimitStatus): LimitStatus {
++  return showsCap5SunsetNote(limitId, status) && status === "passed" ? "not_evaluable" : status;
++}
++
+ /** #4a: m = 0. */
+ export const CAP1_LEDGER_SUMMARY_TEMPLATE = "{n} 檔持股已達或超過第 1 條上限（{threshold_pct}）。";
+ 
+diff --git a/apps/stock-desk/frontend/app/lib/limitNotices.ts b/apps/stock-desk/frontend/app/lib/limitNotices.ts
+index 978535bd..da5b0d4f 100644
+--- a/apps/stock-desk/frontend/app/lib/limitNotices.ts
++++ b/apps/stock-desk/frontend/app/lib/limitNotices.ts
+@@ -31,7 +31,8 @@ import type { AdviceCard, CardAction, LimitCheck } from "./types";
+  *   only `violated` checks enter these lists. Batch two must keep it that way
+  *   and not reintroduce an id filter here.
+  * - 2-O keeps excluding cap 5 by id in both periods: its inputs are frozen, so
+- *   「無法評估」 there leaves the user nothing to act on.
++ *   「無法評估」 there leaves the user nothing to act on. RC-1390 badge-remapped
++ *   cap 5 passed is likewise excluded from 2-O (RC-1401).
+  * - 2-O counts the union of two sets, each limit at most once: (a) every limit
+  *   other than cap 5 whose status is `not_evaluable`; (b) while the daily-bar
+  *   verdict is unusable (the `barsUnusable` argument), cap 4 in any status other
+diff --git a/apps/stock-desk/frontend/app/lib/riskGauge.ts b/apps/stock-desk/frontend/app/lib/riskGauge.ts
+index 78c72554..82e599df 100644
+--- a/apps/stock-desk/frontend/app/lib/riskGauge.ts
++++ b/apps/stock-desk/frontend/app/lib/riskGauge.ts
+@@ -13,6 +13,7 @@
+  * than re-deriving the condition.
+  */
+ 
++import { cap5SunsetDisplayStatus } from "./cap1SunsetWording";
+ import type { BookLimitCheck, LimitStatus, SymbolDataMeta } from "./types";
+ 
+ /**
+@@ -22,9 +23,19 @@ import type { BookLimitCheck, LimitStatus, SymbolDataMeta } from "./types";
+  * against, whatever the status says (defensive — `app/advice/book_limits.py`
+  * only ever pairs a non-`not_evaluable` status with a real threshold today,
+  * but this function must not assume that invariant holds forever).
++ *
++ * RC-1400: the status that decides is the *displayed* one. During the Kelly
++ * sunset a cap 5 `passed` is badged 「無法評估」 (RC-1390), so it must draw no
++ * bar either (H1); `cap5SunsetDisplayStatus` is the only place that knows
++ * that, and a `violated` cap 5 is unchanged (RC-1393). Hence `limitId`.
+  */
+-export function shouldShowLimitBar(status: LimitStatus, threshold: number | null): boolean {
+-  return status !== "not_evaluable" && threshold !== null && threshold > 0;
++export function shouldShowLimitBar(limitId: string, status: LimitStatus, threshold: number | null): boolean {
++  return (
++    status !== "not_evaluable" &&
++    cap5SunsetDisplayStatus(limitId, status) !== "not_evaluable" &&
++    threshold !== null &&
++    threshold > 0
++  );
+ }
+ 
+ /**
+@@ -47,7 +58,7 @@ export interface LimitGaugeViewModel {
+ }
+ 
+ export function buildLimitGaugeViewModel(check: BookLimitCheck): LimitGaugeViewModel {
+-  const showBar = shouldShowLimitBar(check.status, check.threshold);
++  const showBar = shouldShowLimitBar(check.limit_id, check.status, check.threshold);
+   return {
+     showBar,
+     barWidthPercent: showBar ? limitBarWidthPercent(check.observed, check.threshold) : 0,
+diff --git a/apps/stock-desk/frontend/app/position/[symbol]/LimitsCheckList.tsx b/apps/stock-desk/frontend/app/position/[symbol]/LimitsCheckList.tsx
+index 01dc4bbd..0ba73c70 100644
+--- a/apps/stock-desk/frontend/app/position/[symbol]/LimitsCheckList.tsx
++++ b/apps/stock-desk/frontend/app/position/[symbol]/LimitsCheckList.tsx
+@@ -1,7 +1,7 @@
+ import type { LimitCheck } from "../../lib/types";
+ import { formatPercent, limitStatusLabel } from "../../lib/format";
+ import { riskGaugeChipClass } from "../../lib/riskGauge";
+-import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
++import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
+ import { VOLATILITY_CAP_ID } from "../../lib/limitNotices";
+ import { SettingsFallbackNoticeLine } from "../../components/SettingsFallbackNoticeLine";
+ import {
+@@ -56,6 +56,8 @@ export function LimitsCheckList({
+           // RC-949: a backend "violated" is never overwritten; it keeps its status chip and gets W-14c.
+           const cap4Violated = cap4Unusable && limit.status === "violated";
+           const cap4NotEvaluable = cap4Unusable && !cap4Violated;
++          // RC-1390: a sunset cap 5 `passed` reads 「無法評估」, like cap 4 above; violated is untouched.
++          const chipStatus = cap4NotEvaluable ? "not_evaluable" : cap5SunsetDisplayStatus(limit.id, limit.status);
+           return (
+           <li
+             key={limit.id}
+@@ -66,10 +68,10 @@ export function LimitsCheckList({
+                 第 {limit.index} 條・{limit.name}
+               </span>
+               <span
+-                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cap4NotEvaluable ? riskGaugeChipClass("not_evaluable") : riskGaugeChipClass(limit.status)}`}
++                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(chipStatus)}`}
+               >
+                 {/* F-1: a cap 4 row that cannot be judged shows the existing not-evaluable status, never 「通過」. */}
+-                {cap4NotEvaluable ? limitStatusLabel("not_evaluable") : limitStatusLabel(limit.status)}
++                {limitStatusLabel(chipStatus)}
+               </span>
+             </div>
+             {cap4Unusable ? (
