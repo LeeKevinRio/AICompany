@@ -1,0 +1,127 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SC-4 zero difference: held pages and unknown states > advice judged held but the anchor is close-not-held, kind held: decision card zero difference 1`] = `"7be978a9fb5e7d161c618983ad0c36e469a1b6925c1907e98063c6e5a0a50e8e"`;
+
+exports[`SC-4 zero difference: held pages and unknown states > advice query not in success: held anchors zero difference (panel and footer, flag false) 1`] = `
+{
+  "a": "cost",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "2c385ca031a40cacc3006c922c936d80c2537f58641252407a82d860025c5abc",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > advice query not in success: held anchors zero difference (panel and footer, flag false) 2`] = `
+{
+  "a": "close-unknown",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "92865163951fbf6212e9180b87f1def3d77cbece06965ff874b35f23b0056976",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > advice query not in success: held anchors zero difference (panel and footer, flag false) 3`] = `
+{
+  "a": "holding-unknown",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "258e96dedcf7bab88fa77a6db2e623f2151ba015a4970af5d763334d023999d0",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > close-unknown + no_action: panel, decision card and footer group 1`] = `
+{
+  "card": "1c30b7d273679d5db003458f897d267dc109a0046f83c0043fb9238aeecbe78c",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "92865163951fbf6212e9180b87f1def3d77cbece06965ff874b35f23b0056976",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > close-unknown + no_price: panel, decision card and footer group 1`] = `
+{
+  "card": "1dbfecd1e9ed8a1bc7a6bf650874b7cad110fda743c93770c0e4fa66a8bb4feb",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "92865163951fbf6212e9180b87f1def3d77cbece06965ff874b35f23b0056976",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > close-unknown + ordinary candidate card: panel, decision card and footer group 1`] = `
+{
+  "card": "0184ebf11f9fda6b81063731da3a9bd410461d62711e2a8a2ce803b5dd0d113d",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "92865163951fbf6212e9180b87f1def3d77cbece06965ff874b35f23b0056976",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > close-unknown + ordinary held card: panel, decision card and footer group 1`] = `
+{
+  "card": "7be978a9fb5e7d161c618983ad0c36e469a1b6925c1907e98063c6e5a0a50e8e",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "92865163951fbf6212e9180b87f1def3d77cbece06965ff874b35f23b0056976",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > cost + no_action: panel, decision card and footer group 1`] = `
+{
+  "card": "61ec7ba5b12d2949764f87b6209eaab7a815a71b1c2ecb91adf149f03f8994ab",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "2c385ca031a40cacc3006c922c936d80c2537f58641252407a82d860025c5abc",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > cost + no_price: panel, decision card and footer group 1`] = `
+{
+  "card": "1dbfecd1e9ed8a1bc7a6bf650874b7cad110fda743c93770c0e4fa66a8bb4feb",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "2c385ca031a40cacc3006c922c936d80c2537f58641252407a82d860025c5abc",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > cost + ordinary candidate card: panel, decision card and footer group 1`] = `
+{
+  "card": "0184ebf11f9fda6b81063731da3a9bd410461d62711e2a8a2ce803b5dd0d113d",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "2c385ca031a40cacc3006c922c936d80c2537f58641252407a82d860025c5abc",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > cost + ordinary held card: panel, decision card and footer group 1`] = `
+{
+  "card": "88ea603bdd4bfdd875649d0c4944b31b4c827b5f6c618d474959ee042ab3ce64",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "2c385ca031a40cacc3006c922c936d80c2537f58641252407a82d860025c5abc",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > held=null + cost (candidate-kind card, R2 downgrade to close-unknown): decision card 1`] = `"0184ebf11f9fda6b81063731da3a9bd410461d62711e2a8a2ce803b5dd0d113d"`;
+
+exports[`SC-4 zero difference: held pages and unknown states > held=null + cost (candidate-kind card, R2 downgrade to close-unknown): decision card 2`] = `"61ec7ba5b12d2949764f87b6209eaab7a815a71b1c2ecb91adf149f03f8994ab"`;
+
+exports[`SC-4 zero difference: held pages and unknown states > holding-unknown + no_action: panel, decision card and footer group 1`] = `
+{
+  "card": "1c30b7d273679d5db003458f897d267dc109a0046f83c0043fb9238aeecbe78c",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "258e96dedcf7bab88fa77a6db2e623f2151ba015a4970af5d763334d023999d0",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > holding-unknown + no_price: panel, decision card and footer group 1`] = `
+{
+  "card": "1dbfecd1e9ed8a1bc7a6bf650874b7cad110fda743c93770c0e4fa66a8bb4feb",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "258e96dedcf7bab88fa77a6db2e623f2151ba015a4970af5d763334d023999d0",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > holding-unknown + ordinary candidate card: panel, decision card and footer group 1`] = `
+{
+  "card": "0184ebf11f9fda6b81063731da3a9bd410461d62711e2a8a2ce803b5dd0d113d",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "258e96dedcf7bab88fa77a6db2e623f2151ba015a4970af5d763334d023999d0",
+}
+`;
+
+exports[`SC-4 zero difference: held pages and unknown states > holding-unknown + ordinary held card: panel, decision card and footer group 1`] = `
+{
+  "card": "7be978a9fb5e7d161c618983ad0c36e469a1b6925c1907e98063c6e5a0a50e8e",
+  "footer": "116da0f0716e8a5e270a78fab96eb98e0a6a323ad13dfb597e4b38d4bfe61c6a",
+  "panel": "258e96dedcf7bab88fa77a6db2e623f2151ba015a4970af5d763334d023999d0",
+}
+`;
