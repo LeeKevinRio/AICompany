@@ -32,6 +32,12 @@ import type { AdviceCard, CardAction, LimitCheck } from "./types";
  *   and not reintroduce an id filter here.
  * - 2-O keeps excluding cap 5 by id in both periods: its inputs are frozen, so
  *   「無法評估」 there leaves the user nothing to act on.
+ * - 2-O counts the union of two sets, each limit at most once: (a) every limit
+ *   other than cap 5 whose status is `not_evaluable`; (b) while the daily-bar
+ *   verdict is unusable (the `barsUnusable` argument), cap 4 in any status other
+ *   than `violated`, because the limits list shows it as 「無法評估」 then. A
+ *   `violated` cap 4 still goes through 2-V / 2-M and is never counted by 2-O.
+ *   風控 2026-11-30 補充四修訂 2-O 計數（RC-1078）；失效條件 T1、補 4.10
  */
 
 /** The limit id 2-O keeps out of its count (C-5, D-4). 風控 2026-10-26 定稿；失效條件 T1 */
@@ -53,7 +59,11 @@ export interface LimitNotices {
   blockedNotices: string[];
   /** 2-R; null unless every C-6 condition holds. */
   actionNotice: string | null;
-  /** 2-O; null when no limit other than cap 5 is not_evaluable. */
+  /**
+   * 2-O; null when no limit other than cap 5 is not_evaluable and, while the daily bars are unusable, cap 4 is
+   * violated or absent (a non-violated cap 4 counts then, as the limits list shows it as not evaluable).
+   * 風控 2026-11-30 補充四修訂 2-O 計數（RC-1078）；失效條件 T1、補 4.10
+   */
   notEvaluableNotice: string | null;
   /** True when anything above is non-empty (the caller renders nothing otherwise). */
   hasAny: boolean;
@@ -102,8 +112,13 @@ export function buildLimitNotices(
   const hides = (limit: LimitCheck): boolean => barsUnusable && limit.id === VOLATILITY_CAP_ID;
   // D-4: by status only; a disabled cap (5-K) is never `violated`.
   const violated = card.limits_check.filter((limit) => limit.status === "violated");
+  // 風控 2026-11-30 補充四修訂 2-O 計數（RC-1078）；失效條件 T1、補 4.10
+  // Single filter, so a limit matching both clauses is counted once. Clause (b): the list marks cap 4 as not
+  // evaluable in every status but `violated` while the bars are unusable; keep the two classifications in step.
   const notEvaluable = card.limits_check.filter(
-    (limit) => limit.id !== NOT_EVALUABLE_EXCLUDED_LIMIT_ID && limit.status === "not_evaluable",
+    (limit) =>
+      (limit.id !== NOT_EVALUABLE_EXCLUDED_LIMIT_ID && limit.status === "not_evaluable") ||
+      (barsUnusable && limit.id === VOLATILITY_CAP_ID && limit.status !== "violated"),
   );
 
   let violationTitle: string | null = null;
