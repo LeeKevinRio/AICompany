@@ -388,7 +388,7 @@ describe("風險儀表配色（非紅綠）", () => {
     }
     expect(html).not.toMatch(/emerald|rose|green|red-/);
     const src = readSource("../../position/[symbol]/LimitsCheckList.tsx");
-    expect(src).toContain("riskGaugeChipClass(limit.status)");
+    expect(src).toContain("riskGaugeChipClass(chipStatus)");
     expect(src).not.toContain("limitStatusColorClass");
   });
 

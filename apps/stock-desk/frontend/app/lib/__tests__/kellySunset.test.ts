@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 import { RiskGaugeView } from "../../components/RiskGauge";
 import { LimitsCheckList } from "../../position/[symbol]/LimitsCheckList";
 import { KellyManualInputForm } from "../../settings/KellyManualInputForm";
-import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../cap1SunsetWording";
+import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../cap1SunsetWording";
 import type { BookLimitCheck, LimitCheck, LimitStatus, PortfolioLimitsResponse } from "../types";
 
 function bookCheck(overrides: Partial<BookLimitCheck>): BookLimitCheck {
@@ -79,6 +79,51 @@ describe("cap 5 sunset line (日落期間字面表)", () => {
   });
 });
 
+/**
+ * The status chip text of the `<li>` row for cap `index`: located by element
+ * (the row that names the cap, then its chip span), never by counting text.
+ */
+function chipTextOfRow(html: string, index: number): string | null {
+  const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
+  const chip = row?.match(/<span class="inline-flex[^"]*">([^<]*)<\/span>/);
+  return chip?.[1] ?? null;
+}
+
+describe("cap 5 sunset badge (RC-1390 / RC-1391)", () => {
+  it.each<[LimitStatus, LimitStatus]>([
+    ["passed", "not_evaluable"],
+    ["violated", "violated"],
+    ["not_evaluable", "not_evaluable"],
+  ])("cap 5 %s is displayed as %s", (status, shown) => {
+    expect(cap5SunsetDisplayStatus("kelly_fraction", status)).toBe(shown);
+  });
+
+  it("never changes another cap's status", () => {
+    for (const status of ["passed", "violated", "not_evaluable"] as const) {
+      expect(cap5SunsetDisplayStatus("single_position_weight", status)).toBe(status);
+    }
+  });
+
+  it("gauge: cap 5 passed shows 無法評估 (not 通過) and keeps the line; caps 1-4 are untouched", () => {
+    const others = [1, 2, 3, 4].map((i) => bookCheck({ index: i, status: "passed", name: `CAP_${i}` }));
+    const html = gauge([...others, CAP5], null);
+    expect(chipTextOfRow(html, 5)).toBe("無法評估");
+    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+    for (const i of [1, 2, 3, 4]) expect(chipTextOfRow(html, i)).toBe("通過");
+  });
+
+  it("gauge: cap 5 violated still shows 已違反 and keeps the line", () => {
+    const html = gauge([{ ...CAP5, status: "violated" }], null);
+    expect(chipTextOfRow(html, 5)).toBe("已違反");
+    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+  });
+
+  it("gauge: cap 5 passed keeps its observed / threshold figures", () => {
+    const html = gauge([CAP5], null);
+    expect(html).toContain("5.00%／10.00%");
+  });
+});
+
 function limit(overrides: Partial<LimitCheck>): LimitCheck {
   return {
     index: 1,
@@ -101,6 +146,28 @@ describe("LimitsCheckList cap 5 line", () => {
       createElement(LimitsCheckList, { limits: [{ ...cap5, status: "not_evaluable" }] }),
     );
     expect(blocked).not.toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+  });
+});
+
+describe("LimitsCheckList cap 5 badge (RC-1390 / RC-1391)", () => {
+  const cap5 = limit({ index: 5, id: "kelly_fraction", name: "分數 Kelly 部位上限", status: "passed", detail: "CAP5_DETAIL" });
+  const others = [1, 2, 3, 4].map((i) => limit({ index: i, id: `cap_${i}`, status: "passed", name: `CAP_${i}` }));
+
+  it("passed: badge reads 無法評估, the line, detail and observed/threshold stay; caps 1-4 stay 通過", () => {
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [...others, cap5] }));
+    expect(chipTextOfRow(html, 5)).toBe("無法評估");
+    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+    expect(html).toContain("CAP5_DETAIL");
+    expect(html).toContain("觀察值：12.00%");
+    for (const i of [1, 2, 3, 4]) expect(chipTextOfRow(html, i)).toBe("通過");
+  });
+
+  it("violated: badge stays 已違反 and the line stays", () => {
+    const html = renderToStaticMarkup(
+      createElement(LimitsCheckList, { limits: [...others, { ...cap5, status: "violated" }] }),
+    );
+    expect(chipTextOfRow(html, 5)).toBe("已違反");
+    expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
   });
 });
 

@@ -14,7 +14,12 @@ import {
   riskGaugeChipClass,
 } from "../lib/riskGauge";
 import { DETAILS_SUMMARY_RISK_GAUGE } from "../lib/oneLinerWording";
-import { buildCap1LedgerSummary, CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../lib/cap1SunsetWording";
+import {
+  buildCap1LedgerSummary,
+  CAP5_SUNSET_UNRELIABLE_NOTE,
+  cap5SunsetDisplayStatus,
+  showsCap5SunsetNote,
+} from "../lib/cap1SunsetWording";
 import type { BookLimitCheck, PortfolioLimitsResponse, SymbolDataMeta } from "../lib/types";
 import { DataMetaStatusBadge } from "./DataMetaStatusBadge";
 import { SettingsFallbackNoticeLine } from "./SettingsFallbackNoticeLine";
@@ -157,6 +162,8 @@ function SourcesList({ sources }: { sources: SymbolDataMeta[] }) {
 function LimitGaugeRow({ check, migrationNotice }: { check: BookLimitCheck; migrationNotice: string | null }) {
   const hasExcluded = check.excluded.length > 0;
   const ledgerSummary = buildCap1LedgerSummary(check);
+  // RC-1390: a sunset cap 5 `passed` reads 「無法評估」; violated is untouched.
+  const chipStatus = cap5SunsetDisplayStatus(check.limit_id, check.status);
   return (
     <li className="border-t border-neutral-800 py-2 text-sm first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -166,9 +173,9 @@ function LimitGaugeRow({ check, migrationNotice }: { check: BookLimitCheck; migr
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           <span className="flex items-center gap-1">
             <span
-              className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(check.status)}`}
+              className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(chipStatus)}`}
             >
-              {limitStatusLabel(check.status)}
+              {limitStatusLabel(chipStatus)}
             </span>
             {/* H2：未納入檔數與狀態同視覺層級，故同排、同字級呈現。 */}
             {hasExcluded && (

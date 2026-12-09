@@ -10,8 +10,9 @@
  *   #4a/#4b (ledger summary, 實作約束 8);
  * - `work/reviews/2026-10-26-第1條上限下修審查-風控.md` 日落期間字面表 (cap 5 line).
  *
- * Batch two (5-K) must withdraw `KELLY_SUNSET_LEAD` (R-2) and
- * `CAP5_SUNSET_UNRELIABLE_NOTE` (R-3) in the same PR.
+ * Batch two (5-K) must withdraw `KELLY_SUNSET_LEAD` (R-2),
+ * `CAP5_SUNSET_UNRELIABLE_NOTE` (R-3) and `cap5SunsetDisplayStatus` (RC-1390 /
+ * RC-1391, the passed -> not_evaluable badge swap) in the same PR.
  */
 
 import { formatPercent } from "./format";
@@ -45,6 +46,18 @@ export const CAP5_SUNSET_UNRELIABLE_NOTE = "計算方式有誤，算出的數字
 /** Whether `CAP5_SUNSET_UNRELIABLE_NOTE` follows this cap's detail. */
 export function showsCap5SunsetNote(limitId: string, status: LimitStatus): boolean {
   return limitId === "kelly_fraction" && (status === "passed" || status === "violated");
+}
+
+/**
+ * RC-1390 / RC-1391: the status a cap's badge (label, chip colour) is drawn
+ * from. During the sunset a cap 5 `passed` is shown as the existing
+ * `not_evaluable` (「無法評估」), never 「通過」, because its number is stated
+ * unreliable on the same row. `violated` is unchanged. Display layer only: the
+ * backend `status` is never rewritten. Tied to the same sunset state as
+ * `showsCap5SunsetNote`, so the two switch off together.
+ */
+export function cap5SunsetDisplayStatus(limitId: string, status: LimitStatus): LimitStatus {
+  return showsCap5SunsetNote(limitId, status) && status === "passed" ? "not_evaluable" : status;
 }
 
 /** #4a: m = 0. */
