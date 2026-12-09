@@ -248,7 +248,7 @@ export function AdviceCardView({
               </li>
             ))}
           </ul>
-          {advice.has_conflict && (
+          {isHeldCard && advice.has_conflict && (
             <p className="mt-2 text-xs text-amber-300">本次命中規則涵蓋一種以上動作，方向分布如上列所示。</p>
           )}
           {/*

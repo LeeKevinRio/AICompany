@@ -22,6 +22,7 @@ vi.mock("next/dynamic", () => ({ default: () => () => null }));
 const { default: PositionDetailPage } = await import("../page");
 
 const PAREN = "（命中動作：";
+const CONFLICT_SENTENCE = "本次命中規則涵蓋一種以上動作，方向分布如上列所示。";
 const FORBIDDEN_LABELS = Object.entries(HELD_ACTION_LABELS)
   .filter(([action]) => action !== "insufficient_data")
   .map(([, label]) => label);
@@ -120,13 +121,17 @@ describe("L-8 candidate card direction rows", () => {
         expect(directionRows(html)).toEqual(["建設性：權重 0.60", "防禦型：權重 0.30", "中性：權重 0.10"]);
       });
 
-      it(`${name}, ${heldName}: block title, bar, has_conflict sentence unchanged`, () => {
+      it(`${name}, ${heldName}: block title and bar unchanged; has_conflict sentence not shown (RC-1364)`, () => {
         const html = renderCard(make(), held);
         expect(html).toContain("命中規則方向");
         expect(html).toContain('role="img"');
-        expect(elementsContaining(html, "本次命中規則涵蓋一種以上動作，方向分布如上列所示。")).toHaveLength(1);
+        expect(elementsContaining(html, CONFLICT_SENTENCE)).toEqual([]);
       });
     }
+
+    it(`${name}, held=true: has_conflict sentence keeps its wording`, () => {
+      expect(elementsContaining(renderCard(make(), true), CONFLICT_SENTENCE)).toEqual([CONFLICT_SENTENCE]);
+    });
 
     it(`${name}, held=true: direction rows keep the held-mode wording, byte for byte`, () => {
       const html = renderCard(make(), true);
@@ -138,7 +143,11 @@ describe("L-8 candidate card direction rows", () => {
     });
 
     it(`${name}: candidate output differs from held output only inside the direction rows`, () => {
-      const stripParens = (s: string) => s.replace(/（命中動作：[^）]*）/g, "").replace(/<!-- -->/g, "");
+      const stripParens = (s: string) =>
+        s
+          .replace(/（命中動作：[^）]*）/g, "")
+          .replace(/<p class="mt-2 text-xs text-amber-300">本次命中規則涵蓋一種以上動作，方向分布如上列所示。<\/p>/, "")
+          .replace(/<!-- -->/g, "");
       expect(renderCard(make(), false)).toBe(stripParens(renderCard(make(), true)));
     });
   }
