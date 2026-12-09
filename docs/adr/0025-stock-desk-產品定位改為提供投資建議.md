@@ -671,21 +671,31 @@ class PlanLevel(BaseModel):
    - 未持有頁的 +20% 固定比例價位與 2R：對還沒持有的人，往上的價位最容易被讀成目標價。+20% 以固定百分比為依據，D-5.3 的 `fixed_ratio` 不在列舉中，也牴觸 PV-24、PV-27。這兩個價位放在「停利」脈絡下，對零部位不符事實（PV `:66`）。2R 雖以 R 倍數為依據，但它的停損距離來自含 0.92 下限的舊公式，在未持有頁上同樣是向上價位。
    - 未持有且資料不足的卡：引擎最終 action 為 `insufficient_data`，畫面顯示「資料不足」與「本次不提供操作評估」，卻同時顯示停損數字。這和 PV-30「資料不足的標的不給價位」不符。
 4. CEO 於 2026-12-09 就 RC-1242 選「甲」：未持有頁拿掉兩個向上價位；資料不足的未持有卡不顯示停損數字。已持有的頁面不變，其他舊算法照原安排等 Phase 4。
+5. RC-1244 的過渡安排（CEO 裁定前維持現狀）於本補充的實作 PR 合併時結束。CEO 選甲，風控不保留書面異議（RC-1300 第 1 點）。
 
 ### Decision
 
 - **S-1 提前處理的範圍（僅此兩項）：**
   - (a) 未持有頁面不顯示兩個向上價位：+20% 固定停利（`targetFixedPct`）與 2R（`target2R`）。
   - (b) 未持有且資料不足的卡，不顯示停損數字：停損參考（`stopSuggested`）、2×ATR(14)（`stopAtr`）、−8% 固定停損（`stopFixedPct`），以及由停損推導出的距離。
+  - (c) advice 查詢成功、操作摘要為 `no_price`（回應本身 `insufficient_data`，或沒有 advice 卡），且頁面未持有時，關鍵價位面板同樣不顯示 (b) 所列停損數字與距離。決策摘要在 `no_price` 下本來就不計算價位（R-2-a），不變。(b)(c) 同屬 CEO 甲案「資料不足的未持有股票，先不顯示停損數字」（風控 RC-1313）。
   - 其餘舊算法照 D-5.6 維持到 Phase 4，包括：未持有一般候選卡的停損數字與其 0.92 下限、移動停利觀察列、拉回觀察三價位、基準價。
 - **S-2 只做「不顯示」：**不新增任何價位、距離或門檻計算。不改 `app/lib/keyLevels.ts` 的算式與輸出欄位，AV-13 的刪除留到 Phase 4。不把舊公式搬到後端。
 - **S-3 判斷依據沿用既有來源，不新增推斷：**
   - 「未持有」：沿用既有錨點來源中確認未持有的那一種，即 `resolveKeyLevelsAnchor` 產生的 `AnchorSource === "close-not-held"`。決策摘要沿用它既有的有效錨點 `effectiveAnchorSource`，含 R2 矛盾降級。
   - 「資料不足的卡」：沿用卡片類型的既有單一來源 `isInsufficientDataCard`，在決策摘要上就是 `model.kind === "no_action"`。不得另寫條件。
+  - 「`no_price`」：沿用操作摘要既有的 `buildOperationSummary(...).kind === "no_price"` 判斷，或自該處抽出、由原處與面板共用的單一述詞；不得在其他位置另寫一份 `status`／`advice === null` 條件。面板收到的資料不足輸入為單一布林值，只在 advice 查詢為 success 時可能為真。
   - 不得用 `response.held`、成本、股數或任何其他欄位另行推斷持有狀態。
-- **S-4 判斷不了時照現行：**持有狀態未定（`holding-unknown`），或卡片類型未定（advice 查詢不是 success）時，畫面照現行處理，不得因此多顯示任何價位。
-- **S-5 持有頁面在所有情況下零差異：**錨點來源為 `cost` 或 `close-unknown` 的頁面，渲染輸出不變，包括持有且資料不足時的停損格。
-- **S-6 字面：**數字不顯示後，既有說明句如果會指向不存在的數字，或需要新增缺席說明，都由 creative-lead 起草、risk-compliance-officer 逐字審。實作不得自行刪句或改句。保護性揭露（例如「此數字不是任何進場暗示」）只要它指涉的數字還在畫面上，就不得拿掉。字面定稿前，本補充不得出貨。
+- **S-4 判斷不了時照現行：**
+  - 持有狀態未定（`holding-unknown`）：S-1 各項都不生效，畫面照現行。
+  - 卡片類型未定（advice 查詢不是 success，含載入中、首次失敗、重抓失敗而保有舊資料）：S-1(b)(c) 不生效，停損照現行；S-1(a) 只依錨點，照常生效。
+  - 任何判斷不了的情況，都不得因此多顯示任何價位、距離或說明句。
+- **S-4a `held` 為 null 或未知（RC-1300 第 2 點）：**
+  - advice 回應的 `held` 不是本補充任何顯示閘門的輸入。「未持有」只看 positions 錨點來源；「資料不足」只看 `isInsufficientDataCard` 與 `no_price` 判斷，兩者都不讀 `held`。因此 `held` 為 true、false、null 或欄位缺漏時，S-1 的閘門結果相同。
+  - 決策摘要的 `effectiveAnchorSource` 沿用現行 R2 降級。現行 `buildOperationSummary` 以 `!response.held` 把 null 歸為候選（RC-1278）；候選且錨點為 `cost` 時降級為 `close-unknown`，停損格維持「—」。這是現行行為，本補充不改；結果是顯示的價位變少，方向保守，風控接受（RC-1300）。
+  - `held` 為 null 或未知，在任何組合下都不得使畫面多顯示任何價位、距離或說明句。
+- **S-5 持有頁面在所有情況下零差異：**錨點來源為 `cost` 或 `close-unknown` 的頁面，渲染輸出不變，包括持有且資料不足時的停損格。「持有頁」只以錨點來源定義（`cost`、`close-unknown`）。advice 判定持有、但錨點為 `close-not-held` 的矛盾情況不算持有頁：面板依 S-1 處理；決策摘要在 `model.kind === "held"` 時沿用 R2 降級為 `close-unknown`，輸出不變；advice 判定持有且卡片為資料不足（`model.kind === "no_action"`，不參與 R2）時，屬未持有且資料不足，決策摘要與面板都不顯示停損數字（風控 RC-1314）。
+- **S-6 字面：**數字不顯示後，既有說明句如果會指向不存在的數字，或需要新增缺席說明，都由 creative-lead 起草、risk-compliance-officer 逐字審。實作不得自行刪句或改句。保護性揭露（例如「此數字不是任何進場暗示」）只要它指涉的數字還在畫面上，就不得拿掉。字面定稿前，本補充不得出貨。各句的處理分三類，以風控 RC-1315 清單為準：「creative 起草」「保留不動」「隨數字一併不顯示」。「隨數字一併不顯示」指該元素在它指涉的數字不渲染時一併不渲染，可由既有閘門自然達成，或新增只讀 S-3 欄位的閘門；字面不改。清單外的句子一律維持現狀；實作發現清單外的落空句時回報風控，不得自行處理。
 - **S-7 Phase 4 不回退：**Phase 4 切換到 levels v2 時，S-1 兩項不得重新出現：未持有頁不得出現向上的停利價位，資料不足的標的不給價位。RC-1214 列管的 Phase 4 驗收三項照舊。S-1 新增的前端顯示閘門屬過渡程式，於 Phase 4 切換時與 `keyLevels.ts` 計算本體一併刪除（AV-13）。閘門只讀既有欄位，不構成 AV-13 所稱的前端狀態計算。
 
 ### 對實作的約束（逐條可檢查）
@@ -694,10 +704,13 @@ class PlanLevel(BaseModel):
 - **SC-2** 未持有 fixture（`close-not-held`）：
   - 關鍵價位面板整頁不含 `target-fixed`、`target-2r` 兩個階梯列，也不含「2R（賺賠比 2:1）」「+20% 固定停利」兩列，範圍包括主視圖的價位階梯與「詳細」裡的停利卡。
   - 價位階梯的距離比例尺（`maxAbsDistancePct`）不得把被排除的價位算進去。
+  - 頁尾「關鍵價位參考」組在未持有頁不得含 2R 與 +20% 的算式或字樣（「2R=」「固定停利=」「×1.2」「賺賠比 2:1」），改用 creative 定稿、風控逐字審過的變體。
 - **SC-3** 未持有且資料不足的 fixture：以下位置都沒有停損數字——決策摘要的停損格與距離小字、面板的停損大字、面板「詳細」裡的停損區塊、價位階梯的停損組。
-- **SC-4** 以下 fixture 快照零差異：持有（`cost`、`close-unknown`，各含資料不足）、`holding-unknown`，以及 advice 查詢未成功的情況。
-- **SC-5** 新增的顯示閘門只讀 `anchorSource`／`effectiveAnchorSource` 與 `isInsufficientDataCard`（或 `model.kind`）。grep 不得出現新的持有判斷或新的資料不足條件式。
-- **SC-6** 被排除的價位以「不渲染該元素」處理，不改印「—」。唯一例外是風控核可的字面已經涵蓋該「—」的成因。面板的「—」由 LM-116 定義成因，目前不含這兩種情況。
+  - 面板「詳細」停損區塊的標題與條件句（`KEY_LEVELS_STOP_CONDITION_*`）不渲染；區塊內的未持有句（`anchorBasisSentence`）改用 creative 定稿、風控逐字審過的變體，留在原位置，不得隨區塊一起消失（RC-1315、RC-1317）。
+  - fixture 須含 `held` 為 true、false、null 三組，結果相同；另含 `no_price` 加未持有一組，只驗面板。
+- **SC-4** 以下 fixture 快照零差異：持有（`cost`、`close-unknown`，各含資料不足與 `no_price`）、`holding-unknown`、`held` 為 null 且錨點為 `cost`。advice 查詢未成功時：持有錨點零差異；`close-not-held` 只允許 SC-2 範圍的差異，停損照現行。advice 判定持有但錨點為 `close-not-held`（kind 為 held）時，決策摘要零差異。持有頁的頁尾零差異。
+- **SC-5** 新增的顯示閘門只讀 `anchorSource`／`effectiveAnchorSource` 與 `isInsufficientDataCard`（或 `model.kind`）。grep 不得出現新的持有判斷或新的資料不足條件式。閘門可讀的欄位另含 S-3 的 `no_price` 判斷。頁尾 `buildKeyLevelsFooterItems` 依 RC-1315 切換字面時，只可新增讀取 `anchorSource` 與面板同一個資料不足布林值。
+- **SC-6** 被排除的價位以「不渲染該元素」處理，不改印「—」。唯一例外是風控核可的字面已經涵蓋該「—」的成因。面板的「—」由 LM-116 定義成因，目前不含這兩種情況。例外（風控 RC-1316 核可）：決策摘要的停損格在未持有且資料不足時保留格子，值印「—」（U+2014），距離為 null，沿用既有的不可見佔位；限定語 `StopQualifier` 因既有 C-10 閘門（停損不是「—」才顯示）一併不顯示。成因由緊鄰的主字位「資料不足」「本次不提供操作評估」說明，不新增成因句，也不得引用 LM-116。本例外只限這一格，面板一律不印「—」。
 - **SC-7** 只對差異符合範圍的快照 `-u`，diff 附送風控。
 - **SC-8** 章程：qa-reviewer 審查通過且無 `BLOCKING_ISSUES`；CI 綠燈；qa-e2e 在 375 與 1280 兩種寬度實機確認。
 - **SC-9** 獨立 PR，不併入 L-8、W-21、ADR-0046 那一批。與補充三小 PR 同改 `DecisionCard.tsx` 時，後合併的負責 rebase 並逐檔說明。
