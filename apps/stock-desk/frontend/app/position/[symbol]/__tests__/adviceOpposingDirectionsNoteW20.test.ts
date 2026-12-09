@@ -102,8 +102,10 @@ const STATES: ReadonlyArray<readonly [string, boolean]> = [
   ["unusable", true],
 ];
 
-function render(card: AdviceCard, barsUnusable: boolean): string {
-  return renderToStaticMarkup(createElement(AdviceCardView, { advice: card, lastBarDate: "2026-04-12", barsUnusable }));
+function render(card: AdviceCard, barsUnusable: boolean, held?: boolean): string {
+  return renderToStaticMarkup(
+    createElement(AdviceCardView, { advice: card, lastBarDate: "2026-04-12", barsUnusable, ...(held === undefined ? {} : { held }) }),
+  );
 }
 
 function count(html: string, needle: string): number {
@@ -161,7 +163,8 @@ describe("W-20 F-T15: opposing fixtures render the note once, in place, in every
 
     it(`${f.name}: the has_conflict sentence is unchanged and directly precedes W-20 (RC-1005 item 10)`, () => {
       for (const [, barsUnusable] of STATES) {
-        const html = render(f.card, barsUnusable);
+        // RC-1364: the has_conflict sentence is held-only now, so this check renders the held card.
+        const html = render(f.card, barsUnusable, true);
         expect(count(html, HAS_CONFLICT_SENTENCE)).toBe(1);
         expect(html).toContain(`<p class="${NOTE_CLASS}">${HAS_CONFLICT_SENTENCE}</p>${NOTE_ELEMENT}`);
         expect(html.indexOf(HAS_CONFLICT_SENTENCE)).toBeLessThan(html.indexOf(NOTE_LITERAL));
