@@ -1433,7 +1433,7 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
        - high < low → field "high"；
        - open < low 或 open > high → field "open"；
        - close < low 或 close > high → field "close"。
-       - 推論：high < low 時 [low, high] 是空區間，open、close 必定落在外面，所以該根固定有三筆 V-3（high、open、close）。
+       - 推論：high < low 時 [low, high] 是空區間，open、close 必定落在外面，所以該根固定有三筆 V-3；列表內順序依上方「排序固定」為 open、high、close，V-3 不是排序的例外。
        - 例：只有 open 是 "0"、其他正常時，記 `{field:"open", code:"V-2"}`、`{field:"open", code:"V-3"}` 兩筆（[TA-F2] E-1）。
      - V-4：`typeof volume === "number" && Number.isInteger(volume) && volume >= 0` 不成立 → 一筆 V-4，field "volume"。任何字串（含 `""` 和數字字串）、undefined、null、NaN、Infinity、1.5、負數都違反；**0 合法**（照 1.3 V-4「≥ 0」原文）。
      - V-5：照第 7 點。每根最多一筆，field "date"。
