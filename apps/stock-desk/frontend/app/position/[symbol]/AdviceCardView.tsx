@@ -121,8 +121,15 @@ export function AdviceCardView({
   cap1MigrationNotice = null,
   settingsFallbackNotice = null,
   barsUnusable = false,
+  held = null,
 }: {
   advice: AdviceCard;
+  /**
+   * L-8 (RC-1085 ~ RC-1087): `AdviceResponse.held`, passed through from the page, never inferred here.
+   * Only `true` renders the held-mode action labels in the direction rows; anything else
+   * (`false`, `null`, `undefined`) is treated as a candidate card (fail-closed).
+   */
+  held?: boolean | null;
   /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable" (W-8, W-12, W-13, W-14). Absent = today's output. */
   barsUnusable?: boolean;
   lastBarDate: string | null;
@@ -131,6 +138,7 @@ export function AdviceCardView({
   /** `AdviceResponse.cap1_migration_notice`, passed through to `LimitsCheckList`. */
   cap1MigrationNotice?: string | null;
 }) {
+  const isHeldCard = held === true;
   const hasBlockedNotices = advice.blocked_notices.length > 0;
   // 風控 D-1 裁示 (b) 2026-10-04: same badge text as DecisionCard / OperationSummaryPanel, from the
   // same `/api/advice` DataMeta.last_bar_date; never `as_of` or `observation_window.end`.
@@ -230,8 +238,13 @@ export function AdviceCardView({
           <ul className="space-y-1 text-sm text-neutral-300">
             {advice.direction_weights.map((dw) => (
               <li key={dw.direction}>
-                {ruleDirectionLabel(dw.direction)}：權重 {formatNumber(dw.weight, 2)}（命中動作：
-                {dw.actions.map(actionRawLabel).join("、")}）
+                {ruleDirectionLabel(dw.direction)}：權重 {formatNumber(dw.weight, 2)}
+                {isHeldCard ? (
+                  <>
+                    （命中動作：
+                    {dw.actions.map(actionRawLabel).join("、")}）
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>

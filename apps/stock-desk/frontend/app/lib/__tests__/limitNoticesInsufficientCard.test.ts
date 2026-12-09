@@ -22,7 +22,7 @@ import { AdviceCardView } from "../../position/[symbol]/AdviceCardView";
 import { KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE } from "../../position/[symbol]/KeyLevelsPanel";
 import { buildDecisionCardUnusableBarsLine1 } from "../decisionCardWording";
 import { buildLimitNotices } from "../limitNotices";
-import { OPERATION_REFERENCE_DISCLAIMER } from "../riskRemediationWording";
+import { OPERATION_REFERENCE_DISCLAIMER, buildNotEvaluableLimitsNotice } from "../riskRemediationWording";
 import { ADVICE_CARD_TITLE } from "../sectionTitles";
 
 vi.mock("next/navigation", () => ({
@@ -254,6 +254,22 @@ describe("F-T17 insufficient-data card vs held control card (same limits_check)"
     for (const [, verdict] of VERDICTS) {
       for (const held of [true, false]) {
         const html = render(insufficientCard("pathA", LIMIT_SETS.neither!), held, verdict);
+        // 行為變更（風控 RC-1078）: while the verdict is unusable, cap 4 (passed here) counts as not evaluable
+        // (supplement four, 補 4.5 point 2), so this set is no longer the "neither" set; it is verified by
+        // F-T18 assertion 1 below. The other verdicts keep every original assertion.
+        if (verdict?.status === "unusable") {
+          const twoO = buildNotEvaluableLimitsNotice(1, false);
+          // RC-1256: the whole <p> equals the 2-O sentence (a "另有 1 條" variant must not satisfy a substring match).
+          expect(limitSentences(html).notEvaluable).toBe(`<p class="text-sm text-neutral-200">${twoO}</p>`);
+          // RC-1256: the 2-O sentence appears exactly once.
+          expect(count(html, twoO)).toBe(1);
+          expect(html).not.toContain("已違反");
+          // RC-1256: nothing but the 2-O sentence may carry pass-style wording once it is removed.
+          const rest = html.replace(twoO, "");
+          expect(rest).not.toContain("通過");
+          expect(rest).not.toContain("符合");
+          continue;
+        }
         expect(html).not.toContain(BLOCK_OPEN);
         expect(html).not.toContain("已違反");
         expect(html).not.toContain("無法評估，不代表已通過");
@@ -348,11 +364,14 @@ describe("F-T17 page level: advice card exists and its expanded content carries 
     });
   }
 
-  it("unusable with cap 4 passed: 2-O (cap 2 only) is contained in the list, which may show more (cap 4)", () => {
+  it("unusable with cap 4 passed: 2-O counts cap 4 too (2), without the flag it stays 1, and the list shows both rows", () => {
     const limits = [CAP2_NOT_EVALUABLE, CAP4_PASSED];
     const html = renderPage(response(insufficientCard("pathA", limits), true), badBars());
     const n = buildLimitNotices(insufficientCard("pathA", limits), "no_action", true);
-    expect(n.notEvaluableNotice).toContain("有 1 條上限無法評估");
+    // 行為變更（風控 RC-1078）: with the verdict unusable, cap 4 (passed) is counted too, so 2-O is 2 here
+    // (supplement four, 補 4.5 point 2; F-T18 assertion 1). Without the flag the original count of 1 holds.
+    expect(n.notEvaluableNotice).toBe(buildNotEvaluableLimitsNotice(2, false));
+    expect(buildLimitNotices(insufficientCard("pathA", limits), "no_action").notEvaluableNotice).toContain("有 1 條上限無法評估");
     expect(listRow(html, 2)!).toContain("無法評估");
     expect(listRow(html, 4)!).toContain("無法評估");
   });

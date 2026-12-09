@@ -2786,9 +2786,9 @@ describe("AdviceCardView 資料截至行（D-1 (b)）原始碼守門", () => {
     // #61 batch one (CEO #63) added a third prop on its own line; the two this
     // guard is about are still passed from the same `/api/advice` response.
     // N-156 (ADR-0032) adds a fourth, the list-level settings-fallback sentence,
-    // from the same response; all four are pinned, in order.
+    // from the same response; L-8 (RC-1087) adds `held` as the fifth. All five are pinned, in order.
     expect(pageSrc).toMatch(
-      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s+barsUnusable=\{barsUnusable\}\s*\/>/,
+      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s+barsUnusable=\{barsUnusable\}\s+held=\{advice\.data\.held\}\s*\/>/,
     );
   });
 
