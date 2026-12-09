@@ -43,7 +43,7 @@ function makeBars(n: number): Bar[] {
   return Array.from({ length: n }, (_, i) => ({
     date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: "100",
-    high: "105",
+    high: "106",
     low: "95",
     close: String(100 + (i % 7)),
     volume: 1000,

@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { classifyRangeZone, computeCostPnlPct, computeKeyLevels } from "../keyLevels";
 import type { Bar } from "../types";
 
+/** Fixed-width ISO date, strictly increasing in i (bars-verdict-v1 V-5). */
+function isoDay(i: number): string {
+  return new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10);
+}
+
 function bar(date: string, close: number, high = close + 1, low = close - 1): Bar {
   return {
     date,
@@ -17,7 +22,7 @@ function bar(date: string, close: number, high = close + 1, low = close - 1): Ba
 
 /** n flat bars at `price` ending 2026-01-31 (dates only need to be distinct). */
 function flatBars(n: number, price: number): Bar[] {
-  return Array.from({ length: n }, (_, i) => bar(`2025-${String(i + 1).padStart(3, "0")}`, price));
+  return Array.from({ length: n }, (_, i) => bar(isoDay(i), price));
 }
 
 describe("computeKeyLevels — 邊界與退化", () => {
@@ -72,7 +77,7 @@ describe("computeKeyLevels — 邊界與退化", () => {
 
   it("區間無波動（high==low 全平）時位階回 null 而非除以零", () => {
     const bars = Array.from({ length: 70 }, (_, i) =>
-      bar(`2025-${String(i + 1).padStart(3, "0")}`, 100, 100, 100),
+      bar(isoDay(i), 100, 100, 100),
     );
     const levels = computeKeyLevels(bars);
     expect(levels!.rangePositionPct).toBeNull();
@@ -82,7 +87,7 @@ describe("computeKeyLevels — 邊界與退化", () => {
 describe("computeKeyLevels — 數值正確性", () => {
   it("均線、位階、乖離與 ATR 按定義計算", () => {
     // 前 60 根 100，最後 10 根 110：MA20 = (10*100+10*110)/20 = 105
-    const bars = [...flatBars(60, 100), ...Array.from({ length: 10 }, (_, i) => bar(`2026-${i}`, 110))];
+    const bars = [...flatBars(60, 100), ...Array.from({ length: 10 }, (_, i) => bar(isoDay(60 + i), 110))];
     const levels = computeKeyLevels(bars)!;
     expect(levels.close).toBe(110);
     expect(levels.ma20).toBeCloseTo(105);
@@ -138,7 +143,7 @@ describe("computeKeyLevels — 持有分支的錨點恆為最新收盤(B0 / R-6 
       px = Math.max(0.01, px * (1 + (rnd() - 0.5) * vol));
       const hi = px * (1 + rnd() * vol);
       const lo = px * (1 - rnd() * vol);
-      return bar(`2025-${String(i + 1).padStart(3, "0")}`, px, hi, Math.max(0.005, lo));
+      return bar(isoDay(i), px, hi, Math.max(0.005, lo));
     });
   }
 
@@ -165,7 +170,7 @@ describe("computeKeyLevels — 持有分支的錨點恆為最新收盤(B0 / R-6 
   });
 
   it("ATR 為 0 的全平序列:停損等於最新收盤(相等不算越過)", () => {
-    const flat = Array.from({ length: 70 }, (_, i) => bar(`2025-${String(i + 1).padStart(3, "0")}`, 100, 100, 100));
+    const flat = Array.from({ length: 70 }, (_, i) => bar(isoDay(i), 100, 100, 100));
     const levels = computeKeyLevels(flat)!;
     expect(levels.atr14).toBe(0);
     expect(levels.stopSuggested).toBe(levels.close);

@@ -12,7 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TECHNICAL_SECTION_NO_DATA_STATEMENT, evaluateDailyBarsUsability } from "../dailyBarsUsability";
+import { TECHNICAL_SECTION_NO_DATA_STATEMENT, evaluateDailyBarsUsability, listBarsViolations } from "../dailyBarsUsability";
 import { computeKeyLevels } from "../keyLevels";
 import { KEY_LEVELS_NO_DATA_STATEMENT } from "../../position/[symbol]/KeyLevelsPanel";
 import { IndicatorOverviewChipsRow, TechnicalIndicatorsPanel } from "../../position/[symbol]/TechnicalIndicatorsPanel";
@@ -160,9 +160,20 @@ describe("evaluateDailyBarsUsability (RC-767, RC-770 item 2)", () => {
     expect(evaluateDailyBarsUsability(goodBars())).toEqual({ status: "usable" });
   });
 
-  it("a bad open / volume alone does not matter (only close, high, low are checked)", () => {
-    const bars = goodBars().map((b, i) => (i === 3 ? { ...b, open: "0", volume: 0 } : b));
+  // ADR-0045 F-2 (E-1, behaviour change): open is now checked (V-1, V-2, V-3); volume 0 is legal (V-4 only needs >= 0).
+  it("a zero open alone is unusable (V-2 and V-3 on open)", () => {
+    const bars = goodBars().map((b, i) => (i === 3 ? { ...b, open: "0" } : b));
+    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "unusable" });
+    expect(listBarsViolations(bars)).toEqual([
+      { date: bars[3]!.date, field: "open", code: "V-2" },
+      { date: bars[3]!.date, field: "open", code: "V-3" },
+    ]);
+  });
+
+  it("a zero volume alone is usable (V-4 allows 0)", () => {
+    const bars = goodBars().map((b, i) => (i === 3 ? { ...b, volume: 0 } : b));
     expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "usable" });
+    expect(listBarsViolations(bars)).toEqual([]);
   });
 
   it("agrees with the computeKeyLevels refusal on every bad case and on the good batch", () => {

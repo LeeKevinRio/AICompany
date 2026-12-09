@@ -20,7 +20,7 @@ import type { AdviceCard, Bar, IndicatorResult, SignalsPayload, SignalsTechnical
 function bar(i: number, over: Partial<Bar> = {}): Bar {
   const base = 100 + i * 0.1;
   return {
-    date: `2026-01-${String((i % 28) + 1).padStart(2, "0")}`,
+    date: `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}`,
     open: String(base),
     high: String(base + 1),
     low: String(base - 1),
@@ -129,8 +129,8 @@ describe("RC-862 rules condition: unusable daily bars => always unavailable", ()
     expect(byId(withLevelsNoVerdict.conditions, "rules")).toEqual({ id: "rules", ...UNAVAILABLE });
   });
 
-  it("(e) RC-872 point 1: ok envelope with an empty array (verdict usable, zero bars) => unavailable", () => {
-    expect(evaluateDailyBarsUsability([]).status).toBe("usable");
+  it("(e) RC-872 point 1: ok envelope with an empty array (verdict empty, zero bars) => unavailable", () => {
+    expect(evaluateDailyBarsUsability([]).status).toBe("empty");
     expect(byId(evaluateFor([]).conditions, "rules")).toEqual({ id: "rules", ...UNAVAILABLE });
   });
 

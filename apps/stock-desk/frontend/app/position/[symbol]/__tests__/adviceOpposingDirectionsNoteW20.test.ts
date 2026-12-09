@@ -2,9 +2,9 @@
  * W-20 small PR (RC-995 current defect; wording RC-1000; assertions RC-1005 items 3 to 12; F-T15 and K-22).
  *
  * `AdviceCardView` receives the shared daily-bar verdict only as the boolean `barsUnusable`
- * (`page.tsx`: `dailyBarsUsability?.status === "unusable"`), so the verdict states that exist today map to
- * it as: usable and null -> false, unusable -> true. `empty` and unknown values do not exist yet (F-2) and
- * `gap` does not exist yet (F-3); those cases are added by the PRs that introduce them.
+ * (`page.tsx`: `barsUnusable`, set in an exhaustive switch on the verdict), so the verdict states map to
+ * it as: usable, empty and null -> false, unusable and unknown values -> true (F-T15 cases are at the end of this file).
+ * `gap` does not exist yet (F-3); that case is added by the PR that introduces it.
  *
  * Held versus candidate is not a prop of `AdviceCardView`; the six opposing fixtures cover both through the
  * card contents the engine produces for each outcome.
@@ -261,9 +261,11 @@ describe("W-20 anti-drift (RC-1005 items 7 to 9)", () => {
     }
   });
 
-  it("the verdict reaches AdviceCardView only as page.tsx's boolean (so usable and null are both false)", () => {
+  it("the verdict reaches AdviceCardView only as page.tsx's boolean (so usable, empty and null are all false)", () => {
     const page = readSource("../page.tsx");
-    expect(page).toContain('const barsUnusable = dailyBarsUsability?.status === "unusable";');
+    // ADR-0045 F-2 / K-12 (source-shape assertion): the boolean is set inside an exhaustive switch now.
+    expect(page).toContain("let barsUnusable = false;");
+    expect(page).not.toContain('dailyBarsUsability?.status === "unusable"');
     expect(page).toContain("barsUnusable={barsUnusable}");
   });
 });

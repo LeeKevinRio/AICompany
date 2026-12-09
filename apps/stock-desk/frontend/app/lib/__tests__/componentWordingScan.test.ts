@@ -1691,7 +1691,7 @@ describe("揭露下沉頁尾 守門", () => {
     // 十條變十一條，其餘順序不變。
     const bar = (i: number): Bar => ({
       date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
-      open: "100", high: "105", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
+      open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     });
     const bars = Array.from({ length: 80 }, (_, i) => bar(i));
     const items = buildKeyLevelsFooterItems(bars);
@@ -1749,7 +1749,7 @@ describe("揭露下沉頁尾 守門", () => {
     // Footer item count is unchanged (still 11 basis items), see the builder test above.
     const bars: Bar[] = Array.from({ length: 80 }, (_, i) => ({
       date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
-      open: "100", high: "105", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
+      open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     }));
     const items = buildKeyLevelsFooterItems(bars);
     expect(items.slice(9, 20)).toHaveLength(11);
@@ -2534,7 +2534,7 @@ describe("決策卡（DecisionCard.tsx）新字面逐字釘住與位置守門", 
     }
     const bars: Bar[] = Array.from({ length: 80 }, (_, i) => ({
       date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
-      open: "100", high: "105", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
+      open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     }));
     const html = renderToStaticMarkup(
       createElement(DecisionCardBody, {
