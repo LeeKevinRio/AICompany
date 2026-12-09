@@ -89,6 +89,12 @@ function chipTextOfRow(html: string, index: number): string | null {
   return chip?.[1] ?? null;
 }
 
+function rowOf(html: string, index: number): string {
+  const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
+  if (row === undefined) throw new Error(`row ${index} not found`);
+  return row;
+}
+
 describe("cap 5 sunset badge (RC-1390 / RC-1391)", () => {
   it.each<[LimitStatus, LimitStatus]>([
     ["passed", "not_evaluable"],
@@ -116,6 +122,14 @@ describe("cap 5 sunset badge (RC-1390 / RC-1391)", () => {
     const html = gauge([{ ...CAP5, status: "violated" }], null);
     expect(chipTextOfRow(html, 5)).toBe("已違反");
     expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+  });
+
+  it("gauge: cap 5 passed draws no progressbar; violated does; caps 1-4 passed do (RC-1400)", () => {
+    const others = [1, 2, 3, 4].map((i) => bookCheck({ index: i, status: "passed", observed: 0.05, name: `CAP_${i}` }));
+    const passedHtml = gauge([...others, CAP5], null);
+    expect(rowOf(passedHtml, 5)).not.toContain('role="progressbar"');
+    for (const i of [1, 2, 3, 4]) expect(rowOf(passedHtml, i)).toContain('role="progressbar"');
+    expect(rowOf(gauge([{ ...CAP5, status: "violated" }], null), 5)).toContain('role="progressbar"');
   });
 
   it("gauge: cap 5 passed keeps its observed / threshold figures", () => {

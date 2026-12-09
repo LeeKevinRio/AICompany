@@ -12,7 +12,11 @@
  *
  * Batch two (5-K) must withdraw `KELLY_SUNSET_LEAD` (R-2),
  * `CAP5_SUNSET_UNRELIABLE_NOTE` (R-3) and `cap5SunsetDisplayStatus` (RC-1390 /
- * RC-1391, the passed -> not_evaluable badge swap) in the same PR.
+ * RC-1391, the passed -> not_evaluable badge swap) in the same PR, together
+ * with its call sites: the two badge call sites (`chipStatus` in
+ * `RiskGauge.tsx` and `LimitsCheckList.tsx`) and the call inside
+ * `shouldShowLimitBar` (`lib/riskGauge.ts`, RC-1400: no progress bar while the
+ * badge reads 「無法評估」; drop its `limitId` parameter too).
  */
 
 import { formatPercent } from "./format";
