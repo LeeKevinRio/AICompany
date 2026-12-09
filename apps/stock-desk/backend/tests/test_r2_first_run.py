@@ -18,6 +18,7 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import ModuleType
 
@@ -349,6 +350,64 @@ def _run_original(db: Path) -> tuple[list[str], int]:
     return done.stdout.splitlines(), done.returncode
 
 
+_N208_DATE_LINE = re.compile(
+    r"^(\(d\) rule_params_in_force_on \(UTC date, same basis as backend\): )(\d{4}-\d{2}-\d{2})$"
+)
+
+
+def _mask_date(lines: list[str]) -> tuple[list[str], list[date]]:
+    """Replace the wall-clock UTC date on the (d) line with a placeholder.
+
+    The snippet runs in a subprocess and the backend in-process, each reading the clock on its
+    own, so a UTC midnight between the two reads can make the dates differ by one day.
+    """
+    masked: list[str] = []
+    dates: list[date] = []
+    for line in lines:
+        match = _N208_DATE_LINE.match(line)
+        if match:
+            dates.append(date.fromisoformat(match.group(2)))
+            masked.append(match.group(1) + "<UTC-DATE>")
+        else:
+            masked.append(line)
+    return masked, dates
+
+
+def _subprocess_utc_today() -> date:
+    """UTC date as seen by a fresh interpreter, i.e. the clock the original snippet reads."""
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "from datetime import UTC, datetime; print(datetime.now(UTC).date())",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return date.fromisoformat(done.stdout.strip())
+
+
+def _assert_same_except_utc_date(actual: list[str], expected: list[str]) -> None:
+    """Every line identical, except the (d) date, which is checked against its own clock.
+
+    ``actual`` comes from the in-process backend, ``expected`` from the snippet subprocess. Each
+    side reads a clock independently (and a fake clock only moves the in-process one), so each
+    date must be well formed and within one day of a reference read from the same clock.
+    """
+    masked_actual, dates_actual = _mask_date(actual)
+    masked_expected, dates_expected = _mask_date(expected)
+    assert masked_actual == masked_expected
+    assert len(dates_actual) == len(dates_expected)
+    in_process_today = datetime.now(UTC).date()
+    subprocess_today = _subprocess_utc_today()
+    for got in dates_actual:
+        assert abs((got - in_process_today).days) <= 1
+    for want in dates_expected:
+        assert abs((want - subprocess_today).days) <= 1
+
+
 def _params_db(path: Path, payload: str) -> Path:
     _seed(path, with_params=False)
     with closing(sqlite3.connect(path)) as conn, conn:
@@ -397,7 +456,7 @@ def test_n208_output_is_identical_to_the_instructions_snippet(kind: str, tmp_pat
     db = _make_case(kind, tmp_path)
     expected, expected_code = _run_original(db)
     lines, code = r2.n208_count(db)
-    assert lines == expected
+    _assert_same_except_utc_date(lines, expected)
     assert code == expected_code
     assert lines[-1] == f"N208_COUNT_RESULT={code}"
 
@@ -406,7 +465,8 @@ def test_n208_missing_file_matches_the_snippet(tmp_path: Path) -> None:
     missing = tmp_path / "nope.db"
     expected, expected_code = _run_original(missing)
     lines, code = r2.n208_count(missing)
-    assert (lines, code) == (expected, expected_code)
+    _assert_same_except_utc_date(lines, expected)
+    assert code == expected_code
     assert code == 20
 
 
