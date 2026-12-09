@@ -38,8 +38,9 @@ function makeBars(
   return Array.from({ length: n }, (_, i) => ({
     date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: "100",
-    high: "105",
-    low: "95",
+    // bars-verdict-v1 V-3: open and close must lie within [low, high], so the range widens to fit the close.
+    high: String(Math.max(106, closeOf(i))),
+    low: String(Math.min(95, closeOf(i))),
     close: String(closeOf(i)),
     volume: 1000,
     currency: "TWD",

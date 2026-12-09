@@ -5,8 +5,7 @@
  *
  * `no_action` (the insufficient-data card, supplement three K-25) is covered by the third fixture: its 2-O follows
  * the same rule as a held card (K-26). Not covered here by design: the verdict states `gap` (F-3) and unknown
- * value (F-2); the verdict type only has `usable` and `unusable` today, so `empty` is an empty bar array and null
- * is a missing verdict.
+ * value (F-2); the `empty` row feeds the `empty` verdict (with an empty bar array) and null is a missing verdict.
  */
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
@@ -62,7 +61,7 @@ function decisionCard(response: AdviceResponse, verdict: Verdict): string {
       anchorSource: response.held ? "cost" : "close-not-held",
       avgCost: 900,
       market: "TW",
-      barsUsability: verdict === "null" ? null : { status: verdict === "unusable" ? "unusable" : "usable" },
+      barsUsability: verdict === "null" ? null : { status: verdict },
     }),
   );
 }

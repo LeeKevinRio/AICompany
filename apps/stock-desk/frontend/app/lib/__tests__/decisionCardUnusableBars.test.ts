@@ -349,7 +349,8 @@ describe("RC-801 whole page wiring (shared verdict from page.tsx)", () => {
     const src = readFileSync(fileURLToPath(new URL("../../position/[symbol]/page.tsx", import.meta.url)), "utf8");
     expect(count(src, "evaluateDailyBarsUsability(")).toBe(1);
     expect(src).toContain("barsUsability={dailyBarsUsability}");
-    expect(src).toContain('dailyBarsUsability.status === "unusable"');
+    // ADR-0045 F-2 / K-12 (source-shape assertion): the verdict is read in an exhaustive switch, never by a direct comparison.
+    expect(src).not.toMatch(/\.status\s*[!=]==?\s*"(un)?usable"/);
   });
 
   it("the card's verdict is the shared function's own result", () => {

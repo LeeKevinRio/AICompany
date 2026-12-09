@@ -105,7 +105,19 @@ export function computeKeyLevels(bars: Bar[]): KeyLevels | null {
   const highs = bars.map((b) => toNum(b.high));
   const lows = bars.map((b) => toNum(b.low));
   // RC-767: the whole-batch refusal lives in the shared verdict (same rule as before).
-  if (evaluateDailyBarsUsability(bars).status === "unusable") return null;
+  const verdict = evaluateDailyBarsUsability(bars);
+  switch (verdict.status) {
+    case "usable":
+      break;
+    case "unusable":
+    case "empty":
+      return null;
+    default: {
+      const unknownStatus: never = verdict;
+      void unknownStatus;
+      return null;
+    }
+  }
 
   const close = closes[closes.length - 1]!;
   const closeDate = bars[bars.length - 1]!.date;

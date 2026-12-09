@@ -427,17 +427,28 @@ export function DecisionCardBody({
       : "—";
 
   // RC-801: two lines under the three cells when the shared verdict says the
-  // daily bars are unusable. Branch on `=== "unusable"` (not `!== "usable"`)
-  // so a future H1 "gap" state does not trigger it (RC-767).
-  // Intentional design (RC-842 item 2, coordinator decision): the caller
-  // guards the length itself. `evaluateDailyBarsUsability` stays untouched and
-  // treats an empty series as "usable"; this card additionally requires a
-  // non-null, non-empty `bars` (null = envelope not `ok`), so an empty array
-  // or a non-ok envelope keeps today's behaviour and shows neither line.
-  // `no_price` shows neither line; `no_action` shows line 1 only.
+  // daily bars are unusable. The `bars.length > 0` guard below is kept on purpose (RC-842 item 2): the
+  // caller requires a non-null, non-empty `bars` (null = envelope not `ok`), so an empty array or a non-ok
+  // envelope shows neither line. `no_price` shows neither line; `no_action` shows line 1 only.
+  // ADR-0045 (F-2): exhaustive switch; "empty" does not trigger, an unknown value does (like "unusable").
+  let verdictIsUnusable = false;
+  if (barsUsability !== null) {
+    switch (barsUsability.status) {
+      case "usable":
+      case "empty":
+        break;
+      case "unusable":
+        verdictIsUnusable = true;
+        break;
+      default: {
+        const unknownStatus: never = barsUsability;
+        void unknownStatus;
+        verdictIsUnusable = true;
+      }
+    }
+  }
   const showUnusableBarsNotice =
-    barsUsability !== null &&
-    barsUsability.status === "unusable" &&
+    verdictIsUnusable &&
     bars !== null &&
     bars.length > 0 &&
     model.kind !== "no_price";

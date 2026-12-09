@@ -29,7 +29,7 @@ import { assertNoForbiddenTerms, findBareRealtimeClaims } from "./wordingScanHel
 
 function bar(i: number, o: number, h: number, l: number, c: number): Bar {
   return {
-    date: `2026-01-${String(1 + (i % 28)).padStart(2, "0")}`,
+    date: `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: String(o),
     high: String(h),
     low: String(l),
@@ -145,7 +145,7 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
 
   it("基準是最新一根收盤（不是均價、也不是成本）", () => {
     const bars = steadyBars(20);
-    bars[19] = bar(19, 100, 102, 98, 120);
+    bars[19] = bar(19, 100, 122, 98, 120);
     const levels = computeKeyLevels(bars)!;
     expect(levels.stopFixedPct).toBeCloseTo(120 * 0.92, 10);
     expect(levels.anchorPrice).toBe(120);
