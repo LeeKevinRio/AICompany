@@ -94,7 +94,16 @@ export interface LadderViewModel {
  * no separate close rung (it would duplicate the anchor at 0%) — the anchor
  * rung's label already says the anchor is the latest close.
  */
-export function buildLadderViewModel(levels: KeyLevels, anchorSource: AnchorSource): LadderViewModel {
+export function buildLadderViewModel(
+  levels: KeyLevels,
+  anchorSource: AnchorSource,
+  /**
+   * ADR-0025 supplement 1 (S-1 / SC-2): rung ids the caller decides not to show.
+   * They are dropped BEFORE the distance scale is computed, so the longest bar
+   * never reveals a rung that is not drawn. Display gate only: no value is changed.
+   */
+  excludedRungIds: readonly LadderRung["id"][] = [],
+): LadderViewModel {
   const anchor = levels.anchorPrice;
   const dist = (price: number): number => (anchor > 0 ? (price / anchor - 1) * 100 : 0);
 
@@ -124,6 +133,7 @@ export function buildLadderViewModel(levels: KeyLevels, anchorSource: AnchorSour
 
   const rungs: LadderRung[] = candidates
     .filter((c): c is Omit<LadderRung, "distancePct"> => c !== null)
+    .filter((c) => !excludedRungIds.includes(c.id))
     .map((c) => ({ ...c, distancePct: dist(c.price) }));
 
   // Stable sort, highest price first.

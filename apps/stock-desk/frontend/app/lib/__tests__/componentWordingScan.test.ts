@@ -53,6 +53,11 @@ import {
   KEY_LEVELS_BASIS_ANCHOR_FORMULA,
   KEY_LEVELS_BASIS_ATR,
   KEY_LEVELS_BASIS_CLOSE_DISTANCE,
+  KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD,
+  KEY_LEVELS_BASIS_TARGET_NOT_HELD,
+  KEY_LEVELS_STOP_ABSENT_INSUFFICIENT,
+  KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD,
+  buildStopBasisConfirmedNotHeldInsufficient,
   KEY_LEVELS_BASIS_MA,
   KEY_LEVELS_BASIS_PULLBACK,
   KEY_LEVELS_BASIS_RECENT_LOW60,
@@ -755,6 +760,8 @@ describe("KeyLevelsPanel 定稿字面", () => {
     KEY_LEVELS_TARGET_CARD_TITLE,
     KEY_LEVELS_TARGET_ANCHOR_CROSS_REF,
     KEY_LEVELS_TARGET_STANDING_NOTICE,
+    KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD,
+    KEY_LEVELS_STOP_ABSENT_INSUFFICIENT,
     KEY_LEVELS_TARGET_ROW_2R,
     KEY_LEVELS_TARGET_ROW_FIXED_PCT,
     KEY_LEVELS_TARGET_ROW_TRAILING_LABEL,
@@ -766,6 +773,8 @@ describe("KeyLevelsPanel 定稿字面", () => {
     KEY_LEVELS_BASIS_STOP: flatBasis(KEY_LEVELS_BASIS_STOP),
     KEY_LEVELS_BASIS_TARGET: flatBasis(KEY_LEVELS_BASIS_TARGET),
     KEY_LEVELS_BASIS_CLOSE_DISTANCE: flatBasis(KEY_LEVELS_BASIS_CLOSE_DISTANCE),
+    KEY_LEVELS_BASIS_TARGET_NOT_HELD: flatBasis(KEY_LEVELS_BASIS_TARGET_NOT_HELD),
+    KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD: flatBasis(KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD),
     KEY_LEVELS_BASIS_ANCHOR: flatBasis(KEY_LEVELS_BASIS_ANCHOR),
     KEY_LEVELS_BASIS_PULLBACK: flatBasis(KEY_LEVELS_BASIS_PULLBACK),
     KEY_LEVELS_BASIS_UNADJUSTED_XREF,
@@ -784,6 +793,7 @@ describe("KeyLevelsPanel 定稿字面", () => {
     buildCostPnlRow: buildCostPnlRow(-12.34),
     buildCostPnlRowUnavailable: buildCostPnlRow(null),
     buildStopBasisConfirmedNotHeld: buildStopBasisConfirmedNotHeld("918.66"),
+    buildStopBasisConfirmedNotHeldInsufficient: buildStopBasisConfirmedNotHeldInsufficient("918.66"),
     buildBasisClose: flatBasis(buildBasisClose("918.66", "2026-09-01")),
     buildBasisRange: flatBasis(buildBasisRange(252)),
     buildFooterSample: buildFooterSample(387, "2026-09-01"),
@@ -876,6 +886,43 @@ describe("KeyLevelsPanel 定稿字面", () => {
     // Display only: decisionCardWording.ts must not hand the P&L to anything that could be read as a reason.
     const src = read("../decisionCardWording.ts");
     expect(src).not.toMatch(/function fmtSigned|toFixed/);
+  });
+
+  it("ADR-0025 補充一（RC-1340～RC-1345）：五項定稿字面逐字比對，一字不改", () => {
+    expect(KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD).toBe("以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。");
+    expect(KEY_LEVELS_BASIS_TARGET_NOT_HELD.formula).toEqual(["停利參考：", "移動停利觀察=MA20"]);
+    expect(KEY_LEVELS_BASIS_TARGET_NOT_HELD.qualifier).toBe(
+      "「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。",
+    );
+    expect(KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD.formula).toEqual([
+      "距最新收盤：",
+      "停損距離=(停損參考-最新收盤)/最新收盤×100%",
+      "最新收盤低於停損參考時，距離改為：",
+      "距離=(最新收盤-停損參考)/停損參考×100%",
+    ]);
+    expect(KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD.qualifier).toBe(
+      "停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。",
+    );
+    expect(buildStopBasisConfirmedNotHeldInsufficient("918.66")).toBe(
+      "未持有此標的；最新收盤為 918.66，此數字不是任何進場暗示。",
+    );
+    expect(KEY_LEVELS_STOP_ABSENT_INSUFFICIENT).toBe("因資料不足，不提供停損參考。");
+    // T-12: the not-held footer variants carry none of the removed upward-level wording.
+    const notHeldFooter = JSON.stringify([
+      KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD,
+      KEY_LEVELS_BASIS_TARGET_NOT_HELD,
+      KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD,
+    ]);
+    for (const gone of ["2R=", "固定停利=", "×1.2", "賺賠比 2:1", "停利距離", "目標", "進場時機", "買點"]) {
+      expect(notHeldFooter, gone).not.toContain(gone);
+    }
+    // The protective disclosure keeps its exact words in the new variant.
+    expect(buildStopBasisConfirmedNotHeldInsufficient("1")).toContain("此數字不是任何進場暗示");
+    // The not-held sentence on the insufficient-data screen carries no 「試算」 and no promise of later data.
+    for (const word of ["試算", "補足", "之後", "目標", "進場時機", "買點"]) {
+      expect(buildStopBasisConfirmedNotHeldInsufficient("1")).not.toContain(word);
+      expect(KEY_LEVELS_STOP_ABSENT_INSUFFICIENT).not.toContain(word);
+    }
   });
 
   it("R5 停利常駐句與 R9 條件句逐字比對成稿", () => {
@@ -1538,7 +1585,7 @@ describe("揭露下沉頁尾 守門", () => {
     for (const [title, needle] of [
       ["PAGE_LEVEL_DISCLOSURE_SECTION_TITLE", "items: [NON_REALTIME_NOTICE]"],
       ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data, barsUnusable)"],
-      ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars)"],
+      ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars, keyLevelsAnchor.anchorSource, adviceInsufficient)"],
       ["TECHNICAL_ANALYSIS_TITLE", "buildTechnicalFooterItems(signals.data.signals)"],
       ["ADVICE_CARD_TITLE", "buildAdviceFooterItems(advice.data.advice)"],
       ["LEVERAGE_CHAPTER_TITLE", "[leverage.data.chapter.disclosure]"],
@@ -1858,7 +1905,7 @@ describe("CEO 第二次裁定 wave2（2026-09-19 深夜）：主視圖收斂進 
     expect(detailsIdx).toBeGreaterThan(-1);
     for (const needle of [
       "{KEY_LEVELS_HEADER_UNADJUSTED_NOTICE}",
-      "{anchorBasisSentence(anchorSource, levels)}",
+      "{anchorBasisSentence(anchorSource, levels, stopHidden)}",
       "KEY_LEVELS_STOP_CONDITION_ATR_AVAILABLE : KEY_LEVELS_STOP_CONDITION_ATR_UNAVAILABLE",
     ]) {
       const idx = keyLevelsSrc.indexOf(needle, compStart);

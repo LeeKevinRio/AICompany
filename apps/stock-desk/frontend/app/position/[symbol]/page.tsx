@@ -20,7 +20,7 @@ import { ENTRY_PANEL_TITLE, buildEntryFooterItems } from "../../lib/entryObserva
 import { PageFooterDisclosures } from "../../components/PageFooterDisclosures";
 import type { FooterGroup } from "../../components/PageFooterDisclosures";
 import { NON_REALTIME_NOTICE, pickAdviceCardXrefInsufficientLayer } from "../../lib/adviceWording";
-import { buildSummaryFooterItems, isInsufficientDataCard } from "../../lib/operationSummary";
+import { buildSummaryFooterItems, isInsufficientDataCard, isNoPriceResponse } from "../../lib/operationSummary";
 import { buildFooterGuidance } from "../../lib/footerDisclosureWording";
 import { ADVICE_CARD_XREF_TO_SUMMARY, PAGE_LEVEL_DISCLOSURE_SECTION_TITLE } from "../../lib/sectionTaglines";
 import { ADVICE_CARD_TITLE, LEVERAGE_CHAPTER_TITLE, OPERATION_SUMMARY_TITLE, TECHNICAL_ANALYSIS_TITLE } from "../../lib/sectionTitles";
@@ -159,6 +159,12 @@ export default function PositionDetailPage() {
     dailyBarsUsability?.status ?? null,
   );
 
+  // ADR-0025 supplement 1 (S-3, S-4, T-3): the ONE boolean handed to the key-levels panel and its footer group.
+  // Only an advice query in `success` can make it true (loading, first failure and a refetch failure that keeps old
+  // data all stay false = judge nothing, current screen); both halves are the existing single sources.
+  const adviceInsufficient =
+    advice.isSuccess && (isNoPriceResponse(advice.data) || isInsufficientDataCard(advice.data));
+
   const entryLevels =
     bars.data && bars.data.status === "ok"
       ? computeKeyLevels(bars.data.bars)
@@ -199,7 +205,7 @@ export default function PositionDetailPage() {
       title: KEY_LEVELS_PANEL_TITLE,
       items:
         bars.data && bars.data.status === "ok"
-          ? buildKeyLevelsFooterItems(bars.data.bars)
+          ? buildKeyLevelsFooterItems(bars.data.bars, keyLevelsAnchor.anchorSource, adviceInsufficient)
           : [],
     },
     // 風控 REQ-1: the six thresholds are static facts — this group exists whatever the queries do.
@@ -531,6 +537,7 @@ export default function PositionDetailPage() {
           avgCost={keyLevelsAnchor.avgCost}
           observationBand={entryObservation.observationBand}
           market={market}
+          adviceInsufficient={adviceInsufficient}
         />
       )}
 

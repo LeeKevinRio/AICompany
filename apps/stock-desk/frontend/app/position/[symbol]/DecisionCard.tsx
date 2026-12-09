@@ -48,6 +48,7 @@ import {
   KEY_LEVELS_LADDER_RUNG_CLOSE,
   KEY_LEVELS_STOP_CARD_TITLE,
   buildStopBasisConfirmedNotHeld,
+  buildStopBasisConfirmedNotHeldInsufficient,
   buildStopBasisHeld,
 } from "./KeyLevelsPanel";
 
@@ -372,13 +373,21 @@ export function DecisionCardBody({
   const suppressAnchor = effectiveAnchorSource === "close-unknown";
   const notHeld = effectiveAnchorSource === "close-not-held";
 
+  // ADR-0025 supplement 1 (S-1(b), S-3, S-5): a not-held card whose advice is an insufficient-data card shows no
+  // stop number and no distance derived from it. Read only from `notHeld` (effective anchor source) and
+  // `model.kind === "no_action"` (= `isInsufficientDataCard`); `no_action` never takes part in the R2 downgrade, so an
+  // advice-held card with a `close-not-held` anchor is also covered here. `no_price` has no `levels` at all.
+  const stopHidden = notHeld && model.kind === "no_action";
+
   const closeText = levels !== null ? fmt(levels.close) : "—";
+  // SC-6 exception (RC-1316): the cell stays, value 「—」 (U+2014), distance null (the invisible placeholder);
+  // the 4-Q qualifier goes with it through the existing C-10 gate (stop is not 「—」).
   const stopText =
-    levels !== null && !suppressAnchor ? fmt(levels.stopSuggested) : "—";
+    levels !== null && !suppressAnchor && !stopHidden ? fmt(levels.stopSuggested) : "—";
   // The anchor is the latest close, so the latest close is always the
   // denominator and the stop is never above / the target never below it.
   const stopDistance =
-    levels !== null && !suppressAnchor
+    levels !== null && !suppressAnchor && !stopHidden
       ? buildDecisionCardDistance(
           ((levels.stopSuggested - levels.close) / levels.close) * 100,
         )
@@ -386,8 +395,9 @@ export function DecisionCardBody({
   // Held branch (cost known): LM-17 label, then the LM-16 basis sentence, then
   // the cost P&L row (LM-19) directly below it. Not held: the existing trial label.
   const heldWithCost = levels !== null && effectiveAnchorSource === "cost";
+  // RC-1315 (7): the 「基準價（最新收盤，試算）」 label goes with the stop number it qualified.
   const anchorLabel =
-    levels !== null && !suppressAnchor
+    levels !== null && !suppressAnchor && !stopHidden
       ? effectiveAnchorSource === "cost"
         ? KEY_LEVELS_LADDER_RUNG_ANCHOR_CLOSE_HELD
         : KEY_LEVELS_LADDER_RUNG_ANCHOR_CLOSE
@@ -529,9 +539,15 @@ export function DecisionCardBody({
       */}
       {notHeld && (
         <p className="mt-1 text-xs text-neutral-400">
-          {buildStopBasisConfirmedNotHeld(
-            fmt(levels !== null ? levels.anchorPrice : null),
-          )}
+          {/*
+            RC-1344: the no_action variant only when X is an actual number; X would print 「—」
+            (levels null or a non-finite anchor) falls back to the current sentence. The `notHeld` gate is untouched.
+          */}
+          {stopHidden && levels !== null && Number.isFinite(levels.anchorPrice)
+            ? buildStopBasisConfirmedNotHeldInsufficient(fmt(levels.anchorPrice))
+            : buildStopBasisConfirmedNotHeld(
+                fmt(levels !== null ? levels.anchorPrice : null),
+              )}
         </p>
       )}
 

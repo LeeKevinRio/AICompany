@@ -225,6 +225,16 @@ export function resolveUnusableBarsBranch(
 }
 
 /**
+ * Single source of "is this the no-price outcome" (`buildOperationSummary(...).kind === "no_price"`):
+ * the response itself is `insufficient_data`, or it carries no advice card. `buildOperationSummary`
+ * and the key-levels panel gate (ADR-0025 supplement 1, S-3) both call it; the condition must not
+ * be written a second time anywhere.
+ */
+export function isNoPriceResponse(response: Pick<AdviceResponse, "status" | "advice">): boolean {
+  return response.status === "insufficient_data" || response.advice === null;
+}
+
+/**
  * Single source of "is this an insufficient-data card" (ADR-0045 supplement 2, 2.1): the response is
  * not itself `insufficient_data` (that is the no-price kind), carries an advice card, and the engine's
  * final action is `insufficient_data`. Same guard order as `buildOperationSummary`. Both the
@@ -412,7 +422,9 @@ export function buildOperationSummary(
       ? buildStaleDataProminentNotice(lastBarDate, tradingDaysBehind)
       : null;
 
-  if (response.status === "insufficient_data" || response.advice === null) {
+  // The `response.advice === null` operand below is for type narrowing only: it is already part of
+  // `isNoPriceResponse` and never changes the outcome.
+  if (isNoPriceResponse(response) || response.advice === null) {
     return {
       kind: "no_price",
       reason: response.reason ?? "資料不足，無法計算。",
