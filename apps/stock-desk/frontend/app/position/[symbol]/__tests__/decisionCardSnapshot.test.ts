@@ -64,6 +64,7 @@ describe("F-T8 baseline snapshots, daily bars usable", () => {
           lastBarDate: response.data.last_bar_date,
           cap1MigrationNotice: null,
           settingsFallbackNotice: null,
+          held: response.held,
         }),
       );
       expect(html).toMatchSnapshot();
