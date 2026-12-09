@@ -243,12 +243,12 @@ def test_the_gate_sits_after_both_existing_gates_in_the_source() -> None:
 # the card is the same with or without the fallback.
 
 #: Moving averages only: rule set 1.1.0 aggregates to ``add`` on 4 of 12 rules.
-THIN_ADD_SIGNALS = {"ma": {"ma_5": 108.0, "ma_20": 105.0, "ma_60": 100.0}}
+THIN_ADD_MA: dict[str, float | None] = {"ma_5": 108.0, "ma_20": 105.0, "ma_60": 100.0}
 
 
 def test_path_d_thin_data_on_a_held_card_is_insufficient_data_with_no_buy_range() -> None:
-    clean = _card(make_signals(**THIN_ADD_SIGNALS), _portfolio(), from_default=False)
-    default = _card(make_signals(**THIN_ADD_SIGNALS), _portfolio(), from_default=True)
+    clean = _card(make_signals(ma=THIN_ADD_MA), _portfolio(), from_default=False)
+    default = _card(make_signals(ma=THIN_ADD_MA), _portfolio(), from_default=True)
 
     assert _portfolio().held_shares() == 500.0  # a held card, not a candidate
     assert default["rules_version"] == "1.1.0"
@@ -268,7 +268,7 @@ def _held_thin_add_endpoint(api_harness: ApiHarness, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(
         advice_router,
         "compute_signals",
-        lambda symbol, bars, **_: make_signals(**THIN_ADD_SIGNALS),
+        lambda symbol, bars, **_: make_signals(ma=THIN_ADD_MA),
     )
 
 
