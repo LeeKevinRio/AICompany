@@ -13,6 +13,7 @@
  * than re-deriving the condition.
  */
 
+import { cap5SunsetDisplayStatus } from "./cap1SunsetWording";
 import type { BookLimitCheck, LimitStatus, SymbolDataMeta } from "./types";
 
 /**
@@ -22,9 +23,19 @@ import type { BookLimitCheck, LimitStatus, SymbolDataMeta } from "./types";
  * against, whatever the status says (defensive — `app/advice/book_limits.py`
  * only ever pairs a non-`not_evaluable` status with a real threshold today,
  * but this function must not assume that invariant holds forever).
+ *
+ * RC-1400: the status that decides is the *displayed* one. During the Kelly
+ * sunset a cap 5 `passed` is badged 「無法評估」 (RC-1390), so it must draw no
+ * bar either (H1); `cap5SunsetDisplayStatus` is the only place that knows
+ * that, and a `violated` cap 5 is unchanged (RC-1393). Hence `limitId`.
  */
-export function shouldShowLimitBar(status: LimitStatus, threshold: number | null): boolean {
-  return status !== "not_evaluable" && threshold !== null && threshold > 0;
+export function shouldShowLimitBar(limitId: string, status: LimitStatus, threshold: number | null): boolean {
+  return (
+    status !== "not_evaluable" &&
+    cap5SunsetDisplayStatus(limitId, status) !== "not_evaluable" &&
+    threshold !== null &&
+    threshold > 0
+  );
 }
 
 /**
@@ -47,7 +58,7 @@ export interface LimitGaugeViewModel {
 }
 
 export function buildLimitGaugeViewModel(check: BookLimitCheck): LimitGaugeViewModel {
-  const showBar = shouldShowLimitBar(check.status, check.threshold);
+  const showBar = shouldShowLimitBar(check.limit_id, check.status, check.threshold);
   return {
     showBar,
     barWidthPercent: showBar ? limitBarWidthPercent(check.observed, check.threshold) : 0,

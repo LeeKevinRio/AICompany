@@ -47,22 +47,22 @@ function makeCheck(overrides: Partial<BookLimitCheck>): BookLimitCheck {
 
 describe("shouldShowLimitBar", () => {
   it("never draws a bar when the cap is not_evaluable, even with a real threshold", () => {
-    expect(shouldShowLimitBar("not_evaluable", 0.2)).toBe(false);
+    expect(shouldShowLimitBar("single_position_weight", "not_evaluable", 0.2)).toBe(false);
   });
 
   it("does not draw a bar when threshold is null (defensive, cap 5)", () => {
-    expect(shouldShowLimitBar("passed", null)).toBe(false);
-    expect(shouldShowLimitBar("violated", null)).toBe(false);
+    expect(shouldShowLimitBar("single_position_weight", "passed", null)).toBe(false);
+    expect(shouldShowLimitBar("single_position_weight", "violated", null)).toBe(false);
   });
 
   it("does not draw a bar when threshold is zero or negative", () => {
-    expect(shouldShowLimitBar("passed", 0)).toBe(false);
-    expect(shouldShowLimitBar("passed", -0.1)).toBe(false);
+    expect(shouldShowLimitBar("single_position_weight", "passed", 0)).toBe(false);
+    expect(shouldShowLimitBar("single_position_weight", "passed", -0.1)).toBe(false);
   });
 
   it("draws a bar for a passed or violated cap with a real positive threshold", () => {
-    expect(shouldShowLimitBar("passed", 0.2)).toBe(true);
-    expect(shouldShowLimitBar("violated", 0.2)).toBe(true);
+    expect(shouldShowLimitBar("single_position_weight", "passed", 0.2)).toBe(true);
+    expect(shouldShowLimitBar("single_position_weight", "violated", 0.2)).toBe(true);
   });
 });
 

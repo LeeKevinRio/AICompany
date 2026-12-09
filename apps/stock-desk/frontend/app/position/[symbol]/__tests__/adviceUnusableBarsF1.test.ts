@@ -427,7 +427,9 @@ describe("F-T7: cap 4 on the limits list", () => {
     expect(off).toBe(absent);
     expect(absent).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     expect(absent).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE);
-    expect(count(absent, `>${limitStatusLabel("passed")}</span>`)).toBe(5);
+    // RC-1390: cap 5 (`kelly_fraction`) is one of the five; its sunset `passed` now reads 「無法評估」, so four stay 「通過」.
+    expect(count(absent, `>${limitStatusLabel("passed")}</span>`)).toBe(4);
+    expect(count(absent, `>${limitStatusLabel("not_evaluable")}</span>`)).toBe(1);
   });
 });
 

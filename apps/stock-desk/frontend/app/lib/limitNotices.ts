@@ -31,7 +31,8 @@ import type { AdviceCard, CardAction, LimitCheck } from "./types";
  *   only `violated` checks enter these lists. Batch two must keep it that way
  *   and not reintroduce an id filter here.
  * - 2-O keeps excluding cap 5 by id in both periods: its inputs are frozen, so
- *   「無法評估」 there leaves the user nothing to act on.
+ *   「無法評估」 there leaves the user nothing to act on. RC-1390 badge-remapped
+ *   cap 5 passed is likewise excluded from 2-O (RC-1401).
  * - 2-O counts the union of two sets, each limit at most once: (a) every limit
  *   other than cap 5 whose status is `not_evaluable`; (b) while the daily-bar
  *   verdict is unusable (the `barsUnusable` argument), cap 4 in any status other

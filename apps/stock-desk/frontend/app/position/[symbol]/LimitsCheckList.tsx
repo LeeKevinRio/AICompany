@@ -1,7 +1,7 @@
 import type { LimitCheck } from "../../lib/types";
 import { formatPercent, limitStatusLabel } from "../../lib/format";
 import { riskGaugeChipClass } from "../../lib/riskGauge";
-import { CAP5_SUNSET_UNRELIABLE_NOTE, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
+import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
 import { VOLATILITY_CAP_ID } from "../../lib/limitNotices";
 import { SettingsFallbackNoticeLine } from "../../components/SettingsFallbackNoticeLine";
 import {
@@ -56,6 +56,8 @@ export function LimitsCheckList({
           // RC-949: a backend "violated" is never overwritten; it keeps its status chip and gets W-14c.
           const cap4Violated = cap4Unusable && limit.status === "violated";
           const cap4NotEvaluable = cap4Unusable && !cap4Violated;
+          // RC-1390: a sunset cap 5 `passed` reads 「無法評估」, like cap 4 above; violated is untouched.
+          const chipStatus = cap4NotEvaluable ? "not_evaluable" : cap5SunsetDisplayStatus(limit.id, limit.status);
           return (
           <li
             key={limit.id}
@@ -66,10 +68,10 @@ export function LimitsCheckList({
                 第 {limit.index} 條・{limit.name}
               </span>
               <span
-                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cap4NotEvaluable ? riskGaugeChipClass("not_evaluable") : riskGaugeChipClass(limit.status)}`}
+                className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-semibold ${riskGaugeChipClass(chipStatus)}`}
               >
                 {/* F-1: a cap 4 row that cannot be judged shows the existing not-evaluable status, never 「通過」. */}
-                {cap4NotEvaluable ? limitStatusLabel("not_evaluable") : limitStatusLabel(limit.status)}
+                {limitStatusLabel(chipStatus)}
               </span>
             </div>
             {cap4Unusable ? (
