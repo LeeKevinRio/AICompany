@@ -58,23 +58,32 @@ function fin(n: number | null | undefined): number | null {
 }
 
 /**
- * RC-862: the ONE fail-closed gate for the conditions that read backend
- * payloads (momentum, volume and rules) instead of the
+ * RC-862 / ADR-0045 (F-2): the ONE fail-closed gate for the conditions that
+ * read backend payloads (momentum, volume and rules) instead of the
  * client-side key levels. It only reads the shared verdict from
- * `evaluateDailyBarsUsability` (handed in by the page, never recomputed here),
- * and it is an allow-list: only an explicit "usable" opens it. "unusable", a
- * missing verdict (`null`: bars not loaded, error, not `ok`), `undefined` and
- * any status added in the future all keep it shut.
- *
- * The shared function calls an empty series "usable" (it has no bad bar), but
- * an empty series answers nothing. `computeKeyLevels` returns null exactly for
- * an empty or unusable series, so a usable verdict with null levels means
- * "ok envelope, zero bars" and also keeps the gate shut (RC-872 point 1). No
- * bar values are scanned here and no backend status is consulted: backend
- * statuses may only make a result stricter, never replace this gate.
+ * `evaluateDailyBarsUsability` (handed in by the page, never recomputed here).
+ * It is deliberately an allow-list: only an explicit "usable" opens it.
+ * "unusable", "empty", a missing verdict (`null`: bars not loaded, error, not
+ * `ok`), `undefined` and any status added in the future (default branch) all
+ * keep it shut. Zero bars is its own verdict ("empty"), so no key-levels
+ * detour is needed. No bar values are scanned here and no backend status is
+ * consulted: backend statuses may only make a result stricter, never replace
+ * this gate.
  */
-function isBarsGateOpen(usability: DailyBarsUsability | null, levels: KeyLevels | null): boolean {
-  return usability?.status === "usable" && levels !== null;
+function isBarsGateOpen(usability: DailyBarsUsability | null | undefined): boolean {
+  if (usability === null || usability === undefined) return false;
+  switch (usability.status) {
+    case "usable":
+      return true;
+    case "unusable":
+    case "empty":
+      return false;
+    default: {
+      const unknownStatus: never = usability;
+      void unknownStatus;
+      return false;
+    }
+  }
 }
 
 function rangeCondition(levels: KeyLevels | null): ConditionResult {
@@ -176,7 +185,7 @@ export function evaluateEntryObservation(
    */
   barsUsability: DailyBarsUsability | null,
 ): EntryObservation {
-  const barsGateOpen = isBarsGateOpen(barsUsability, levels);
+  const barsGateOpen = isBarsGateOpen(barsUsability);
   const conditions: ConditionResult[] = [
     rangeCondition(levels),
     trendCondition(levels),

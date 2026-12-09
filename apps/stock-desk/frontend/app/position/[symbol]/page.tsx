@@ -148,11 +148,31 @@ export default function PositionDetailPage() {
     bars.data && bars.data.status === "ok"
       ? evaluateDailyBarsUsability(bars.data.bars)
       : null;
-  const technicalCollapsed =
-    bars.isSuccess && dailyBarsUsability !== null && dailyBarsUsability.status === "unusable";
+  // ADR-0045 (F-2): exhaustive switch on the verdict; an unknown value is treated like "unusable".
+  let technicalCollapsed = false;
   // ADR-delta F-1: the SAME verdict drives the replaced advice presentation (operation summary, advice card,
-  // limits list, candidate footer). Only `unusable` counts; no new state.
-  const barsUnusable = dailyBarsUsability?.status === "unusable";
+  // limits list, candidate footer). "unusable" and unknown values count; "empty" does not (it only collapses
+  // the technical section).
+  let barsUnusable = false;
+  if (dailyBarsUsability !== null) {
+    switch (dailyBarsUsability.status) {
+      case "usable":
+        break;
+      case "empty":
+        technicalCollapsed = bars.isSuccess;
+        break;
+      case "unusable":
+        technicalCollapsed = bars.isSuccess;
+        barsUnusable = true;
+        break;
+      default: {
+        const unknownStatus: never = dailyBarsUsability;
+        void unknownStatus;
+        technicalCollapsed = bars.isSuccess;
+        barsUnusable = true;
+      }
+    }
+  }
   // W-21: first-line layer for the advice card; `null` = not an insufficient-data card (next layer).
   const xrefInsufficientLayer = pickAdviceCardXrefInsufficientLayer(
     advice.data !== undefined && isInsufficientDataCard(advice.data),
