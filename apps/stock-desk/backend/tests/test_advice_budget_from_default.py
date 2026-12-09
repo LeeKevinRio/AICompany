@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ from app.advice.loader import BANNED_PHRASES, load_rules
 from app.api import advice as advice_router
 from app.api.deps import get_settings_store
 from app.main import app
+from app.settings.fallback_wording import RISK_NOTICE_BOTH, RISK_NOTICE_BUDGET
 from tests.advice_helpers import (
     make_signals,
     minimal_rule,
@@ -40,7 +42,7 @@ from tests.advice_helpers import (
     uptrend_signals,
     write_rule_file,
 )
-from tests.api_helpers import recent_bars
+from tests.api_helpers import position_payload, recent_bars
 from tests.conftest import ApiHarness
 from tests.import_graph import APP_ROOT
 from tests.settings_fallback_helpers import SpySettingsStore, break_sections
@@ -205,6 +207,9 @@ def test_the_defensive_downgrade_comes_first_and_alone() -> None:
     assert clean["action"] == "hold" and len(clean["downgrade_notices"]) == 1
     assert default == clean
     assert E2_SENTENCE not in default["downgrade_notices"]
+    # Path B of RC-1272: the rules said ``add``, and no buy range survives.
+    assert default["aggregated_action"] == "add"
+    assert default["quantity_range"] is None
 
 
 def test_a_violated_cap_comes_first_and_keeps_its_wording() -> None:
@@ -215,6 +220,10 @@ def test_a_violated_cap_comes_first_and_keeps_its_wording() -> None:
     assert clean["blocked_notices"] == ["加碼建議被第 1 條上限（單一標的佔比上限）擋下。"]
     assert default == clean
     assert E2_SENTENCE not in default["downgrade_notices"]
+    # Path C of RC-1272: the rules said ``add``, and no buy range survives.
+    assert default["aggregated_action"] == "add"
+    assert default["action"] == "hold"
+    assert default["quantity_range"] is None
 
 
 def test_the_gate_sits_after_both_existing_gates_in_the_source() -> None:
@@ -224,6 +233,137 @@ def test_the_gate_sits_after_both_existing_gates_in_the_source() -> None:
     e2 = source.index("BUDGET_FROM_DEFAULT_NOTICE")
     sizing = source.index("suggest_quantity_range(")
     assert defensive < blocked < e2 < sizing
+
+
+# --- thin data: path D (RC-1294) --------------------------------------------------------
+#
+# The rules aggregate to ``add`` but too few of them were evaluable, so the card
+# is ``insufficient_data`` -- the product's "no conclusion", which RC-1294 rules
+# is not a 「規則結論為加碼」. Pinned on the shipped rule set: no buy range, and
+# the card is the same with or without the fallback.
+
+#: Moving averages only: rule set 1.1.0 aggregates to ``add`` on 4 of 12 rules.
+THIN_ADD_SIGNALS = {"ma": {"ma_5": 108.0, "ma_20": 105.0, "ma_60": 100.0}}
+
+
+def test_path_d_thin_data_on_a_held_card_is_insufficient_data_with_no_buy_range() -> None:
+    clean = _card(make_signals(**THIN_ADD_SIGNALS), _portfolio(), from_default=False)
+    default = _card(make_signals(**THIN_ADD_SIGNALS), _portfolio(), from_default=True)
+
+    assert _portfolio().held_shares() == 500.0  # a held card, not a candidate
+    assert default["rules_version"] == "1.1.0"
+    assert default["evaluation"]["data_completeness"] < 0.5
+    assert default["aggregated_action"] == "add"
+    assert default["action"] == "insufficient_data"
+    assert default["quantity_range"] is None
+    assert default["blocked_action"] is None
+    assert E2_SENTENCE not in default["downgrade_notices"]
+    assert default == clean
+
+
+def _held_thin_add_endpoint(api_harness: ApiHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+    api_harness.price_service.seed("2330", recent_bars([110.0] * 120, symbol="2330"))
+    created = api_harness.client.post("/api/positions", json=position_payload())
+    assert created.status_code == 201
+    monkeypatch.setattr(
+        advice_router,
+        "compute_signals",
+        lambda symbol, bars, **_: make_signals(**THIN_ADD_SIGNALS),
+    )
+
+
+def test_path_d_through_the_endpoint_keeps_the_notice_and_the_same_card(
+    api_harness: ApiHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The fallback notice still travels; the card itself does not move."""
+    _held_thin_add_endpoint(api_harness, monkeypatch)
+
+    bodies = [api_harness.client.get("/api/advice/2330").json()]
+    break_sections(api_harness.settings, ("risk_budget",))
+    bodies.append(api_harness.client.get("/api/advice/2330").json())
+    break_sections(api_harness.settings, ("net_worth",))
+    bodies.append(api_harness.client.get("/api/advice/2330").json())
+
+    assert [body["settings_fallback_notice"] for body in bodies] == [
+        None,
+        RISK_NOTICE_BUDGET,
+        RISK_NOTICE_BOTH,
+    ]
+    for body in bodies:
+        assert body["status"] == "ok"
+        assert body["held"] is True
+        card = body["advice"]
+        assert card["rules_version"] == "1.1.0"
+        assert card["aggregated_action"] == "add"
+        assert card["action"] == "insufficient_data"
+        assert card["quantity_range"] is None
+        assert E2_SENTENCE not in card["downgrade_notices"]
+    assert bodies[1]["advice"] == bodies[0]["advice"]
+    assert bodies[2]["advice"] == bodies[0]["advice"]
+
+
+# --- every indicator subset on the shipped rules (RC-1294 suggested) -----------------------
+
+_FULL_INDICATORS: dict[str, Any] = {
+    "ma": {"ma_5": 108.0, "ma_20": 105.0, "ma_60": 100.0},
+    "rsi": 55.0,
+    "macd": {"macd": 1.0, "signal": 0.8, "histogram": 0.2},
+    "bollinger": {
+        "middle": 105.0,
+        "upper": 115.0,
+        "lower": 95.0,
+        "bandwidth": 0.19,
+        "percent_b": 0.7,
+    },
+    "atr": 2.0,
+    "kd": {"k": 60.0, "d": 55.0, "rsv": 60.0},
+    "volume_z": 0.5,
+    "volatility": 0.25,
+    "max_drawdown": -0.05,
+    "current_drawdown": -0.02,
+    "beta": 1.1,
+}
+
+
+def _indicator_subsets(size: int) -> list[tuple[str, ...]]:
+    # A real series never has a current drawdown without its historical extreme.
+    return [
+        subset
+        for subset in itertools.combinations(_FULL_INDICATORS, size)
+        if not ("current_drawdown" in subset and "max_drawdown" not in subset)
+    ]
+
+
+def _held_subset_card(subset: tuple[str, ...], *, from_default: bool) -> dict[str, Any]:
+    signals = make_signals(**{key: _FULL_INDICATORS[key] for key in subset})
+    return _card(signals, _portfolio(), from_default=from_default)
+
+
+@pytest.mark.parametrize("size", range(1, len(_FULL_INDICATORS) + 1))
+def test_a_fallback_add_on_a_held_card_never_offers_a_buy_range(size: int) -> None:
+    """RC-1272「一律」: whatever data is present, a fallback ``add`` is hold or no conclusion."""
+    for subset in _indicator_subsets(size):
+        card = _held_subset_card(subset, from_default=True)
+        if card["aggregated_action"] != "add":
+            continue
+        assert card["action"] in {"hold", "insufficient_data"}, subset
+        assert card["quantity_range"] is None, subset
+
+
+def test_the_subset_sweep_reaches_both_outcomes() -> None:
+    """Not vacuous: on rule set 1.1.0 the sweep reaches hold (paths A-C) and 80 path-D subsets."""
+    outcomes: dict[str, int] = {}
+    for size in range(1, len(_FULL_INDICATORS) + 1):
+        for subset in _indicator_subsets(size):
+            card = _held_subset_card(subset, from_default=True)
+            assert card["rules_version"] == "1.1.0"
+            if card["aggregated_action"] == "add":
+                outcomes[card["action"]] = outcomes.get(card["action"], 0) + 1
+                if card["action"] == "insufficient_data":
+                    assert card == _held_subset_card(subset, from_default=False), subset
+    assert set(outcomes) == {"hold", "insufficient_data"}
+    assert outcomes["insufficient_data"] == 80
+    assert outcomes["hold"] > 0
 
 
 # --- the parameter ---------------------------------------------------------------------
