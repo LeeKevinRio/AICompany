@@ -23,7 +23,11 @@
   main 保持**零產品耦合**：agent 敘述不得綁死任何產品的檔案路徑或商業邏輯。
 - **產品線**：每個產品開自己的長命分支（`product/<名稱>`），從 main 長出來，
   定期 `merge origin/main` 吸收最新員工能力；**產品分支永遠不 merge 回 main**。
-- 開發產品途中要改員工能力：從 origin/main 另開 `chore/agent-*` 分支改，合併回 main 後再回產品線同步。
+- 開發產品途中要改員工能力：從 origin/main 另開 `chore/agent-*` 分支改，合併回 main 後再回產品線同步（`/sync-main`）。
+- **main 是員工能力的唯一出口**：員工能力改動（agents / skills / commands / 章程）審查通過後**立即**合回 main，
+  不得長期停在 chore 分支，也不得只存在於產品線；產品線直接改了員工檔，要另開 `chore/agent-*` 回推。
+- **開新產品一律用 `/new-product`**：先跑 `scripts/check_main_freshness.py`，結果為 `[PENDING]` 時先合回 main
+  或由 CEO 明確決定廢棄／延後，才從 origin/main 長出產品分支。
 
 ---
 
@@ -71,4 +75,5 @@
   frontmatter 規格、name 唯一、tools 白名單、必要小節、唯讀角色權限、org-chart 同步，全綠才可 commit。
 - 共用長流程放 `.claude/skills/<name>/SKILL.md`：
   `code-review-checklist`、`release-flow`、`data-source-integration`、`backtest-protocol`、`creative-masters`、`art-outsource`、
-  `animate`、`review-animations`、`animation-vocabulary`、`ui-delivery-checklist`、`e2e-fallback`。
+  `animate`、`review-animations`、`animation-vocabulary`、`ui-delivery-checklist`、`e2e-fallback`、`local-run`。
+- 共用指令放 `.claude/commands/`：`/review`、`/sync-main`、`/new-product`。
