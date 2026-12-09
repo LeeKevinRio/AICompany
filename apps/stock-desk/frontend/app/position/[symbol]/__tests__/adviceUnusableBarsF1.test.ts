@@ -386,7 +386,7 @@ describe("F-T7: whole page, shared verdict from page.tsx", () => {
 describe("F-T7: cap 4 on the limits list", () => {
   const limits = makeLimits();
 
-  it("unusable: cap 4 reads 無法評估 with W-14a, never 通過; the other four rows are unchanged; no list-level note", () => {
+  it("unusable: cap 4 and the cap 5 sunset badge read 無法評估, caps 1-3 read 通過; W-14a only on cap 4; no list-level note", () => {
     const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable: true }));
     const rows = html.split("<li ").slice(1);
     expect(rows).toHaveLength(5);
@@ -395,10 +395,14 @@ describe("F-T7: cap 4 on the limits list", () => {
     expect(cap4).toContain(limitStatusLabel("not_evaluable"));
     expect(cap4).not.toContain(limitStatusLabel("passed"));
     expect(cap4).toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
-    for (const i of [0, 1, 2, 4]) {
-      expect(rows[i]).toContain(limitStatusLabel("passed"));
+    const chipOf = (row: string | undefined) => (row ?? "").match(/<span class="inline-flex[^"]*">([^<]*)<\/span>/)?.[1];
+    for (const i of [0, 1, 2]) {
+      expect(chipOf(rows[i])).toBe(limitStatusLabel("passed"));
       expect(rows[i]).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     }
+    // Cap 5 (RC-1390 sunset): a passed cap 5 reads 無法評估 whatever the bars verdict is.
+    expect(chipOf(rows[4])).toBe(limitStatusLabel("not_evaluable"));
+    expect(rows[4]).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE);
   });
 
