@@ -13,7 +13,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RiskGaugeView } from "../../components/RiskGauge";
 import { LimitsCheckList } from "../../position/[symbol]/LimitsCheckList";
+import { makeLimits } from "../../position/[symbol]/__tests__/unusableBarsFixtures";
 import { KellyManualInputForm } from "../../settings/KellyManualInputForm";
+import { limitStatusLabel } from "../format";
+import { riskGaugeChipClass } from "../riskGauge";
+import { VOLATILITY_CAP_UNUSABLE_BARS_NOTE, VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE } from "../adviceWording";
 import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../cap1SunsetWording";
 import type { BookLimitCheck, LimitCheck, LimitStatus, PortfolioLimitsResponse } from "../types";
 
@@ -87,6 +91,12 @@ function chipTextOfRow(html: string, index: number): string | null {
   const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
   const chip = row?.match(/<span class="inline-flex[^"]*">([^<]*)<\/span>/);
   return chip?.[1] ?? null;
+}
+
+/** The class attribute of the status chip span of cap `index`'s row (located by element). */
+function chipClassOfRow(html: string, index: number): string | null {
+  const row = html.split("<li").find((part) => part.includes(`第 ${index} 條・`) && part.includes("inline-flex"));
+  return row?.match(/<span class="(inline-flex[^"]*)">[^<]*<\/span>/)?.[1] ?? null;
 }
 
 function rowOf(html: string, index: number): string {
@@ -216,4 +226,52 @@ describe("paused Kelly import trigger (plan D)", () => {
     expect(source).toContain("aria-label={triggerLabel}");
     expect(source).toContain("disabled={writesPaused || mutation.isPending");
   });
+});
+
+describe("RC-1424: cap 4 F-1 not-evaluable takes precedence; the cap 5 sunset badge still applies", () => {
+  const STATUSES = ["passed", "violated", "not_evaluable"] as const;
+  const build = (cap4: LimitStatus, cap5: LimitStatus): LimitCheck[] =>
+    makeLimits().map((l) =>
+      l.id === "per_trade_loss" ? { ...l, status: cap4 } : l.id === "kelly_fraction" ? { ...l, status: cap5 } : l,
+    );
+  const render = (limits: LimitCheck[], barsUnusable: boolean) =>
+    renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable }));
+
+  it("unusable bars, all passed: cap 4 and cap 5 both read 無法評估, each with only its own note; caps 1-3 read 通過", () => {
+    const html = render(build("passed", "passed"), true);
+    expect(chipTextOfRow(html, 4)).toBe("無法評估");
+    expect(rowOf(html, 4)).toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+    expect(rowOf(html, 4)).not.toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+    expect(chipTextOfRow(html, 5)).toBe("無法評估");
+    expect(rowOf(html, 5)).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+    expect(rowOf(html, 5)).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+    for (const i of [1, 2, 3]) expect(chipTextOfRow(html, i)).toBe("通過");
+  });
+
+  for (const barsUnusable of [true, false]) {
+    for (const cap4 of STATUSES) {
+      for (const cap5 of STATUSES) {
+        it(`bars unusable=${barsUnusable}, cap 4 ${cap4}, cap 5 ${cap5}: chip text, class and notes follow the displayed status`, () => {
+          const html = render(build(cap4, cap5), barsUnusable);
+          // F-1 first, but RC-949 keeps a backend violated; RC-1390 sunset turns a cap 5 passed into not_evaluable.
+          const shown4: LimitStatus = barsUnusable && cap4 !== "violated" ? "not_evaluable" : cap4;
+          const shown5: LimitStatus = cap5 === "passed" ? "not_evaluable" : cap5;
+          expect(chipTextOfRow(html, 4)).toBe(limitStatusLabel(shown4));
+          expect(chipClassOfRow(html, 4)).toContain(riskGaugeChipClass(shown4));
+          expect(chipTextOfRow(html, 5)).toBe(limitStatusLabel(shown5));
+          expect(chipClassOfRow(html, 5)).toContain(riskGaugeChipClass(shown5));
+          for (const i of [1, 2, 3]) expect(chipTextOfRow(html, i)).toBe("通過");
+
+          const row4 = rowOf(html, 4);
+          const row5 = rowOf(html, 5);
+          expect(row4.includes(VOLATILITY_CAP_UNUSABLE_BARS_NOTE)).toBe(barsUnusable && cap4 !== "violated");
+          expect(row4.includes(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE)).toBe(barsUnusable && cap4 === "violated");
+          expect(row4).not.toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
+          expect(row5.includes(CAP5_SUNSET_UNRELIABLE_NOTE)).toBe(cap5 !== "not_evaluable");
+          expect(row5).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
+          expect(row5).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
+        });
+      }
+    }
+  }
 });
