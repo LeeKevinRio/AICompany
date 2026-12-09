@@ -389,23 +389,48 @@ def _subprocess_utc_today() -> date:
     return date.fromisoformat(done.stdout.strip())
 
 
-def _assert_same_except_utc_date(actual: list[str], expected: list[str]) -> None:
-    """Every line identical, except the (d) date, which is checked against its own clock.
+def _utc_today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _assert_same_except_utc_date(
+    actual: list[str],
+    expected: list[str],
+    in_process_window: tuple[date, date],
+    subprocess_window: tuple[date, date],
+    date_lines: int,
+) -> None:
+    """Every line identical, except the (d) date, which is bracketed by its own clock.
 
     ``actual`` comes from the in-process backend, ``expected`` from the snippet subprocess. Each
-    side reads a clock independently (and a fake clock only moves the in-process one), so each
-    date must be well formed and within one day of a reference read from the same clock.
+    side reads a clock independently (and a fake clock only moves the in-process one). Each date
+    must equal a UTC date read just before or just after its producer ran, so there is zero
+    tolerance unless UTC midnight really passed in between. ``date_lines`` is the exact number
+    of (d) lines each side must print, so a reworded (d) line cannot slip through unmasked.
     """
     masked_actual, dates_actual = _mask_date(actual)
     masked_expected, dates_expected = _mask_date(expected)
     assert masked_actual == masked_expected
-    assert len(dates_actual) == len(dates_expected)
-    in_process_today = datetime.now(UTC).date()
-    subprocess_today = _subprocess_utc_today()
+    assert len(dates_actual) == date_lines
+    assert len(dates_expected) == date_lines
     for got in dates_actual:
-        assert abs((got - in_process_today).days) <= 1
+        assert got in set(in_process_window)
     for want in dates_expected:
-        assert abs((want - subprocess_today).days) <= 1
+        assert want in set(subprocess_window)
+
+
+def _compare_with_original(db: Path, date_lines: int) -> tuple[list[str], int, int]:
+    """Run snippet and backend on ``db``; check the output. Returns (lines, code, expected_code)."""
+    sub_before = _subprocess_utc_today()
+    expected, expected_code = _run_original(db)
+    sub_after = _subprocess_utc_today()
+    before = _utc_today()
+    lines, code = r2.n208_count(db)
+    after = _utc_today()
+    _assert_same_except_utc_date(
+        lines, expected, (before, after), (sub_before, sub_after), date_lines
+    )
+    return lines, code, expected_code
 
 
 def _params_db(path: Path, payload: str) -> Path:
@@ -454,18 +479,14 @@ def _make_case(kind: str, folder: Path) -> Path:
 )
 def test_n208_output_is_identical_to_the_instructions_snippet(kind: str, tmp_path: Path) -> None:
     db = _make_case(kind, tmp_path)
-    expected, expected_code = _run_original(db)
-    lines, code = r2.n208_count(db)
-    _assert_same_except_utc_date(lines, expected)
+    lines, code, expected_code = _compare_with_original(db, 0 if kind == "no_table" else 1)
     assert code == expected_code
     assert lines[-1] == f"N208_COUNT_RESULT={code}"
 
 
 def test_n208_missing_file_matches_the_snippet(tmp_path: Path) -> None:
     missing = tmp_path / "nope.db"
-    expected, expected_code = _run_original(missing)
-    lines, code = r2.n208_count(missing)
-    _assert_same_except_utc_date(lines, expected)
+    _lines, code, expected_code = _compare_with_original(missing, 0)
     assert code == expected_code
     assert code == 20
 
