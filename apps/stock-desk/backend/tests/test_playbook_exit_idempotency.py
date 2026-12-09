@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -57,7 +57,25 @@ from tests.exit_idempotency_helpers import (
 from tests.playbook_helpers import confirm_rule_set
 
 #: A stored 恢復日 later than any submission here can compute (風控 F-c).
+#: Only for the service calls, which all pass a fixed ``today``; the endpoint
+#: runs on the real clock and uses :func:`_late_for_the_real_clock` instead.
 LATE = date(2026, 12, 31)
+
+
+def _real_today() -> date:
+    """The day the endpoint stamps an exit with -- the service's own fallback."""
+    return datetime.now(UTC).date()
+
+
+def _late_for_the_real_clock() -> date:
+    """A stored 恢復日 later than the endpoint can compute on the real clock (風控 F-c).
+
+    The endpoint takes ``today`` from the wall clock, so any fixed date expires
+    once the clock passes it minus the freeze length. This is counted from the
+    same clock with twice the freeze length, so a run that crosses midnight, or
+    a calendar with holidays, still computes an earlier date than this one.
+    """
+    return weekdays_after(_real_today(), 2 * FREEZE_DAYS)
 
 
 def _remaining(start: date, end: date) -> int:
@@ -922,12 +940,16 @@ def test_two_posts_are_both_200_and_the_second_reports_the_pending_lines(
 def test_an_exit_while_frozen_with_a_later_stored_date_is_still_200(
     book: Book, client: TestClient
 ) -> None:
-    book.store.freeze_emergency(until=LATE)
+    late = _late_for_the_real_clock()
+    # The stored date must outlast what today's submission computes, or the
+    # endpoint would legitimately extend it and this would test nothing.
+    assert _remaining(_real_today(), late) >= FREEZE_DAYS + 2
+    book.store.freeze_emergency(until=late)
 
     for _ in range(2):
         response = client.post("/api/playbook/emergency-exit")
         assert response.status_code == 200
-        assert response.json()["freeze_until"] == LATE.isoformat()
+        assert response.json()["freeze_until"] == late.isoformat()
 
 
 def test_the_exit_path_has_no_conflict_status_anywhere() -> None:
