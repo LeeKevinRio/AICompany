@@ -1,0 +1,104 @@
+@@ -9 +9 @@ exports[`F-T8 baseline snapshots, daily bars usable > candidate (add, 12/11/1):
+[-<tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">+20% 固定停利</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,080.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+20.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:50%"></div></div></td></tr><tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">2R（賺賠比 2:1）</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,044.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+16.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:39.99999999999999%"></div></div></td></tr>-]
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.277777777777768%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.124999999999975%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.222222222222237%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.000000000000031%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:47.22222222222223%;width:2.7777777777777684%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:43.75000000000002%;width:6.249999999999976%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:30.000000000000004%;width:19.999999999999996%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:5.0000000000000355%;width:44.999999999999964%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:27.777777777777768%;width:22.222222222222232%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:0%;width:50%">+}
+[-<p class="mt-1 text-neutral-300">本卡數字所用之基準價，與「停損參考」卡片相同。</p>-]
+[-2R（賺賠比 2:1）</span><span class="font-mono text-sm text-neutral-100">1,044.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">+20% 固定停利</span><span class="font-mono text-sm text-neutral-100">1,080.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">-]
+[-以下數字皆由固定算式自基準價推得，僅為算式計算結果，不代表價格未來會到達此水位；「2R」所稱賺賠比 2:1，僅描述算式中兩個差值之間的比例關係，不代表任何達成機率。-]
+{+以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。+}
+[-2R=基準價+2×(基準價-上方停損參考大字)</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">固定停利=基準價×1.2（本面板固定採 +20%）-]
+{+移動停利觀察=MA20+}
+[-此為算式定義下賺賠比 2:1 的計算結果，不代表任何達成機率；同樣僅為本面板自訂之算式參數，並非本系統對任何族群實際行為的統計，本系統未持有此類統計資料；「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。-]
+{+「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。+}
+[-停利距離=(停利參考-最新收盤)/最新收盤×100%</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">最新收盤高於停利參考、或低於停損參考時，該項距離改為：-]
+{+最新收盤低於停損參考時，距離改為：+}
+[-距離=(最新收盤-該參考)/該參考×100%-]
+{+距離=(最新收盤-停損參考)/停損參考×100%+}
+[-停損參考與停利參考皆由基準價推得；此處距離之分母依上列條件為最新收盤或該參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。-]
+{+停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。+}
+@@ -17 +17 @@ exports[`F-T8 baseline snapshots, daily bars usable > held defensive (reduce): o
+[-<tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">+20% 固定停利</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,080.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+20.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:50%"></div></div></td></tr><tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">2R（賺賠比 2:1）</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,044.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+16.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:39.99999999999999%"></div></div></td></tr>-]
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.277777777777768%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.124999999999975%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.222222222222237%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.000000000000031%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:47.22222222222223%;width:2.7777777777777684%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:43.75000000000002%;width:6.249999999999976%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:30.000000000000004%;width:19.999999999999996%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:5.0000000000000355%;width:44.999999999999964%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:27.777777777777768%;width:22.222222222222232%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:0%;width:50%">+}
+[-<p class="mt-1 text-neutral-300">本卡數字所用之基準價，與「停損參考」卡片相同。</p>-]
+[-2R（賺賠比 2:1）</span><span class="font-mono text-sm text-neutral-100">1,044.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">+20% 固定停利</span><span class="font-mono text-sm text-neutral-100">1,080.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">-]
+[-以下數字皆由固定算式自基準價推得，僅為算式計算結果，不代表價格未來會到達此水位；「2R」所稱賺賠比 2:1，僅描述算式中兩個差值之間的比例關係，不代表任何達成機率。-]
+{+以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。+}
+[-2R=基準價+2×(基準價-上方停損參考大字)</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">固定停利=基準價×1.2（本面板固定採 +20%）-]
+{+移動停利觀察=MA20+}
+[-此為算式定義下賺賠比 2:1 的計算結果，不代表任何達成機率；同樣僅為本面板自訂之算式參數，並非本系統對任何族群實際行為的統計，本系統未持有此類統計資料；「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。-]
+{+「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。+}
+[-停利距離=(停利參考-最新收盤)/最新收盤×100%</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">最新收盤高於停利參考、或低於停損參考時，該項距離改為：-]
+{+最新收盤低於停損參考時，距離改為：+}
+[-距離=(最新收盤-該參考)/該參考×100%-]
+{+距離=(最新收盤-停損參考)/停損參考×100%+}
+[-停損參考與停利參考皆由基準價推得；此處距離之分母依上列條件為最新收盤或該參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。-]
+{+停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。+}
+@@ -25 +25 @@ exports[`F-T8 baseline snapshots, daily bars usable > held non-defensive (add):
+[-<tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">+20% 固定停利</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,080.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+20.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:50%"></div></div></td></tr><tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">2R（賺賠比 2:1）</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,044.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+16.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:39.99999999999999%"></div></div></td></tr>-]
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.277777777777768%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.124999999999975%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.222222222222237%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.000000000000031%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:47.22222222222223%;width:2.7777777777777684%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:43.75000000000002%;width:6.249999999999976%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:30.000000000000004%;width:19.999999999999996%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:5.0000000000000355%;width:44.999999999999964%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:27.777777777777768%;width:22.222222222222232%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:0%;width:50%">+}
+[-<p class="mt-1 text-neutral-300">本卡數字所用之基準價，與「停損參考」卡片相同。</p>-]
+[-2R（賺賠比 2:1）</span><span class="font-mono text-sm text-neutral-100">1,044.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">+20% 固定停利</span><span class="font-mono text-sm text-neutral-100">1,080.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">-]
+[-以下數字皆由固定算式自基準價推得，僅為算式計算結果，不代表價格未來會到達此水位；「2R」所稱賺賠比 2:1，僅描述算式中兩個差值之間的比例關係，不代表任何達成機率。-]
+{+以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。+}
+[-2R=基準價+2×(基準價-上方停損參考大字)</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">固定停利=基準價×1.2（本面板固定採 +20%）-]
+{+移動停利觀察=MA20+}
+[-此為算式定義下賺賠比 2:1 的計算結果，不代表任何達成機率；同樣僅為本面板自訂之算式參數，並非本系統對任何族群實際行為的統計，本系統未持有此類統計資料；「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。-]
+{+「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。+}
+[-停利距離=(停利參考-最新收盤)/最新收盤×100%</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">最新收盤高於停利參考、或低於停損參考時，該項距離改為：-]
+{+最新收盤低於停損參考時，距離改為：+}
+[-距離=(最新收盤-該參考)/該參考×100%-]
+{+距離=(最新收盤-停損參考)/停損參考×100%+}
+[-停損參考與停利參考皆由基準價推得；此處距離之分母依上列條件為最新收盤或該參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。-]
+{+停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。+}
+@@ -33 +33 @@ exports[`F-T8 baseline snapshots, daily bars usable > held non-defensive (hold,
+[-<tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">+20% 固定停利</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,080.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+20.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:50%"></div></div></td></tr><tr class="border-b border-neutral-800/60 "><td class="py-1.5 pr-2 sm:pr-3"><span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 sm:flex-nowrap sm:whitespace-nowrap"><span class="text-neutral-200">2R（賺賠比 2:1）</span><span class="rounded border border-neutral-700 px-1 text-xs text-neutral-400">停利參考（固定算式，非分析結果）</span></span></td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-100 sm:pr-3">1,044.00</td><td class="whitespace-nowrap py-1.5 pr-2 text-right font-mono tabular-nums text-neutral-300 sm:pr-3">+16.0%</td><td class="py-1.5"><div class="relative h-3 w-full" aria-hidden="true"><div class="absolute inset-y-0 left-1/2 w-px bg-neutral-600"></div><div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:39.99999999999999%"></div></div></td></tr>-]
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.277777777777768%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.124999999999975%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:2.222222222222237%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-r-sm" style="left:50%;width:5.000000000000031%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:47.22222222222223%;width:2.7777777777777684%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:43.75000000000002%;width:6.249999999999976%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:30.000000000000004%;width:19.999999999999996%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:5.0000000000000355%;width:44.999999999999964%">+}
+[-<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:27.777777777777768%;width:22.222222222222232%">-]
+{+<div class="absolute inset-y-0 bg-neutral-400/70 rounded-l-sm" style="left:0%;width:50%">+}
+[-<p class="mt-1 text-neutral-300">本卡數字所用之基準價，與「停損參考」卡片相同。</p>-]
+[-2R（賺賠比 2:1）</span><span class="font-mono text-sm text-neutral-100">1,044.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">+20% 固定停利</span><span class="font-mono text-sm text-neutral-100">1,080.00</span></div><div class="flex items-baseline justify-between gap-2"><span class="text-sm text-neutral-400">-]
+[-以下數字皆由固定算式自基準價推得，僅為算式計算結果，不代表價格未來會到達此水位；「2R」所稱賺賠比 2:1，僅描述算式中兩個差值之間的比例關係，不代表任何達成機率。-]
+{+以下數字僅為固定算式的計算結果，不代表價格未來會到達此水位。+}
+[-2R=基準價+2×(基準價-上方停損參考大字)</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">固定停利=基準價×1.2（本面板固定採 +20%）-]
+{+移動停利觀察=MA20+}
+[-此為算式定義下賺賠比 2:1 的計算結果，不代表任何達成機率；同樣僅為本面板自訂之算式參數，並非本系統對任何族群實際行為的統計，本系統未持有此類統計資料；「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。-]
+{+「移動停利觀察」顯示的是 MA20 的同一數字，系統並未另行計算移動停利水位，僅以跌破 MA20 作為觀察條件。+}
+[-停利距離=(停利參考-最新收盤)/最新收盤×100%</span><span class="block whitespace-pre-wrap font-mono text-xs text-neutral-400">最新收盤高於停利參考、或低於停損參考時，該項距離改為：-]
+{+最新收盤低於停損參考時，距離改為：+}
+[-距離=(最新收盤-該參考)/該參考×100%-]
+{+距離=(最新收盤-停損參考)/停損參考×100%+}
+[-停損參考與停利參考皆由基準價推得；此處距離之分母依上列條件為最新收盤或該參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。-]
+{+停損參考由基準價推得；此處距離之分母依上列條件為最新收盤或停損參考本身，不是持倉平均成本，距離亦非持倉損益；距離為算式結果，不代表價格會依此幅度到達任一價位。+}
