@@ -2869,3 +2869,31 @@ force before this run.
 | 4 | 修訂七第 4 節第 3 點 → 本修訂第 3 節 | 編號改為 N-200；先行條件與 qa 檢查 | S7（不變） |
 
 （修訂八由 tech-writer 2026-11-07 依 TA 區塊 C、區塊 F 與 [風控-ADR42 回審三] 授權插入／替換組成，coordinator 附加。）
+
+
+## 修訂九（tech-architect，2026-12-11；RC-1654 T9 改字後的 probe 相容）
+
+**背景**：RC-1667-T9 把 `INDEX_GAP_DEFER_NOTE` 的「` {status}`」改成「`「{status_label}」`」。DB 既有列依 RC-1656′ 第 6 點、ADR-0040 R-8 不回寫，部署後新舊兩種格式並存。
+
+**6.3 S11 第 1 點（取代）**：
+- `INDEX_GAP_MARKER_V2` 等於 `wording.INDEX_GAP_DEFER_NOTE.split("{status_label}")[0]`；`INDEX_GAP_END_V2` 是 `split("{status_label}")[1]` 的前綴。
+- `INDEX_GAP_MARKER_V1` 等於測試檔中凍結舊句 `LEGACY_INDEX_GAP_DEFER_NOTE` 的 `split("{status}")[0]`。凍結舊句必須滿足 `wording.INDEX_GAP_DEFER_NOTE.replace("「{status_label}」", " {status}") == LEGACY_INDEX_GAP_DEFER_NOTE`。
+- `INDEX_STATUS_BY_LABEL` 等於 RC-1671 L 表的反向（4 列，不含 L2），並且與 `wording.data_status_label` 對 L 表四個內部值的輸出一致。
+
+**6.3 S11（追加）**：S3 不變。probe 不得在執行期 import app；標籤反查只用常數複本。
+
+**6.5 N190-B（取代 SQL 與截取規則）**：
+- R3 條件改為 `instr(rule_summary, ?) > 0 OR instr(rule_summary, ?) > 0`，參數依序是 V1、V2。
+- 指數狀態取 summary 中最早出現的 marker：
+  - V1：截到第一個「）」，原值輸出；
+  - V2：截到第一個「」）」，在 L 表反向中就換成內部值，不在就原值輸出；
+  - 沒有終止符時視為無狀態。
+- 輸出照舊經 RC-3 清洗。
+
+**6.5 N190-D（取代原因類別判準）**：含 V1 或 V2 任一個 marker，就是「指數缺漏順延累計」。
+
+**6.6（追加）L15**：「RC-1654 之後寫入的 M1 順延列與 R3 跳過列，指數狀態以中文標籤記錄；本報告依 RC-1671 L 表換回內部值，「資料不足」記為 unavailable。標籤不在 L 表內時，照截取結果處理。同一 DB 內新舊兩種寫法並存，舊列不改寫。」
+
+**版本**：`SCRIPT_VERSION` 改為 "3"，`schema_version` 維持 1。
+
+> 出處：`work/reviews/2026-12-11-PR-A回溯工具T9相容裁示-技術架構.md`（tech-architect 裁示，coordinator 逐字附加）。
