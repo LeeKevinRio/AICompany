@@ -382,7 +382,7 @@ describe("風險儀表配色（非紅綠）", () => {
       observed: 0.1,
       threshold: 0.2,
     }));
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null }));
     for (const status of statuses) {
       expect(html).toContain(riskGaugeChipClass(status));
     }

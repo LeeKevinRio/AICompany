@@ -67,11 +67,11 @@ const CLEAN_RULE_ADVICE = {
 /** The page's wiring: the verdict and the levels are both derived from the same loaded bars. */
 function evaluateFor(bars: Bar[] | null, held: boolean | null = true, advice: AdviceCard | null = NO_HIT_ADVICE) {
   return evaluateEntryObservation(
-    bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars)),
+    bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW")),
     signals(50, 0.5),
     advice,
     held,
-    bars === null ? null : evaluateDailyBarsUsability(bars),
+    bars === null ? null : evaluateDailyBarsUsability(bars, "TW"),
   );
 }
 
@@ -93,13 +93,13 @@ describe("RC-862 point 9: the gate's range equals computeKeyLevels' whole-batch 
   ];
   for (const [name, bars] of cases) {
     it(`${name}: shared verdict is unusable and computeKeyLevels refuses the batch`, () => {
-      expect(evaluateDailyBarsUsability(bars).status).toBe("unusable");
-      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).toBeNull();
+      expect(evaluateDailyBarsUsability(bars, "TW").status).toBe("unusable");
+      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
     });
   }
   it("clean bars: shared verdict is usable and computeKeyLevels computes", () => {
-    expect(evaluateDailyBarsUsability(CLEAN_BARS).status).toBe("usable");
-    expect(computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS))).not.toBeNull();
+    expect(evaluateDailyBarsUsability(CLEAN_BARS, "TW").status).toBe("usable");
+    expect(computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS, "TW"))).not.toBeNull();
   });
 });
 
@@ -125,17 +125,17 @@ describe("RC-862 rules condition: unusable daily bars => always unavailable", ()
   it("(e) bars not loaded (verdict null, e.g. error / insufficient_data / not ok): unavailable", () => {
     expect(byId(evaluateFor(null).conditions, "rules")).toEqual({ id: "rules", ...UNAVAILABLE });
     // Even when levels happen to be present, a missing verdict keeps the gate shut.
-    const withLevelsNoVerdict = evaluateEntryObservation(computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS)), signals(50, 0.5), NO_HIT_ADVICE, true, null);
+    const withLevelsNoVerdict = evaluateEntryObservation(computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS, "TW")), signals(50, 0.5), NO_HIT_ADVICE, true, null);
     expect(byId(withLevelsNoVerdict.conditions, "rules")).toEqual({ id: "rules", ...UNAVAILABLE });
   });
 
   it("(e) RC-872 point 1: ok envelope with an empty array (verdict empty, zero bars) => unavailable", () => {
-    expect(evaluateDailyBarsUsability([]).status).toBe("empty");
+    expect(evaluateDailyBarsUsability([], "TW").status).toBe("empty");
     expect(byId(evaluateFor([]).conditions, "rules")).toEqual({ id: "rules", ...UNAVAILABLE });
   });
 
   it("fail-closed: an unknown or missing verdict value never opens the gate", () => {
-    const levels = computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS));
+    const levels = computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS, "TW"));
     for (const verdict of [undefined, { status: "gap" }, { status: "" }, {}] as unknown[]) {
       const result = evaluateEntryObservation(levels, signals(50, 0.5), NO_HIT_ADVICE, true, verdict as DailyBarsUsability | null);
       expect(byId(result.conditions, "rules"), JSON.stringify(verdict)).toEqual({ id: "rules", ...UNAVAILABLE });
@@ -182,7 +182,7 @@ describe("RC-862 momentum and volume: unusable daily bars => unavailable", () =>
   });
 
   it("fail-closed: an unknown or missing verdict value never opens the gate", () => {
-    const levels = computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS));
+    const levels = computeKeyLevels(CLEAN_BARS, evaluateDailyBarsUsability(CLEAN_BARS, "TW"));
     for (const verdict of [undefined, { status: "gap" }, {}] as unknown[]) {
       const result = evaluateEntryObservation(levels, signals(50, 0.5), NO_HIT_ADVICE, true, verdict as DailyBarsUsability | null);
       expect(byId(result.conditions, "momentum").status, JSON.stringify(verdict)).toBe("unavailable");
@@ -200,7 +200,7 @@ describe("RC-862 momentum and volume: unusable daily bars => unavailable", () =>
 
 describe("RC-863 point 6: rendered panel on unusable bars", () => {
   function render(bars: Bar[] | null): string {
-    const levels = bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
+    const levels = bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"));
     return renderToStaticMarkup(
       createElement(EntryObservationPanel, {
         observation: evaluateFor(bars),
@@ -209,6 +209,7 @@ describe("RC-863 point 6: rendered panel on unusable bars", () => {
         market: "TW",
         bars,
         pending: false,
+        barsPresentation: null,
       }),
     );
   }

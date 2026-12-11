@@ -80,6 +80,7 @@ function renderCard(card: AdviceCard, held: boolean | null | undefined): string 
       cap1MigrationNotice: null,
       settingsFallbackNotice: null,
       ...(held === undefined ? {} : { held }),
+      barsPresentation: null,
     }),
   );
 }

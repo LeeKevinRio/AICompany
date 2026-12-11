@@ -118,6 +118,7 @@ function renderPanel(arrived: { bars: boolean; signals: boolean; advice: boolean
       market: "TW",
       bars: null,
       pending,
+      barsPresentation: null,
     }),
   );
 }
@@ -193,6 +194,7 @@ describe("EntryObservationPanel — no verdict before the data has arrived", () 
         market: "TW",
         bars: null,
         pending: false,
+        barsPresentation: null,
       }),
     );
     expect(printedCounts(html)).toEqual([buildConditionCount(observation.metCount, observation.unavailableCount)]);
@@ -382,11 +384,11 @@ function renderPage(seed: { signals?: SignalsResponse }): string {
 
 describe("whole page (seeded query cache) — first load vs reload of the same data", () => {
   const full = evaluateEntryObservation(
-    computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars)),
+    computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars, "TW")),
     SIGNALS.signals,
     ADVICE.advice,
     ADVICE.held,
-    evaluateDailyBarsUsability(BARS.bars),
+    evaluateDailyBarsUsability(BARS.bars, "TW"),
   );
   const fullCount = buildConditionCount(full.metCount, full.unavailableCount);
 
@@ -412,11 +414,11 @@ describe("whole page (seeded query cache) — first load vs reload of the same d
     const html = renderPage({ signals: SIGNALS_INSUFFICIENT });
     expect(html).toContain(MA_NOTE);
     const partial = evaluateEntryObservation(
-      computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars)),
+      computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars, "TW")),
       null,
       ADVICE.advice,
       ADVICE.held,
-      evaluateDailyBarsUsability(BARS.bars),
+      evaluateDailyBarsUsability(BARS.bars, "TW"),
     );
     expect(printedCounts(html)).toEqual([buildConditionCount(partial.metCount, partial.unavailableCount)]);
   });
@@ -460,6 +462,7 @@ function renderSettlement(state: QueryStates, dates: { bars: string | null; sign
         { isPending: state.signals === "pending" },
         { isPending: state.advice === "pending" },
       ]),
+      barsPresentation: null,
     }),
   );
 }

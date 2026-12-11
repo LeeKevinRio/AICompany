@@ -4,9 +4,13 @@ import { riskGaugeChipClass } from "../../lib/riskGauge";
 import { CAP5_SUNSET_UNRELIABLE_NOTE, cap5SunsetDisplayStatus, showsCap5SunsetNote } from "../../lib/cap1SunsetWording";
 import { VOLATILITY_CAP_ID } from "../../lib/limitNotices";
 import { SettingsFallbackNoticeLine } from "../../components/SettingsFallbackNoticeLine";
+import type { BarsPresentation } from "../../lib/dailyBarsUsability";
 import {
+  VOLATILITY_CAP_GAP_LIST_NOTE,
+  VOLATILITY_CAP_GAP_NOTE,
   VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE,
   VOLATILITY_CAP_UNUSABLE_BARS_NOTE,
+  VOLATILITY_CAP_VIOLATED_GAP_NOTE,
   VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE,
 } from "../../lib/adviceWording";
 
@@ -24,16 +28,17 @@ export function LimitsCheckList({
   limits,
   cap1MigrationNotice = null,
   settingsFallbackNotice = null,
-  barsUnusable = false,
+  barsPresentation,
 }: {
   limits: LimitCheck[];
   /**
-   * ADR-delta F-1: the page's shared daily-bar verdict is "unusable". Cap 4's
-   * status then reads 「無法評估」 (never 「通過」) with its own note; when no
-   * item carries `VOLATILITY_CAP_ID` the whole list carries the list-level note
-   * (fail-closed). Absent = today's output, byte for byte.
+   * ADR-delta F-1 / ADR-0045 F-3: how the page's ONE shared daily-bar verdict is presented. "unusable" and
+   * "gap" are classified the same way (P-1, supplement 4.4): cap 4's status then reads 「無法評估」 (never
+   * 「通過」) with its own note (the unusable or the gap wording); when no item carries `VOLATILITY_CAP_ID`
+   * the whole list carries the list-level note (fail-closed). `null` = today's output, byte for byte.
+   * Required, no default.
    */
-  barsUnusable?: boolean;
+  barsPresentation: BarsPresentation;
   /**
    * `AdviceResponse.settings_fallback_notice` (ADR-0032 N-1／N-2／N-3), the
    * backend's verbatim: list level, above every cap. `null` = none.
@@ -47,12 +52,14 @@ export function LimitsCheckList({
   cap1MigrationNotice?: string | null;
 }) {
   const cap4Identified = limits.some((limit) => limit.id === VOLATILITY_CAP_ID);
+  const barsHidden = barsPresentation !== null;
+  const isGap = barsPresentation === "gap";
   return (
     <>
       <SettingsFallbackNoticeLine text={settingsFallbackNotice} className="mb-2" />
       <ul className="space-y-2">
         {limits.map((limit) => {
-          const cap4Unusable = barsUnusable && limit.id === VOLATILITY_CAP_ID;
+          const cap4Unusable = barsHidden && limit.id === VOLATILITY_CAP_ID;
           // RC-949: a backend "violated" is never overwritten; it keeps its status chip and gets W-14c.
           const cap4Violated = cap4Unusable && limit.status === "violated";
           const cap4NotEvaluable = cap4Unusable && !cap4Violated;
@@ -79,7 +86,13 @@ export function LimitsCheckList({
               // row's name stays; the verdict text and the observed value below are withheld because they
               // were computed from the same unusable bars (RC-948).
               <p className="mt-1 text-neutral-400">
-                {cap4Violated ? VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE : VOLATILITY_CAP_UNUSABLE_BARS_NOTE}
+                {cap4Violated
+                  ? isGap
+                    ? VOLATILITY_CAP_VIOLATED_GAP_NOTE
+                    : VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE
+                  : isGap
+                    ? VOLATILITY_CAP_GAP_NOTE
+                    : VOLATILITY_CAP_UNUSABLE_BARS_NOTE}
               </p>
             ) : (
               <p className="mt-1 text-neutral-400">{limit.detail}</p>
@@ -109,8 +122,10 @@ export function LimitsCheckList({
         })}
       </ul>
       {/* W-14b: cap 4 could not be identified by id, so the list itself says what a 「通過」 may not mean. */}
-      {barsUnusable && !cap4Identified && (
-        <p className="mt-2 text-sm text-neutral-300">{VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE}</p>
+      {barsHidden && !cap4Identified && (
+        <p className="mt-2 text-sm text-neutral-300">
+          {isGap ? VOLATILITY_CAP_GAP_LIST_NOTE : VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE}
+        </p>
       )}
     </>
   );

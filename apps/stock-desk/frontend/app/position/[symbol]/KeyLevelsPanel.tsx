@@ -10,6 +10,7 @@ import { buildLadderViewModel } from "../../lib/keyLevelsVisuals";
 import type { LadderGroup, LadderRung } from "../../lib/keyLevelsVisuals";
 import type { EntryObservation } from "../../lib/entryObservation";
 import type { Bar } from "../../lib/types";
+import { summarizeSuspectedGaps } from "../../lib/dailyBarsUsability";
 import type { DailyBarsUsability } from "../../lib/dailyBarsUsability";
 import { KEY_LEVELS_LADDER_NOTE, PriceLadder } from "./PriceLadder";
 import { RangeGauge } from "./RangeGauge";
@@ -516,10 +517,17 @@ export function KeyLevelsPanel({
   market,
   adviceInsufficient = false,
   verdict,
+  gapRuleApplicable,
 }: {
   bars: Bar[];
   /** ADR-0045 5.3: the page's ONE shared verdict for these bars (required, never re-derived here). */
   verdict: DailyBarsUsability;
+  /**
+   * ADR-0045 T-4 (X-6): `isGapRuleApplicable(market)`, evaluated once by the page and handed in. Required, and
+   * deliberately NOT derived from the optional `market` prop below (that one only drives the F-7 unit chip):
+   * W-22 shows exactly when this is true, the verdict is "usable" and levels were computed.
+   */
+  gapRuleApplicable: boolean;
   avgCost: number | null;
   anchorSource: AnchorSource;
   /**
@@ -534,6 +542,43 @@ export function KeyLevelsPanel({
   market?: string;
 }) {
   const levels = computeKeyLevels(bars, verdict);
+  // ADR-0045 5.3 / K-12: ONE exhaustive switch on the shared verdict; an unknown status counts like "unusable".
+  let verdictIsUsable = false;
+  let gapSummary: ReturnType<typeof summarizeSuspectedGaps> | null = null;
+  switch (verdict.status) {
+    case "usable":
+      verdictIsUsable = true;
+      break;
+    case "gap":
+      gapSummary = summarizeSuspectedGaps(verdict.suspects);
+      break;
+    case "unusable":
+    case "empty":
+      break;
+    default: {
+      const unknownStatus: never = verdict;
+      void unknownStatus;
+    }
+  }
+
+  if (levels === null && gapSummary !== null) {
+    // X-8 (ADR-0045 supplement 5): the null branch of this panel. "gap" says W-2 (single or multiple version,
+    // from the ONE suspect list) with the false-negative sentence below it, both in the main view; it never
+    // says `KEY_LEVELS_NO_DATA_STATEMENT`. The false-negative sentence appears once per page, here.
+    return (
+      <section className="mt-6 rounded-lg border border-neutral-800 p-4">
+        <h2 className="text-lg font-semibold text-neutral-100">{KEY_LEVELS_PANEL_TITLE}</h2>
+        <p className="mt-2 text-sm text-neutral-400">
+          {buildKeyLevelsGapStatement({
+            count: gapSummary.count,
+            date: gapSummary.date,
+            change: fmtPct(gapSummary.changePct),
+          })}
+        </p>
+        <p className="mt-2 text-xs text-neutral-400">{KEY_LEVELS_FALSE_NEGATIVE_STATEMENT}</p>
+      </section>
+    );
+  }
 
   if (levels === null) {
     return (
@@ -640,6 +685,14 @@ export function KeyLevelsPanel({
         <div className="mt-3 space-y-3 border-t border-neutral-800 pt-3 text-xs text-neutral-400">
           {/* R7（CEO 第二次裁定 2026-09-19 收進詳細，字面不動）：未還原權值句。 */}
           <p>{KEY_LEVELS_HEADER_UNADJUSTED_NOTICE}</p>
+
+          {/*
+            W-22 (RC-804, ADR-0045 5.1 and 5.7 (a)): its own paragraph right after R7 (never joined to it) and before
+            the R6 block, outside the `anchorSource !== "holding-unknown"` guard below. Shown only for a market where
+            the G rule applies, a "usable" verdict and a panel that computed levels (this branch). No class that
+            would weaken it (the container supplies text-xs text-neutral-400); it moves with R7.
+          */}
+          {gapRuleApplicable && verdictIsUsable && <p>{KEY_LEVELS_USABLE_DETECTION_NOTICE}</p>}
 
           {/*
             R6（CEO 第二次裁定 2026-09-19 收進詳細，字面不動）：停損大字下的

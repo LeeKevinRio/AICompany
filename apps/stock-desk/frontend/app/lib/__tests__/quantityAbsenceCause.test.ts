@@ -378,20 +378,20 @@ describe("DecisionCardBody — the 「股數參考」 cell text by cause (J-3: t
 
 describe("SummaryBody — the details sentence by cause", () => {
   it("2330 shape: D-b, never D-a or C-0", () => {
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(BLOCKED_ADD) }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(BLOCKED_ADD), barsPresentation: null }));
     expect(html).toContain(`<p>${D_B}</p>`);
     expect(html).not.toContain(D_A);
     expect(html).not.toContain(C0_TEXT);
   });
 
   it("plain hold: D-a, never C-0", () => {
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(makeCard()) }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(makeCard()), barsPresentation: null }));
     expect(html).toContain(`<p>${D_A}</p>`);
     expect(html).not.toContain(C0_TEXT);
   });
 
   it("candidate: C-0 unchanged", () => {
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(makeCard(), false) }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(makeCard(), false), barsPresentation: null }));
     expect(html).toContain(`<p>${C0_TEXT}</p>`);
     expect(html).not.toContain(D_A);
     expect(html).not.toContain(D_B);

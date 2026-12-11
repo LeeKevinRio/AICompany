@@ -37,6 +37,7 @@
  * as counter-examples.
  */
 
+import type { DailyBarsUsability } from "./dailyBarsUsability";
 import type { CardAction, Confidence } from "./types";
 
 /**
@@ -674,3 +675,28 @@ export const CANDIDATE_COVERAGE_GAP = "本次規則覆蓋度不顯示：日線�
  */
 export const ADVICE_CARD_XREF_UNUSABLE_BARS = "免責事項請見上方操作摘要。";
 export const ADVICE_CARD_XREF_GAP = "免責事項請見上方操作摘要。";
+
+/**
+ * Second layer of the advice card's first-line selection (W-19, RC-1016 item 6). The only input is the
+ * daily-bar verdict; the card, `held`, the branch and `direction_weights` are never read (K-20). Returns
+ * `null` for "usable", "empty" and a missing verdict, which means "fall through to the unchanged
+ * `ADVICE_CARD_XREF_TO_SUMMARY`" (it lives in `sectionTaglines.ts`, which this module does not import).
+ * An unknown status is treated like "unusable". Exhaustive switch with a `never` check (K-12).
+ */
+export function pickAdviceCardXrefVerdictLayer(verdict: DailyBarsUsability | null): string | null {
+  if (verdict === null) return null;
+  switch (verdict.status) {
+    case "usable":
+    case "empty":
+      return null;
+    case "unusable":
+      return ADVICE_CARD_XREF_UNUSABLE_BARS;
+    case "gap":
+      return ADVICE_CARD_XREF_GAP;
+    default: {
+      const unknownStatus: never = verdict;
+      void unknownStatus;
+      return ADVICE_CARD_XREF_UNUSABLE_BARS;
+    }
+  }
+}

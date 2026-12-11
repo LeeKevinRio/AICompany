@@ -136,13 +136,13 @@ function surfaces(
         bars: BARS,
         anchorSource: anchor.anchorSource,
         avgCost: anchor.avgCost,
-        barsUsability: evaluateDailyBarsUsability(BARS),
+        barsUsability: evaluateDailyBarsUsability(BARS, "TW"),
       }),
     ),
     panel: renderToStaticMarkup(
-      createElement(KeyLevelsPanel, { bars: BARS, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource, verdict: evaluateDailyBarsUsability(BARS) }),
+      createElement(KeyLevelsPanel, { bars: BARS, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource, verdict: evaluateDailyBarsUsability(BARS, "TW"), gapRuleApplicable: false }),
     ),
-    footer: buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS)),
+    footer: buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW")),
   };
 }
 
@@ -253,7 +253,7 @@ describe("resolveKeyLevelsAnchor — currency/market mismatch (XC-N4)", () => {
 
 describe("footer assertion is not vacuous", () => {
   it("the footer is non-empty and serialises its basis items; it takes the bars only (no holding state, no cost) and carries no cost-anchored wording", () => {
-    const footer = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS));
+    const footer = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW"));
     // ADR-0025 supplement 1 (T-10): the bars plus ONE more required-by-signature input, the anchor source
     // (the insufficient-data boolean has a default and is not counted). Nothing about cost or position size.
     expect(buildKeyLevelsFooterItems.length).toBe(3);

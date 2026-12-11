@@ -94,7 +94,7 @@ describe("LimitsCheckList — 清單層級，各條之上", () => {
 
   it("句子出現一次，在第一條之前，不在任何一條 <li> 內", () => {
     const html = renderToStaticMarkup(
-      createElement(LimitsCheckList, { limits, settingsFallbackNotice: NOTICE }),
+      createElement(LimitsCheckList, { limits, settingsFallbackNotice: NOTICE, barsPresentation: null }),
     );
     expect(html.split(NOTICE).length - 1).toBe(1);
     expect(html.indexOf(NOTICE)).toBeLessThan(html.indexOf("第 1 條"));
@@ -105,15 +105,15 @@ describe("LimitsCheckList — 清單層級，各條之上", () => {
   });
 
   it("沒有句子時不渲染任何揭露，清單其餘部分不變", () => {
-    const without = renderToStaticMarkup(createElement(LimitsCheckList, { limits }));
-    const withNull = renderToStaticMarkup(createElement(LimitsCheckList, { limits, settingsFallbackNotice: null }));
+    const without = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null }));
+    const withNull = renderToStaticMarkup(createElement(LimitsCheckList, { limits, settingsFallbackNotice: null, barsPresentation: null }));
     expect(withNull).toBe(without);
     expect(without).not.toContain("SENTINEL");
   });
 
   it("加上句子後，多出來的只有那一句（前端沒有加任何自己的字）", () => {
-    const without = renderToStaticMarkup(createElement(LimitsCheckList, { limits }));
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, settingsFallbackNotice: NOTICE }));
+    const without = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, settingsFallbackNotice: NOTICE, barsPresentation: null }));
     const line = renderToStaticMarkup(createElement(SettingsFallbackNoticeLine, { text: NOTICE, className: "mb-2" }));
     expect(html.replace(line, "")).toBe(without);
   });
@@ -304,6 +304,7 @@ describe("個股頁：主畫面與清單層級各一份，共兩份", () => {
         advice: response.advice!,
         lastBarDate: "2026-10-29",
         settingsFallbackNotice: response.settings_fallback_notice,
+        barsPresentation: null,
       }),
     );
     expect(noticeElements(main)).toHaveLength(1);
@@ -341,7 +342,7 @@ describe("E2：理由句在 downgrade_notices，blocked_action 為 null，現有
 
   it("建議卡顯示理由句，且不出現「加碼建議被風險上限擋下」", () => {
     const html = renderToStaticMarkup(
-      createElement(AdviceCardView, { advice: downgraded, lastBarDate: "2026-10-29" }),
+      createElement(AdviceCardView, { advice: downgraded, lastBarDate: "2026-10-29", barsPresentation: null }),
     );
     expect(html).toContain(E2_SENTENCE);
     expect(html).not.toContain("加碼建議被風險上限擋下");

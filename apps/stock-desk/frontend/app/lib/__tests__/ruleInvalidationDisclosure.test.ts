@@ -126,7 +126,7 @@ function renderDecisionCard(card: AdviceCard, held = true): string {
 }
 
 function renderSummary(card: AdviceCard, held: boolean): string {
-  return renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(card, held) }));
+  return renderToStaticMarkup(createElement(SummaryBody, { response: makeResponse(card, held), barsPresentation: null }));
 }
 
 function count(html: string, needle: string): number {
@@ -341,6 +341,7 @@ describe("AdviceCardView — 不渲染任何規則的失效條件，因此不出
           invalidation_conditions: [PROTECTION_INV, DEEP_INV],
         }),
         lastBarDate: null,
+        barsPresentation: null,
       }),
     );
     expect(html).not.toContain(PROTECTION_INV);

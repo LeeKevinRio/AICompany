@@ -18,6 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
   ADVICE_CARD_XREF_INSUFFICIENT_DATA,
+  ADVICE_CARD_XREF_UNUSABLE_BARS,
   ADVICE_OPPOSING_DIRECTIONS_NOTE,
   HELD_ACTION_LABELS,
   INSUFFICIENT_DATA_NO_EVALUATION,
@@ -334,8 +335,8 @@ describe("W-21 F-T16 / K-23: the whole page, every fixture, every verdict state"
       });
 
       it(`${f.name} / ${s.name}: operation summary equals the usable output; decision card keeps the disclaimer outside any <details>`, () => {
-        const usable = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsUnusable: false }));
-        const here = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsUnusable: s.unusable }));
+        const usable = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsPresentation: null}));
+        const here = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsPresentation: s.unusable ? "unusable" : null}));
         expect(here).toBe(usable);
 
         const card = renderDecisionCard(f.response, s, f.held);
@@ -379,7 +380,7 @@ describe("W-21 RC-1059: decision card and operation summary say the same thing o
         const title = `<span class="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">${HELD_ACTION_LABELS.insufficient_data}</span>`;
         const small = `<span class="text-sm text-neutral-400">${INSUFFICIENT_DATA_NO_EVALUATION}</span>`;
         const card = renderDecisionCard(f.response, s, f.held);
-        const summary = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsUnusable: s.unusable }));
+        const summary = renderToStaticMarkup(createElement(SummaryBody, { response: f.response, barsPresentation: s.unusable ? "unusable" : null}));
         for (const html of [card, summary]) {
           expect(html).toContain(title);
           expect(html).toContain(small);
@@ -440,7 +441,7 @@ describe("W-21 F-T16: opposing group keeps W-20, violated group keeps its violat
       const control: AdviceCard = { ...card, action: "hold" as CardAction, aggregated_action: "hold" as CardAction };
       for (const s of STATES) {
         const renderCard = (c: AdviceCard) =>
-          renderToStaticMarkup(createElement(AdviceCardView, { advice: c, lastBarDate: "2026-04-12", barsUnusable: s.unusable }));
+          renderToStaticMarkup(createElement(AdviceCardView, { advice: c, lastBarDate: "2026-04-12", barsPresentation: s.unusable ? "unusable" : null}));
         const row = (html: string) => {
           const sec = limitsSection(html);
           const li = sec.indexOf("第 2 條・");
@@ -543,13 +544,16 @@ describe("W-21 F-T13: non-insufficient cards never show W-21 and keep the curren
     }
   });
 
-  it("C-4: in every verdict state the first line is byte-identical to the current ADVICE_CARD_XREF_TO_SUMMARY line", () => {
+  it("C-4: usable, empty and missing verdicts keep the byte-identical ADVICE_CARD_XREF_TO_SUMMARY first line; an unusable verdict shows W-19 (H-3)", () => {
     for (const [name, response] of OTHERS) {
       for (const s of STATES) {
         const html = renderPage(s.bars, response);
         expect(html, `${name} / ${s.name}`).not.toContain(W21);
+        // ADR-0045 F-3 (H-3, supplement 1 2.1 first row, RC-975): the unusable verdict gets the W-19 unusable
+        // sentence; the other states are unchanged.
+        const first = s.unusable ? ADVICE_CARD_XREF_UNUSABLE_BARS : ADVICE_CARD_XREF_TO_SUMMARY;
         expect(adviceRegion(html), `${name} / ${s.name}`).toContain(
-          `${CONTAINER_OPEN}<p class="${XREF_CLASS}">${ADVICE_CARD_XREF_TO_SUMMARY}</p>`,
+          `${CONTAINER_OPEN}<p class="${XREF_CLASS}">${first}</p>`,
         );
       }
     }

@@ -144,14 +144,14 @@ describe("LimitsCheckList (#2', S1/S1', I-2)", () => {
   const limits = [limit({}), limit({ index: 3, id: "gross_exposure", name: "總曝險上限", status: "passed" })];
 
   it("puts the shared sentence under cap 1's 觀察值／上限 line and nowhere else", () => {
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, cap1MigrationNotice: NOTICE }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, cap1MigrationNotice: NOTICE, barsPresentation: null }));
     expect(html.split(NOTICE).length - 1).toBe(1);
     const cap1 = html.slice(0, html.indexOf("</li>"));
     expect(cap1.indexOf(NOTICE)).toBeGreaterThan(cap1.indexOf("上限：10.00%"));
   });
 
   it("renders no notice without one", () => {
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null }));
     expect(html).not.toContain(NOTICE);
   });
 });

@@ -28,13 +28,13 @@ function flatBars(n: number, price: number): Bar[] {
 
 describe("computeKeyLevels — 邊界與退化", () => {
   it("空序列回傳 null", () => {
-    expect(computeKeyLevels([], evaluateDailyBarsUsability([]))).toBeNull();
+    expect(computeKeyLevels([], evaluateDailyBarsUsability([], "TW"))).toBeNull();
   });
 
   it("含非數字 bar 整批拒算（不混算壞資料）", () => {
     const bars = flatBars(70, 100);
     bars[10] = { ...bars[10]!, close: "not-a-number" };
-    expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).toBeNull();
+    expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
   });
 
   describe("close/high/low <= 0 整批拒算", () => {
@@ -51,7 +51,7 @@ describe("computeKeyLevels — 邊界與退化", () => {
           it(`${field} = ${bad} at the ${where} bar -> null`, () => {
             const bars = flatBars(70, 100);
             bars[idx] = { ...bars[idx]!, [field]: bad };
-            expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).toBeNull();
+            expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
           });
         }
       }
@@ -59,12 +59,12 @@ describe("computeKeyLevels — 邊界與退化", () => {
 
     it("tiny positive values on every field still compute", () => {
       const bars = flatBars(70, 0.0001).map((b) => ({ ...b, high: "0.0002", low: "0.00005" }));
-      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).not.toBeNull();
+      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).not.toBeNull();
     });
   });
 
   it("bar 數不足時逐欄位退化為 null 而非造數", () => {
-    const levels = computeKeyLevels(flatBars(10, 100), evaluateDailyBarsUsability(flatBars(10, 100)));
+    const levels = computeKeyLevels(flatBars(10, 100), evaluateDailyBarsUsability(flatBars(10, 100), "TW"));
     expect(levels).not.toBeNull();
     expect(levels!.ma20).toBeNull();
     expect(levels!.ma60).toBeNull();
@@ -80,7 +80,7 @@ describe("computeKeyLevels — 邊界與退化", () => {
     const bars = Array.from({ length: 70 }, (_, i) =>
       bar(isoDay(i), 100, 100, 100),
     );
-    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"));
     expect(levels!.rangePositionPct).toBeNull();
   });
 });
@@ -89,7 +89,7 @@ describe("computeKeyLevels — 數值正確性", () => {
   it("均線、位階、乖離與 ATR 按定義計算", () => {
     // 前 60 根 100，最後 10 根 110：MA20 = (10*100+10*110)/20 = 105
     const bars = [...flatBars(60, 100), ...Array.from({ length: 10 }, (_, i) => bar(isoDay(60 + i), 110))];
-    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))!;
     expect(levels.close).toBe(110);
     expect(levels.ma20).toBeCloseTo(105);
     // MA60 = (50*100 + 10*110)/60
@@ -105,7 +105,7 @@ describe("computeKeyLevels — 數值正確性", () => {
 
   it("以最新收盤為錨(持有與未持有相同),2×ATR 與 -8% 取較緊者(較高價)為建議停損", () => {
     const bars = flatBars(70, 100);
-    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))!;
     expect(levels.anchorPrice).toBe(100);
     expect(levels.anchorPrice).toBe(levels.close);
     // ATR=2 → atr 停損 96；-8% 停損 92；建議 = 96（較緊）
@@ -121,13 +121,13 @@ describe("computeKeyLevels — 數值正確性", () => {
     // Same bars, any cost the position might have: the levels are one function of the bars alone.
     expect(computeKeyLevels.length).toBe(2);
     const bars = flatBars(70, 100);
-    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))!;
     // Cost 80 (profit) or 130 (loss) used to move the anchor to the cost; now it cannot.
     expect(levels.anchorPrice).toBe(100);
     expect(levels.stopSuggested).toBeCloseTo(96);
     expect(levels.target2R).toBeCloseTo(108);
     expect(levels.targetFixedPct).toBeCloseTo(120);
-    expect(JSON.stringify(computeKeyLevels(bars, evaluateDailyBarsUsability(bars)))).toBe(JSON.stringify(levels));
+    expect(JSON.stringify(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW")))).toBe(JSON.stringify(levels));
   });
 });
 
@@ -153,9 +153,11 @@ describe("computeKeyLevels — 持有分支的錨點恆為最新收盤(B0 / R-6 
     for (let seed = 1; seed <= 400; seed++) {
       const n = 1 + (seed % 90);
       const base = [0.5, 12, 100, 1027.25, 5000][seed % 5]!;
-      const vol = [0.001, 0.02, 0.2, 0.6][seed % 4]!;
+      // I-1 (ADR-0045 F-3): the last volatility was 0.6 (up to 30% close-to-close); it is levelled to 0.2 so every series
+      // stays below the G-rule limit and the property keeps its meaning (the expectation is unchanged).
+      const vol = [0.001, 0.02, 0.2, 0.2][seed % 4]!;
       const bars = series(seed, n, base, vol);
-      const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
+      const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))!;
       expect(levels).not.toBeNull();
       const lastClose = Number.parseFloat(bars[bars.length - 1]!.close);
       expect(levels.close).toBe(lastClose);
@@ -172,7 +174,7 @@ describe("computeKeyLevels — 持有分支的錨點恆為最新收盤(B0 / R-6 
 
   it("ATR 為 0 的全平序列:停損等於最新收盤(相等不算越過)", () => {
     const flat = Array.from({ length: 70 }, (_, i) => bar(isoDay(i), 100, 100, 100));
-    const levels = computeKeyLevels(flat, evaluateDailyBarsUsability(flat))!;
+    const levels = computeKeyLevels(flat, evaluateDailyBarsUsability(flat, "TW"))!;
     expect(levels.atr14).toBe(0);
     expect(levels.stopSuggested).toBe(levels.close);
     expect(levels.target2R).toBe(levels.close);

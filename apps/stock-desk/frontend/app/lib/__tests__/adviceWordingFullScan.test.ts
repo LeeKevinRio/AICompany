@@ -142,6 +142,14 @@ const FUNCTION_CALLS: Readonly<Record<string, readonly FunctionCall[]>> = {
     { args: [true, "unusable"] },
     { args: [false, null], returnsNull: true },
   ],
+  // W-19 second layer (ADR-0045 F-3, RC-1016 item 6): the verdict is the only input.
+  pickAdviceCardXrefVerdictLayer: [
+    { args: [{ status: "unusable" }] },
+    { args: [{ status: "gap", suspects: [{ previousDate: "2026-01-02", date: "2026-01-03", changePct: 12 }] }] },
+    { args: [{ status: "usable" }], returnsNull: true },
+    { args: [{ status: "empty" }], returnsNull: true },
+    { args: [null], returnsNull: true },
+  ],
   summaryConfidenceLabel: [{ args: ["low"] }, { args: ["medium"] }, { args: ["high"] }],
 };
 

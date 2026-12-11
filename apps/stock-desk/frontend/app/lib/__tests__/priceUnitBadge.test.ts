@@ -198,7 +198,7 @@ function renderBody(
       anchorSource: "close-not-held",
       avgCost: null,
       // X-4: the page's one verdict for the same bars, handed through.
-      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars) : null,
+      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars, "TW") : null,
       ...props,
     }),
   );
@@ -206,19 +206,20 @@ function renderBody(
 
 function renderKeyLevels(bars: Bar[], market: string | undefined): string {
   return renderToStaticMarkup(
-    createElement(KeyLevelsPanel, { bars, avgCost: null, anchorSource: "close-not-held", market, verdict: evaluateDailyBarsUsability(bars) }),
+    createElement(KeyLevelsPanel, { bars, avgCost: null, anchorSource: "close-not-held", market, verdict: evaluateDailyBarsUsability(bars, "TW"), gapRuleApplicable: false }),
   );
 }
 
 function renderEntry(bars: Bar[] | null, market: string | undefined): string {
-  const levels = bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
+  const levels = bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"));
   return renderToStaticMarkup(
     createElement(EntryObservationPanel, {
-      observation: evaluateEntryObservation(levels, null, null, null, bars === null ? null : evaluateDailyBarsUsability(bars)),
+      observation: evaluateEntryObservation(levels, null, null, null, bars === null ? null : evaluateDailyBarsUsability(bars, "TW")),
       rangeBarCount: levels?.rangeBarCount ?? null,
       dataAsOfDates: { bars: null, signals: null, advice: null },
       market,
       bars,
+      barsPresentation: null,
     }),
   );
 }
@@ -797,7 +798,7 @@ describe("F7-R5 — 'every printed price has a unit' with its exceptions spelled
 
   it("footer-buildBasisClose exception is real: the footer prints the close and carries no chip; the block chips are the four counted above", () => {
     const html = renderPage({ market: "US", bars: barsResponse(makeBars(100)), advice: makeAdvice(), signals: SIGNALS_OK });
-    const close = computeKeyLevels(makeBars(100), evaluateDailyBarsUsability(makeBars(100)))?.close;
+    const close = computeKeyLevels(makeBars(100), evaluateDailyBarsUsability(makeBars(100), "TW"))?.close;
     expect(close).toBeDefined();
     const footerStart = html.lastIndexOf("<footer");
     expect(footerStart).toBeGreaterThan(-1);

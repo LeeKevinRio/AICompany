@@ -133,7 +133,7 @@ function renderCard(
 ): string {
   return renderToStaticMarkup(
     createElement(DecisionCardBody, {
-      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars) : null,
+      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars, "TW") : null,
       ...props,
     }),
   );
@@ -539,7 +539,7 @@ describe("DecisionCardBody — 0.0% 邊界與 aria-label", () => {
           bars,
           anchorSource: "cost",
           avgCost: 120,
-          barsUsability: evaluateDailyBarsUsability(bars),
+          barsUsability: evaluateDailyBarsUsability(bars, "TW"),
         }),
       ),
     );
@@ -1040,7 +1040,7 @@ describe("DecisionCardBody — R-2-a：advice no_price 時不顯示任何 bars �
         // 1. Witness: computeKeyLevels now refuses the whole series when any
         // close/high/low is <= 0, so it returns null. The card-level guard below
         // is still asserted independently (defence in depth).
-        expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).toBeNull();
+        expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
 
         const props = {
           response: noPriceResponse(s.held),
@@ -1110,7 +1110,7 @@ describe("DecisionCardBody — bars holding a non-positive value (computeKeyLeve
   it("advice ok + a bar with low <= 0: close and stop cells print the dash, no unit chip, no distance sentence", () => {
     const bars = makeBars(80);
     bars[40] = { ...bars[40]!, low: "0" };
-    expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars))).toBeNull();
+    expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
     const html = renderCard({ response: makeResponse(), anchorSource: "close-not-held", avgCost: null, bars });
     expect(html).toContain(">—<");
     expect(html).not.toContain("價格單位");

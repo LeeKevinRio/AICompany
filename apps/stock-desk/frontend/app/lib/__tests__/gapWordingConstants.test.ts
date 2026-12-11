@@ -53,7 +53,12 @@ import {
   QUANTITY_UNUSABLE_BARS_CELL,
   buildDecisionCardGapLine1,
 } from "../decisionCardWording";
-import { ENTRY_NO_DATA_GAP_STATEMENT, ENTRY_NO_DATA_STATEMENT } from "../entryObservationWording";
+import {
+  ENTRY_BASIS_RULES,
+  ENTRY_NO_DATA_GAP_STATEMENT,
+  ENTRY_NO_DATA_STATEMENT,
+  buildEntryBasisRange,
+} from "../entryObservationWording";
 import {
   ADVICE_HIT_COUNT_GAP,
   ADVICE_HIT_COUNT_UNUSABLE_BARS,
@@ -463,5 +468,39 @@ describe("W-22 (RC-804, RC-1430, RC-1436; F-T20 constant layer)", () => {
     );
     expect(KEY_LEVELS_NO_DATA_STATEMENT).toBe("目前沒有可用的日線資料，本面板無法計算任何關鍵價位。");
     expect(KEY_LEVELS_USABLE_DETECTION_NOTICE).not.toContain(KEY_LEVELS_HEADER_UNADJUSTED_NOTICE);
+  });
+});
+
+describe("RC-803 rewrite and RC-860 rewrite (RC-1491, RC-1513, RC-1514): standing wording that must stay state-free", () => {
+  const RC803 = buildEntryBasisRange(252).qualifier ?? "";
+  const RC860 = ENTRY_BASIS_RULES.qualifier ?? "";
+  const C_TAIL = "台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。";
+
+  it("both depend on the same tail words and are not the old sentences", () => {
+    expect(buildEntryBasisRange(null).qualifier).toBe(RC803);
+    expect(RC803.endsWith("；" + C_TAIL)).toBe(true);
+    expect(RC860.endsWith("；" + C_TAIL)).toBe(true);
+  });
+
+  it("neither contains any negative term, banned wording, the three allow-list-only phrases or a state word", () => {
+    for (const [name, text] of [["RC-803", RC803], ["RC-860", RC860]] as const) {
+      for (const term of NEGATIVE_TERMS) expect(text, `${name} must not contain ${term}`).not.toContain(term);
+      for (const term of FRONTEND_FORBIDDEN_TERMS) expect(text, `${name} banned ${term}`).not.toContain(term);
+      for (const term of ["上述變動", "無法評估", "僅供追溯", "疑似", "跳空"]) expect(text, `${name} ${term}`).not.toContain(term);
+      expect(findBareRealtimeClaims(text), name).toEqual([]);
+    }
+  });
+
+  it("digits: the RC-860 rewrite is scanned whole; the RC-803 rewrite is scanned without its 「60 根」", () => {
+    expect(RC860).not.toMatch(/[0-9０-９]/);
+    expect(RC860).not.toMatch(/[%％]/);
+    const withoutThreshold = RC803.replace("60 根", "");
+    expect(withoutThreshold).not.toMatch(/[0-9０-９]/);
+    expect(withoutThreshold).not.toMatch(/[%％]/);
+  });
+
+  it("「沒有可用日線」 stays in both (it is the prefix of RC-803 and the B part of RC-860)", () => {
+    expect(RC803.startsWith("沒有可用日線")).toBe(true);
+    expect(RC860).toContain("沒有可用日線");
   });
 });

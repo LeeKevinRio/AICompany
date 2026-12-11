@@ -110,6 +110,7 @@ export function computeKeyLevels(bars: Bar[], verdict: DailyBarsUsability): KeyL
       break;
     case "unusable":
     case "empty":
+    case "gap":
       return null;
     default: {
       const unknownStatus: never = verdict;

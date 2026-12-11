@@ -1,4 +1,5 @@
 import type { AdviceCard } from "../../lib/types";
+import type { BarsPresentation } from "../../lib/dailyBarsUsability";
 import { actionRawLabel, formatNumber, formatPercent, ruleDirectionLabel } from "../../lib/format";
 import { directionShares, hasDirectionShareBar, ruleDirection } from "../../lib/ruleDirection";
 import { buildFooterGuidance } from "../../lib/footerDisclosureWording";
@@ -6,10 +7,14 @@ import { buildDataAsOfBadge } from "../../lib/oneLinerWording";
 import { ADVICE_CARD_TITLE } from "../../lib/sectionTitles";
 import { LimitsCheckList } from "./LimitsCheckList";
 import {
+  ADVICE_CARD_GAP_TOP_NOTE,
   ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE,
+  ADVICE_EVALUATION_ROW_GAP,
   ADVICE_EVALUATION_ROW_UNUSABLE_BARS,
   ADVICE_OPPOSING_DIRECTIONS_NOTE,
+  MATCHED_RULES_EMPTY_GAP,
   MATCHED_RULES_EMPTY_UNUSABLE_BARS,
+  MATCHED_RULES_HEADING_GAP,
   MATCHED_RULES_HEADING_UNUSABLE_BARS,
 } from "../../lib/adviceWording";
 
@@ -120,7 +125,7 @@ export function AdviceCardView({
   lastBarDate,
   cap1MigrationNotice = null,
   settingsFallbackNotice = null,
-  barsUnusable = false,
+  barsPresentation,
   held = null,
 }: {
   advice: AdviceCard;
@@ -130,8 +135,11 @@ export function AdviceCardView({
    * (`false`, `null`, `undefined`) is treated as a candidate card (fail-closed).
    */
   held?: boolean | null;
-  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable" (W-8, W-12, W-13, W-14). Absent = today's output. */
-  barsUnusable?: boolean;
+  /**
+   * ADR-delta F-1 / ADR-0045 F-3: how the page's ONE shared daily-bar verdict is presented (`null` = today's
+   * output, "unusable" = F-1 wording, "gap" = the gap wording; W-8, W-12, W-13, W-14). Required, no default.
+   */
+  barsPresentation: BarsPresentation;
   lastBarDate: string | null;
   /** `AdviceResponse.settings_fallback_notice`, passed through to `LimitsCheckList` (list level). */
   settingsFallbackNotice?: string | null;
@@ -143,20 +151,25 @@ export function AdviceCardView({
   // 風控 D-1 裁示 (b) 2026-10-04: same badge text as DecisionCard / OperationSummaryPanel, from the
   // same `/api/advice` DataMeta.last_bar_date; never `as_of` or `observation_window.end`.
   const dataAsOfBadge = buildDataAsOfBadge(lastBarDate);
+  // ADR-0045 F-3: "gap" hides what "unusable" hides, with the gap wording (5.1 gap column).
+  const barsHidden = barsPresentation !== null;
+  const isGap = barsPresentation === "gap";
 
   return (
     <div className="rounded-lg border border-neutral-800 p-5">
       {/* ADR-delta F-1 W-13: top of the card body, never inside a details element. */}
-      {barsUnusable && <p className="mb-2 text-sm text-neutral-300">{ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>}
+      {barsHidden && (
+        <p className="mb-2 text-sm text-neutral-300">{isGap ? ADVICE_CARD_GAP_TOP_NOTE : ADVICE_CARD_UNUSABLE_BARS_TOP_NOTE}</p>
+      )}
       {/*
         個股頁減負 FR-4 方向 A（風控預審 C5–C7；逐字審第一輪）：headline／信心等級／
         confidenceMeaning／disclaimer／建議數量區間／反面論點／失效條件 同進同退，
         全部移出本卡——它們在上方「操作摘要」完整且唯一呈現（C5/C6）。本卡收斂為
         純規則明細。
 
-        一眼一句 §2.6：`ADVICE_CARD_XREF_TO_SUMMARY`（R9 交叉引用句）改由外層
-        `<details>` 的 summary 第二行承載（見 `page.tsx`），本卡內不再重複渲染；
-        summary 已滿足「不可摺疊、可見」的呈現要求（summary 本身恆常可見）。
+        The cross-reference line is the first child of the outer details element's expanded content in
+        `page.tsx` (CEO 2026-09-19 moved it there from the summary); this card never renders it. The page
+        picks its wording by card kind and by the daily-bar verdict (W-19, W-21).
       */}
       {dataAsOfBadge !== null && <p className="mb-1 text-xs text-neutral-400">{dataAsOfBadge}</p>}
       <p className="text-xs text-neutral-400">
@@ -190,11 +203,21 @@ export function AdviceCardView({
       )}
 
       <Section
-        title={barsUnusable ? MATCHED_RULES_HEADING_UNUSABLE_BARS : `命中規則（${advice.matched_rules.length} 條）`}
+        title={
+          barsHidden
+            ? isGap
+              ? MATCHED_RULES_HEADING_GAP
+              : MATCHED_RULES_HEADING_UNUSABLE_BARS
+            : `命中規則（${advice.matched_rules.length} 條）`
+        }
       >
         {advice.matched_rules.length === 0 ? (
           <p className="text-sm text-neutral-400">
-            {barsUnusable ? MATCHED_RULES_EMPTY_UNUSABLE_BARS : "目前沒有規則命中。"}
+            {barsHidden
+              ? isGap
+                ? MATCHED_RULES_EMPTY_GAP
+                : MATCHED_RULES_EMPTY_UNUSABLE_BARS
+              : "目前沒有規則命中。"}
           </p>
         ) : (
           <ul className="space-y-2">
@@ -221,16 +244,12 @@ export function AdviceCardView({
       </Section>
 
       {/*
-        D2 item 3 (限制清單 #10 / 機會清單 D2): the backend has always computed
-        `direction_weights` and `has_conflict` (`app/advice/engine.py`,
-        verified) but neither ever reached this screen — a reader could not
-        tell whether opposing evidence matched alongside the winning
-        direction. Rendered as-is (no re-derivation): `direction_weights` is
-        the per-direction breakdown, `has_conflict` (`len(matched action
-        types) > 1`, not necessarily a different *direction* — see the
-        backend's own `_direction_weights`) is surfaced separately as its own
-        factual note rather than folded into a "conflict" claim the flag does
-        not always support.
+        D2 item 3 (限制清單 #10 / 機會清單 D2): the backend returns `direction_weights` and `has_conflict`
+        with every card (`app/advice/engine.py`, verified), and this section shows them as returned, with no
+        client-side re-derivation. `direction_weights` is the per-direction breakdown of the matched rules.
+        `has_conflict` means that more than one action type matched, which is not necessarily a different
+        *direction* (see the backend's own `_direction_weights`), so it is shown as its own factual note and
+        not folded into a claim of conflict.
       */}
       {advice.direction_weights.length > 0 && (
         <Section title="命中規則方向">
@@ -256,7 +275,7 @@ export function AdviceCardView({
             `has_conflict` only means "more than one matched action type", not
             necessarily an opposing *direction*; a real opposition is constructive
             and defensive both present. The sentence is shown regardless of the
-            daily-bar verdict (`barsUnusable`) and deliberately does not describe
+            daily-bar verdict (`barsPresentation`) and deliberately does not describe
             how the action in the operation summary above was chosen.
           */}
           {hasOpposingDirections(advice) && (
@@ -270,14 +289,14 @@ export function AdviceCardView({
           limits={advice.limits_check}
           cap1MigrationNotice={cap1MigrationNotice}
           settingsFallbackNotice={settingsFallbackNotice}
-          barsUnusable={barsUnusable}
+          barsPresentation={barsPresentation}
         />
       </Section>
 
       <Section title="資料完整度">
-        {barsUnusable ? (
+        {barsHidden ? (
           // ADR-delta F-1 W-8: the whole line is replaced (it held only the rule counts and the completeness).
-          <p className="text-sm text-neutral-400">{ADVICE_EVALUATION_ROW_UNUSABLE_BARS}</p>
+          <p className="text-sm text-neutral-400">{isGap ? ADVICE_EVALUATION_ROW_GAP : ADVICE_EVALUATION_ROW_UNUSABLE_BARS}</p>
         ) : (
           <p className="text-sm text-neutral-400">
             規則共 {advice.evaluation.total_rules} 條，可評估 {advice.evaluation.evaluated_rules}{" "}

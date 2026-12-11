@@ -833,7 +833,7 @@ describe("未經歷史驗證標示取代信心 chip（風控 2026-10-26 定稿 1
   const chipRe = new RegExp(`${CONFIDENCE_PREFIX}(?:<!-- -->)?中`);
   const mainOf = (html: string): string => html.slice(0, html.indexOf(OP_DETAILS));
   const render = (response: AdviceResponse): string =>
-    mainOf(renderToStaticMarkup(createElement(SummaryBody, { response })));
+    mainOf(renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null })));
 
   for (const held of [true, false]) {
     const branch = held ? "held" : "candidate";
@@ -887,7 +887,7 @@ describe("未經歷史驗證標示取代信心 chip（風控 2026-10-26 定稿 1
     }) as AdviceResponse;
     const noPrice = makeResponse({ status: "insufficient_data", reason: "資料不足，無法計算。", advice: null }) as AdviceResponse;
     for (const response of [noAction, noPrice]) {
-      expect(renderToStaticMarkup(createElement(SummaryBody, { response }))).not.toContain(UNVALIDATED_LABEL);
+      expect(renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }))).not.toContain(UNVALIDATED_LABEL);
     }
   });
 });
@@ -954,7 +954,7 @@ describe("buildSummaryFooterItems — 頁尾操作摘要組", () => {
     const model = buildOperationSummary(response);
     expect(model.kind).toBe("held");
     if (model.kind !== "held") return;
-    expect(buildSummaryFooterItems(response)).toEqual([model.required.asOfStatement, model.required.rulesStatement]);
+    expect(buildSummaryFooterItems(response, null)).toEqual([model.required.asOfStatement, model.required.rulesStatement]);
   });
 
   it("candidate: notComparableNote、coverageStatement、asOfStatement、rulesStatement 依序，且四句皆非空（一眼一句 §2.3 R2：candidateEvidenceNotice 回到面板主視圖，不再下沉頁尾）", () => {
@@ -962,7 +962,7 @@ describe("buildSummaryFooterItems — 頁尾操作摘要組", () => {
     const model = buildOperationSummary(response);
     expect(model.kind).toBe("candidate");
     if (model.kind !== "candidate") return;
-    const items = buildSummaryFooterItems(response);
+    const items = buildSummaryFooterItems(response, null);
     expect(items).toEqual([
       model.notComparableNote,
       model.coverageStatement,
@@ -979,11 +979,11 @@ describe("buildSummaryFooterItems — 頁尾操作摘要組", () => {
 
   it("no_price／no_action: []", () => {
     expect(
-      buildSummaryFooterItems(makeResponse({ status: "insufficient_data", reason: "x", advice: null }) as AdviceResponse),
+      buildSummaryFooterItems(makeResponse({ status: "insufficient_data", reason: "x", advice: null }) as AdviceResponse, null),
     ).toEqual([]);
     const noAction = makeResponse({ advice: makeCard({ action: "insufficient_data" }) }) as AdviceResponse;
     expect(buildOperationSummary(noAction).kind).toBe("no_action");
-    expect(buildSummaryFooterItems(noAction)).toEqual([]);
+    expect(buildSummaryFooterItems(noAction, null)).toEqual([]);
   });
 });
 
@@ -1047,7 +1047,7 @@ describe("basis 全頁只渲染一次（DOM，兩種 restores_compliance 情境�
     const cardHtml = renderToStaticMarkup(
       createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
-    const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     // 決策卡本身就是 basis 唯一的 role=alert 呈現處。
     expect(cardHtml).toContain('role="alert"');
     expect(countOccurrences(cardHtml, BASIS_ALERT)).toBe(1);
@@ -1064,7 +1064,7 @@ describe("basis 全頁只渲染一次（DOM，兩種 restores_compliance 情境�
     const cardHtml = renderToStaticMarkup(
       createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
-    const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     expect(cardHtml).not.toContain('role="alert"');
     expect(countOccurrences(cardHtml + summaryHtml, BASIS_NORMAL)).toBe(1);
   });
@@ -1087,7 +1087,7 @@ describe("disclaimer／confidenceMeaning 只在 <details> 內渲染（DOM，CEO 
   // disclaimer 仍只出現在 <details> 內，改為新的 DISCLAIMER 字面。
   it("held 分支：disclaimer 只出現在 <details> 片段內；confidenceMeaning 不渲染", () => {
     const response = makeResponse() as AdviceResponse;
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const details = detailsSlice(html);
     const disclaimer = "依固定規則產生的操作參考，規則與價位未經歷史驗證；可能有誤，照做也可能虧損，是否採用由你決定。日線收盤資料，非即時。";
     const meaning = "信心等級反映規則一致性與資料完整度，非勝率或機率";
@@ -1100,7 +1100,7 @@ describe("disclaimer／confidenceMeaning 只在 <details> 內渲染（DOM，CEO 
 
   it("candidate 分支：disclaimer 只出現在 <details> 片段內；confidenceMeaning 不渲染", () => {
     const response = makeResponse({ held: false }) as AdviceResponse;
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const disclaimer = "依固定規則產生的操作參考，規則與價位未經歷史驗證；可能有誤，照做也可能虧損，是否採用由你決定。日線收盤資料，非即時。";
     const meaning = "信心等級反映規則一致性與資料完整度，非勝率或機率";
     const main = html.slice(0, html.indexOf(OP_DETAILS));
@@ -1119,7 +1119,7 @@ describe("disclaimer／confidenceMeaning 只在 <details> 內渲染（DOM，CEO 
 describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RULE_BASIS_PREFIX／NOT_HELD_BADGE／QUANTITY_RANGE_ABSENT_SHORT／INSUFFICIENT_DATA_NO_EVALUATION）", () => {
   it("held 分支：主視圖含 RULE_SOURCE_CHIP、CONFIDENCE_PREFIX+信心字、RULE_BASIS_PREFIX+規則名，不含舊「規則評估：」複合詞；詳細內也不再渲染該行（L-11 (d)）", () => {
     const response = makeResponse() as AdviceResponse;
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const main = html.slice(0, html.indexOf(OP_DETAILS));
     expect(main).toContain(RULE_SOURCE_CHIP);
     // 字面更新（2026-10-26 1-L）：信心 chip 換成常駐「未經歷史驗證」。
@@ -1163,7 +1163,7 @@ describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RU
         matched_rules: base.matched_rules.map((rule) => ({ ...rule, action })),
       });
       const response = makeResponse({ advice: card }) as AdviceResponse;
-      const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+      const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
       const detailsIdx = html.indexOf(OP_DETAILS);
       expect(detailsIdx).toBeGreaterThan(-1);
       const details = html.slice(detailsIdx);
@@ -1185,7 +1185,7 @@ describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RU
     const cardHtml = renderToStaticMarkup(
       createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const main = html.slice(0, html.indexOf(OP_DETAILS));
     const details = html.slice(html.indexOf(OP_DETAILS));
     expect(cardHtml).toContain(QUANTITY_RANGE_ABSENT_SHORT);
@@ -1199,7 +1199,7 @@ describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RU
       held: false,
       advice: makeCard({ action: "hold", matched_rules: [], counterarguments: [], invalidation_conditions: [] }),
     }) as AdviceResponse;
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const main = html.slice(0, html.indexOf(OP_DETAILS));
     const details = html.slice(html.indexOf(OP_DETAILS));
     expect(main).toContain(NOT_HELD_BADGE);
@@ -1210,7 +1210,7 @@ describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RU
 
   it("no_action 分支：主視圖大字為 HELD_ACTION_LABELS.insufficient_data（「資料不足」）＋常駐 INSUFFICIENT_DATA_NO_EVALUATION，不含 RULE_SOURCE_CHIP；舊字面只在 <details>", () => {
     const response = makeResponse({ advice: makeCard({ action: "insufficient_data", quantity_range: null }) }) as AdviceResponse;
-    const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
+    const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }));
     const main = html.slice(0, html.indexOf(OP_DETAILS));
     const details = html.slice(html.indexOf(OP_DETAILS));
     expect(main).toContain(HELD_ACTION_LABELS.insufficient_data);

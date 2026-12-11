@@ -61,7 +61,7 @@ vi.mock("../dailyBarsUsability", async (importOriginal) => {
   return {
     ...real,
     evaluateDailyBarsUsability: (bars: readonly Bar[]) =>
-      forced.value === undefined ? real.evaluateDailyBarsUsability(bars) : forced.value,
+      forced.value === undefined ? real.evaluateDailyBarsUsability(bars, "TW") : forced.value,
   };
 });
 

@@ -52,7 +52,7 @@ describe("F-T8 baseline snapshots, daily bars usable", () => {
     });
 
     it(`${name}: operation summary`, () => {
-      expect(renderToStaticMarkup(createElement(SummaryBody, { response }))).toMatchSnapshot();
+      expect(renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: null }))).toMatchSnapshot();
     });
 
     it(`${name}: advice card`, () => {
@@ -65,6 +65,7 @@ describe("F-T8 baseline snapshots, daily bars usable", () => {
           cap1MigrationNotice: null,
           settingsFallbackNotice: null,
           held: response.held,
+          barsPresentation: null,
         }),
       );
       expect(html).toMatchSnapshot();

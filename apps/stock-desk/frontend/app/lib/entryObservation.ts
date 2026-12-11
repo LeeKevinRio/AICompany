@@ -63,10 +63,15 @@ function fin(n: number | null | undefined): number | null {
  * client-side key levels. It only reads the shared verdict from
  * `evaluateDailyBarsUsability` (handed in by the page, never recomputed here).
  * It is deliberately an allow-list: only an explicit "usable" opens it.
- * "unusable", "empty", a missing verdict (`null`: bars not loaded, error, not
- * `ok`), `undefined` and any status added in the future (default branch) all
- * keep it shut. Zero bars is its own verdict ("empty"), so no key-levels
- * detour is needed. No bar values are scanned here and no backend status is
+ * "unusable", "empty", "gap", a missing verdict (`null`: bars not loaded, error,
+ * not `ok`), `undefined` and any status added in the future (default branch)
+ * all keep it shut. Zero bars is its own verdict ("empty"), so no key-levels
+ * detour is needed. "gap" is shut by ADR-0045 section 3 on its own (ADR-0045
+ * section 4 (c)): it is NOT decided as a side effect of `computeKeyLevels`
+ * returning null, and it is the reason every rules, momentum and volume
+ * result is "unavailable" with `observed` and `reference` null (RC-862 (g)
+ * flipped for "gap"). The shut-gate guard further down stays even once the
+ * backend applies the same verdict (ADR-0045 section 4 (f)). No bar values are scanned here and no backend status is
  * consulted: backend statuses may only make a result stricter, never replace
  * this gate.
  */
@@ -77,6 +82,7 @@ function isBarsGateOpen(usability: DailyBarsUsability | null | undefined): boole
       return true;
     case "unusable":
     case "empty":
+    case "gap":
       return false;
     default: {
       const unknownStatus: never = usability;

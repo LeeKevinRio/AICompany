@@ -11,13 +11,14 @@ import * as verdictModule from "../dailyBarsUsability";
 import {
   BARS_VERDICT_VERSION,
   evaluateDailyBarsUsability,
+  isGapRuleApplicable,
   listBarsViolations,
   type DailyBarsUsability,
 } from "../dailyBarsUsability";
 import { evaluateEntryObservation } from "../entryObservation";
 import { computeKeyLevels } from "../keyLevels";
 import type { AdviceCard, SignalsPayload } from "../types";
-import { GOLDEN_CASES, mk } from "./fixtures/barsVerdictGolden";
+import { F2_GOLDEN_CASES, G_GOLDEN_CASES, GOLDEN_CASES, mk } from "./fixtures/barsVerdictGolden";
 import { stripComments } from "./wordingScanHelpers";
 
 const NINE_WORDS = ["資料錯誤", "損壞", "重新抓取", "暫", "恢復", "後端", "照常", "無效", "不要依據"];
@@ -45,27 +46,50 @@ describe("F-T6: version and golden fixture", () => {
 
   for (const c of GOLDEN_CASES) {
     it(`golden: ${c.name}`, () => {
-      expect(evaluateDailyBarsUsability(c.bars).status).toBe(c.status);
+      const verdict = evaluateDailyBarsUsability(c.bars, c.market);
+      expect(verdict.status).toBe(c.status);
       expect(listBarsViolations(c.bars)).toEqual(c.violations);
+      if (verdict.status === "gap") {
+        // F-T6 addendum: dates exactly, the observed change within 1e-9 (the float form is not part of the contract).
+        expect(verdict.suspects.length, c.name).toBe(c.suspects?.length);
+        verdict.suspects.forEach((got, k) => {
+          const want = c.suspects?.[k];
+          expect(got.previousDate, c.name).toBe(want?.previousDate);
+          expect(got.date, c.name).toBe(want?.date);
+          expect(Math.abs(got.changePct - (want?.changePct ?? Number.NaN)), c.name).toBeLessThanOrEqual(1e-9);
+        });
+      } else {
+        expect(c.suspects, c.name).toBeUndefined();
+        expect(Object.keys(verdict), c.name).toEqual(["status"]);
+      }
     });
   }
 
-  it("property: unusable <=> non-empty batch with a non-empty list; the list of [] is []", () => {
+  it("the golden fixture is the F-2 cases followed by the G cases, the F-2 part unchanged in order", () => {
+    expect(GOLDEN_CASES).toEqual([...F2_GOLDEN_CASES, ...G_GOLDEN_CASES]);
+    expect(F2_GOLDEN_CASES.every((c) => c.market === "TW")).toBe(true);
+  });
+
+  it("property: unusable <=> non-empty batch with a non-empty list; usable or gap <=> non-empty with an empty list; gap only where the G rule applies", () => {
     for (const c of GOLDEN_CASES) {
-      const status = evaluateDailyBarsUsability(c.bars).status;
+      const status = evaluateDailyBarsUsability(c.bars, c.market).status;
       const list = listBarsViolations(c.bars);
       expect(status === "unusable", c.name).toBe(c.bars.length > 0 && list.length > 0);
-      expect(status === "usable", c.name).toBe(c.bars.length > 0 && list.length === 0);
+      // H-9 (ADR-0045 F-3): the usable row now also covers "gap".
+      expect(status === "usable" || status === "gap", c.name).toBe(c.bars.length > 0 && list.length === 0);
       expect(status === "empty", c.name).toBe(c.bars.length === 0);
+      if (status === "gap") expect(isGapRuleApplicable(c.market), c.name).toBe(true);
     }
     expect(listBarsViolations([])).toEqual([]);
   });
 
-  it("the golden fixture covers every rule, every status, and keeps usable cases within the 11% adjacent-close limit", () => {
+  it("the golden fixture covers every rule, every status, and keeps the F-2 usable cases within the 11% adjacent-close limit", () => {
     const codes = new Set(GOLDEN_CASES.flatMap((c) => c.violations.map((x) => x.code)));
     expect([...codes].sort()).toEqual(["V-1", "V-2", "V-3", "V-4", "V-5"]);
-    expect(new Set(GOLDEN_CASES.map((c) => c.status))).toEqual(new Set(["usable", "unusable", "empty"]));
-    for (const c of GOLDEN_CASES.filter((x) => x.status === "usable")) {
+    // H-10 (ADR-0045 F-3): four statuses now, gap included.
+    expect(new Set(GOLDEN_CASES.map((c) => c.status))).toEqual(new Set(["usable", "unusable", "empty", "gap"]));
+    // H-11: the float 11% guard keeps running over the F-2 cases only; the G cases are protected by exact assertions.
+    for (const c of F2_GOLDEN_CASES.filter((x) => x.status === "usable")) {
       for (let i = 1; i < c.bars.length; i++) {
         const prev = Number.parseFloat(c.bars[i - 1]!.close);
         const cur = Number.parseFloat(c.bars[i]!.close);
@@ -75,11 +99,24 @@ describe("F-T6: version and golden fixture", () => {
   });
 
   it("no golden price string is a number followed by non-numeric characters", () => {
-    for (const c of GOLDEN_CASES) {
+    // H-12: the F-2 cases keep the old pattern; the G cases may only use a plain decimal or a `str(Decimal)` scientific
+    // form, and all four prices of a bar are the same string.
+    for (const c of F2_GOLDEN_CASES) {
       for (const b of c.bars) {
         for (const raw of [b.open, b.high, b.low, b.close]) {
           if (typeof raw !== "string" || raw === "") continue;
           if (Number.isFinite(Number.parseFloat(raw))) expect(raw, c.name).toMatch(/^-?\d+(\.\d+)?$/);
+        }
+      }
+    }
+    for (const c of G_GOLDEN_CASES) {
+      for (const b of c.bars) {
+        expect(new Set([b.open, b.high, b.low, b.close]).size, c.name).toBe(1);
+        for (const raw of [b.open, b.high, b.low, b.close]) {
+          if (typeof raw !== "string" || raw === "") continue;
+          if (Number.isFinite(Number.parseFloat(raw))) {
+            expect(/^\d+(\.\d+)?$/.test(raw) || /^\d(\.\d+)?E[-+]\d+$/.test(raw), `${c.name}: ${raw}`).toBe(true);
+          }
         }
       }
     }
@@ -89,52 +126,52 @@ describe("F-T6: version and golden fixture", () => {
 describe("F-T3: V-1 to V-5, status and the complete list in one assertion", () => {
   it("a clean batch is usable with an empty list", () => {
     const bars = [mk("2026-01-02"), mk("2026-01-05")];
-    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "usable" });
+    expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "usable" });
     expect(listBarsViolations(bars)).toEqual([]);
   });
 
   it("zero bars is empty with an empty list", () => {
-    expect(evaluateDailyBarsUsability([])).toEqual({ status: "empty" });
+    expect(evaluateDailyBarsUsability([], "TW")).toEqual({ status: "empty" });
     expect(listBarsViolations([])).toEqual([]);
   });
 
   it("every price field is checked by V-1 (open included)", () => {
     for (const field of ["open", "high", "low", "close"] as const) {
       const bars = [mk("2026-01-02", { [field]: "abc" })];
-      expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "unusable" });
+      expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "unusable" });
       expect(listBarsViolations(bars)).toEqual([{ date: "2026-01-02", field, code: "V-1" }]);
     }
   });
 
   it("V-3 equality boundary passes: open = low, open = high, close = low, close = high, high = low", () => {
     for (const patch of [{ open: "95" }, { open: "105" }, { close: "95" }, { close: "105" }]) {
-      expect(evaluateDailyBarsUsability([mk("2026-01-02", patch)])).toEqual({ status: "usable" });
+      expect(evaluateDailyBarsUsability([mk("2026-01-02", patch)], "TW")).toEqual({ status: "usable" });
     }
     expect(
-      evaluateDailyBarsUsability([mk("2026-01-02", { open: "100", high: "100", low: "100", close: "100" })]),
+      evaluateDailyBarsUsability([mk("2026-01-02", { open: "100", high: "100", low: "100", close: "100" })], "TW"),
     ).toEqual({ status: "usable" });
   });
 
   it("V-3 just outside the boundary fails", () => {
     for (const patch of [{ open: "94.99" }, { open: "105.01" }, { close: "94.99" }, { close: "105.01" }, { high: "94", low: "96" }]) {
-      expect(evaluateDailyBarsUsability([mk("2026-01-02", patch)]), JSON.stringify(patch)).toEqual({ status: "unusable" });
+      expect(evaluateDailyBarsUsability([mk("2026-01-02", patch)], "TW"), JSON.stringify(patch)).toEqual({ status: "unusable" });
     }
   });
 
   it("V-4: missing, empty string, numeric string, NaN, 1.5 and negative volumes are unusable; 0 and integers are usable", () => {
     for (const volume of [undefined, null, "", "1000", Number.NaN, Number.POSITIVE_INFINITY, 1.5, -1]) {
       const bars = [mk("2026-01-02", { volume })];
-      expect(evaluateDailyBarsUsability(bars), String(volume)).toEqual({ status: "unusable" });
+      expect(evaluateDailyBarsUsability(bars, "TW"), String(volume)).toEqual({ status: "unusable" });
       expect(listBarsViolations(bars), String(volume)).toEqual([{ date: "2026-01-02", field: "volume", code: "V-4" }]);
     }
     for (const volume of [0, 1, 1000]) {
-      expect(evaluateDailyBarsUsability([mk("2026-01-02", { volume })])).toEqual({ status: "usable" });
+      expect(evaluateDailyBarsUsability([mk("2026-01-02", { volume })], "TW")).toEqual({ status: "usable" });
     }
   });
 
   it("V-5: duplicate and descending dates are unusable", () => {
-    expect(evaluateDailyBarsUsability([mk("2026-01-02"), mk("2026-01-02")])).toEqual({ status: "unusable" });
-    expect(evaluateDailyBarsUsability([mk("2026-01-05"), mk("2026-01-02")])).toEqual({ status: "unusable" });
+    expect(evaluateDailyBarsUsability([mk("2026-01-02"), mk("2026-01-02")], "TW")).toEqual({ status: "unusable" });
+    expect(evaluateDailyBarsUsability([mk("2026-01-05"), mk("2026-01-02")], "TW")).toEqual({ status: "unusable" });
     expect(listBarsViolations([mk("2026-01-02"), mk("2026-01-02")])).toEqual([
       { date: "2026-01-02", field: "date", code: "V-5" },
     ]);
@@ -143,21 +180,21 @@ describe("F-T3: V-1 to V-5, status and the complete list in one assertion", () =
   // 12-09 additions (task sheet, F-T3 supplement).
   it("(a) volume = 0 is usable and the list is []", () => {
     const bars = [mk("2026-01-02", { volume: 0 })];
-    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "usable" });
+    expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "usable" });
     expect(listBarsViolations(bars)).toEqual([]);
   });
 
   it("(b) a date that is not fixed-width YYYY-MM-DD is unusable, one V-5 per bar, the date copied as is (T-4(a))", () => {
     for (const date of ["2026-01-02T00:00:00", "2026-1-2"]) {
       const bars = [mk(date)];
-      expect(evaluateDailyBarsUsability(bars), date).toEqual({ status: "unusable" });
+      expect(evaluateDailyBarsUsability(bars, "TW"), date).toEqual({ status: "unusable" });
       expect(listBarsViolations(bars), date).toEqual([{ date, field: "date", code: "V-5" }]);
     }
   });
 
   it("(c) high < low records three V-3 entries on that bar, in the fixed sort order of T-1 item 5 (field open < high < low < close)", () => {
     const bars = [mk("2026-01-02", { high: "95", low: "105" })];
-    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "unusable" });
+    expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "unusable" });
     expect(listBarsViolations(bars)).toEqual([
       { date: "2026-01-02", field: "open", code: "V-3" },
       { date: "2026-01-02", field: "high", code: "V-3" },
@@ -181,16 +218,28 @@ describe("F-T3: V-1 to V-5, status and the complete list in one assertion", () =
   });
 });
 
-describe("F-T2: computeKeyLevels is null exactly for the empty and unusable verdicts", () => {
-  const cases: ReadonlyArray<readonly [string, ReturnType<typeof GOLDEN_CASES.slice>[number]["bars"]]> = GOLDEN_CASES.map(
-    (c) => [c.name, c.bars] as const,
-  );
-  for (const [name, bars] of cases) {
-    it(`${name}: null <=> verdict is empty or unusable`, () => {
-      const status = evaluateDailyBarsUsability(bars).status;
-      expect(computeKeyLevels([...bars], evaluateDailyBarsUsability([...bars])) === null).toBe(status === "empty" || status === "unusable");
+describe("F-T2 / F-T19: computeKeyLevels takes the verdict as a required second parameter and is null exactly for every verdict but usable", () => {
+  it("the signature has two parameters", () => {
+    expect(computeKeyLevels.length).toBe(2);
+  });
+
+  for (const c of GOLDEN_CASES) {
+    it(`${c.name}: null <=> verdict is empty, unusable or gap`, () => {
+      const verdict = evaluateDailyBarsUsability(c.bars, c.market);
+      const levels = computeKeyLevels([...c.bars], verdict);
+      expect(levels === null).toBe(verdict.status === "empty" || verdict.status === "unusable" || verdict.status === "gap");
     });
   }
+
+  it("a usable verdict with bars is never null; empty, unusable, gap and unknown verdicts are null for the very same bars", () => {
+    const bars = Array.from({ length: 70 }, (_, i) => mk(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)));
+    expect(computeKeyLevels(bars, { status: "usable" })).not.toBeNull();
+    const gap = { status: "gap", suspects: [{ previousDate: "2026-01-02", date: "2026-01-03", changePct: 12 }] } as const;
+    for (const verdict of [{ status: "empty" }, { status: "unusable" }, gap, { status: "something-else" }]) {
+      expect(computeKeyLevels(bars, verdict as DailyBarsUsability), JSON.stringify(verdict)).toBeNull();
+    }
+    expect(computeKeyLevels([], { status: "usable" })).toBeNull();
+  });
 });
 
 describe("F-T5: the entry gate is an allow-list of the verdict only", () => {
@@ -204,7 +253,7 @@ describe("F-T5: the entry gate is an allow-list of the verdict only", () => {
   const clean = Array.from({ length: 80 }, (_, i) =>
     mk(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { close: String(100 + (i % 3)) }),
   );
-  const levels = computeKeyLevels(clean, evaluateDailyBarsUsability(clean));
+  const levels = computeKeyLevels(clean, evaluateDailyBarsUsability(clean, "TW"));
 
   function momentum(verdict: unknown): string | undefined {
     // The unknown values are passed through `unknown` on purpose: the gate must stay shut for them at runtime.
@@ -223,13 +272,16 @@ describe("F-T5: the entry gate is an allow-list of the verdict only", () => {
   });
 
   it("empty, unusable, null, undefined and unknown values keep it shut", () => {
-    for (const verdict of [{ status: "empty" }, { status: "unusable" }, null, undefined, { status: "gap" }, { status: "x" }, {}]) {
+    // H-7 (ADR-0045 F-3): "gap" is a known member now (with its list); the same gate result, still shut. The list-less
+    // `{ status: "gap" }` stays in as a malformed value, which must keep the gate shut as well.
+    const gap = { status: "gap", suspects: [{ previousDate: "2026-01-02", date: "2026-01-03", changePct: 12 }] };
+    for (const verdict of [{ status: "empty" }, { status: "unusable" }, gap, null, undefined, { status: "gap" }, { status: "x" }, {}]) {
       expect(momentum(verdict), JSON.stringify(verdict)).toBe("unavailable");
     }
   });
 
   it("ok envelope with [] is judged empty and the gate stays shut", () => {
-    const verdict = evaluateDailyBarsUsability([]);
+    const verdict = evaluateDailyBarsUsability([], "TW");
     expect(verdict).toEqual({ status: "empty" });
     expect(momentum(verdict)).toBe("unavailable");
   });
@@ -258,14 +310,32 @@ describe("K-12: every non-test reader of the verdict status is an exhaustive swi
     }
   });
 
-  it("the four consumer files switch on the status with a never check and treat the default like unusable", () => {
-    for (const rel of ["lib/entryObservation.ts", "lib/keyLevels.ts", "position/[symbol]/page.tsx", "position/[symbol]/DecisionCard.tsx"]) {
+  // H-8 (ADR-0045 F-3, range item 18): the six places that read the verdict status.
+  const READERS = [
+    "lib/entryObservation.ts",
+    "lib/keyLevels.ts",
+    "lib/adviceWording.ts",
+    "position/[symbol]/page.tsx",
+    "position/[symbol]/DecisionCard.tsx",
+    "position/[symbol]/KeyLevelsPanel.tsx",
+  ];
+
+  it("the six reading places switch on the status with a never check and treat the default like unusable", () => {
+    for (const rel of READERS) {
       const file = all.find((f) => f.path.endsWith(rel));
       expect(file, rel).toBeDefined();
       expect(file!.text, rel).toMatch(/switch \((\w+\??)\.status\)/);
       expect(file!.text, rel).toMatch(/: never = /);
       expect(file!.text, rel).toContain("default:");
     }
+  });
+
+  it("no other non-test file reads the verdict status: exactly those six files switch on a verdict status", () => {
+    const readers = all
+      .filter(({ path, text }) => !path.endsWith("lib/dailyBarsUsability.ts") && /case "usable":/.test(stripComments(text)))
+      .map(({ path }) => path.slice(root.length).replace(/\\/g, "/").replace(/^\//, ""))
+      .sort();
+    expect(readers).toEqual([...READERS].sort());
   });
 
   it("listBarsViolations is called only from dailyBarsUsability.ts", () => {

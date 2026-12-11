@@ -1251,7 +1251,7 @@ describe("個股頁減負 新字面與頁級揭露區守門", () => {
       "utf8",
     );
     const technical = pageSource.indexOf(`{TECHNICAL_ANALYSIS_TITLE}</h2>`);
-    const summary = pageSource.indexOf("<OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />");
+    const summary = pageSource.indexOf("<OperationSummaryPanel advice={advice} barsPresentation={barsPresentation} />");
     const keyLevels = pageSource.indexOf("<KeyLevelsPanel");
     const footer = pageSource.indexOf("<PageFooterDisclosures groups={footerGroups} />");
     const mainClose = pageSource.lastIndexOf("</main>");
@@ -1597,7 +1597,7 @@ describe("揭露下沉頁尾 守門", () => {
     // 六組 `items:` 各自接到對應 builder（風控第二次裁定後 required：下沉不得等同刪除）。
     for (const [title, needle] of [
       ["PAGE_LEVEL_DISCLOSURE_SECTION_TITLE", "items: [NON_REALTIME_NOTICE]"],
-      ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data, barsUnusable)"],
+      ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data, barsPresentation)"],
       ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars, dailyBarsUsability, keyLevelsAnchor.anchorSource, adviceInsufficient)"],
       ["TECHNICAL_ANALYSIS_TITLE", "buildTechnicalFooterItems(signals.data.signals)"],
       ["ADVICE_CARD_TITLE", "buildAdviceFooterItems(advice.data.advice)"],
@@ -1707,7 +1707,7 @@ describe("揭露下沉頁尾 守門", () => {
       open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     });
     const bars = Array.from({ length: 80 }, (_, i) => bar(i));
-    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars));
+    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars, "TW"));
     expect(items.slice(0, 7)).toEqual([
       KEY_LEVELS_PANEL_DISCLAIMER,
       KEY_LEVELS_HEADER_STALENESS_SELF_NOTICE,
@@ -1725,17 +1725,17 @@ describe("揭露下沉頁尾 守門", () => {
     ]);
     expect(items[19]).toBe(buildFooterSample(80, bars[79]!.date));
     // 位階不可計算時（< 60 根）不含位階≠估值句，其餘順序不變。
-    const short = buildKeyLevelsFooterItems(bars.slice(0, 40), evaluateDailyBarsUsability(bars.slice(0, 40)));
+    const short = buildKeyLevelsFooterItems(bars.slice(0, 40), evaluateDailyBarsUsability(bars.slice(0, 40), "TW"));
     expect(short.slice(0, 3)).toEqual([
       KEY_LEVELS_PANEL_DISCLAIMER,
       KEY_LEVELS_HEADER_STALENESS_SELF_NOTICE,
       KEY_LEVELS_HEADER_DASH_NOTICE,
     ]);
-    expect(buildKeyLevelsFooterItems([], evaluateDailyBarsUsability([]))).toEqual([]);
+    expect(buildKeyLevelsFooterItems([], evaluateDailyBarsUsability([], "TW"))).toEqual([]);
 
     // 操作摘要 builder：候選＝覆蓋度句（完整數字）＋規則版本句；no_price／no_action＝[]。
     const noPrice = { status: "insufficient_data", reason: "x", advice: null, held: false, position_ids: [], context_notes: [], data: { status: "fresh" }, as_of: null } as unknown as AdviceResponse;
-    expect(buildSummaryFooterItems(noPrice)).toEqual([]);
+    expect(buildSummaryFooterItems(noPrice, null)).toEqual([]);
   });
 
   it("風控 2026-10-04 required 3：越過算式兩行與 qualifier 同一 <li>、同字級同色；頁尾仍 11 條", () => {
@@ -1764,7 +1764,7 @@ describe("揭露下沉頁尾 守門", () => {
       date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
       open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     }));
-    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars));
+    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars, "TW"));
     expect(items.slice(9, 20)).toHaveLength(11);
     expect(items).toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE);
   });
@@ -2105,9 +2105,13 @@ describe("六項觀察條件 守門（T1～T14）", () => {
     // RC-700..RC-705: verbatim lock of the re-submitted wording (risk-approved).
     expect(ENTRY_NO_DATA_STATEMENT).toBe("目前六條條件均無法判定。");
     expect(ENTRY_NO_DATA_STATEMENT).not.toContain("不足");
-    const ENTRY_RANGE_QUALIFIER = "沒有可用日線、未滿 60 根或區間最高最低價相同時，本條無法判定。";
+    // ADR-0045 F-3 (RC-1490, RC-1491): the RC-803 rewrite, `toBe` the risk-final full text. "Prefix verbatim" does
+    // not include the closing 「。」 of the RC-700..RC-705 sentence (ruling 1); the tail is shared with the RC-860 rewrite.
+    const ENTRY_RANGE_QUALIFIER =
+      "沒有可用日線、未滿 60 根或區間最高最低價相同時，本條無法判定；台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。";
     expect(buildEntryBasisRange(null).qualifier).toBe(ENTRY_RANGE_QUALIFIER);
     expect(buildEntryBasisRange(252).qualifier).toBe(ENTRY_RANGE_QUALIFIER);
+    expect((buildEntryBasisRange(252).qualifier ?? "").startsWith("沒有可用日線、未滿 60 根或區間最高最低價相同時，本條無法判定；")).toBe(true);
     expect(LADDER_BAND_TAG).toBe("MA20 ±3%");
     expect(LADDER_BAND_NOTE).toBe("有「MA20 ±3%」標籤的列，價位皆在該範圍內。");
     expect(buildDefensiveHitsText(1)).toBe("命中 1 條");
@@ -2127,17 +2131,29 @@ describe("六項觀察條件 守門（T1～T14）", () => {
   });
 
   it("RC-860／RC-863：規則條件頁尾逐字鎖定，且與位階頁尾同詞「沒有可用日線」", () => {
+    // ADR-0045 F-3 (RC-1510, RC-1513): the RC-860 rewrite, `toBe` the risk-final full text.
     const RULES_QUALIFIER =
-      "未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定。";
+      "未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定；台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。";
     expect(ENTRY_BASIS_RULES.qualifier).toBe(RULES_QUALIFIER);
     expect((ENTRY_BASIS_RULES.qualifier ?? "").startsWith("未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立")).toBe(true);
     expect(ENTRY_BASIS_RULES.qualifier).toContain("不因未命中而視為成立");
-    for (const banned of ["壞值", "資料錯誤", "損壞", "後端", "仍", "照常", "取得", "跳空", "公司行動"]) {
+    // RC-1513 item 4: the nine RC-863 words plus 「疑似」.
+    for (const banned of ["壞值", "資料錯誤", "損壞", "後端", "仍", "照常", "取得", "跳空", "公司行動", "疑似"]) {
       expect(ENTRY_BASIS_RULES.qualifier, banned).not.toContain(banned);
     }
     // Same phrase as the range condition's footer, so the reader sees one concept.
     expect((buildEntryBasisRange(252).qualifier ?? "").startsWith("沒有可用日線")).toBe(true);
     expect(ENTRY_BASIS_RULES.qualifier).toContain("沒有可用日線");
+    // RC-1513 items 2, 3, 5, 6: the old sentence is the prefix up to the semicolon and no longer the whole text;
+    // the tail is identical in the RC-803 rewrite and the RC-860 rewrite (cross-constant same-wording lock).
+    const RC860_OLD = "未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定。";
+    const C_TAIL = "台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。";
+    expect((ENTRY_BASIS_RULES.qualifier ?? "").startsWith(RC860_OLD.slice(0, -1) + "；")).toBe(true);
+    expect(ENTRY_BASIS_RULES.qualifier).not.toContain(RC860_OLD);
+    expect(ENTRY_BASIS_RULES.qualifier).toBe(RC860_OLD.slice(0, -1) + "；" + C_TAIL);
+    expect((ENTRY_BASIS_RULES.qualifier ?? "").endsWith("；" + C_TAIL)).toBe(true);
+    expect((buildEntryBasisRange(252).qualifier ?? "").endsWith("；" + C_TAIL)).toBe(true);
+    expect((buildEntryBasisRange(null).qualifier ?? "").endsWith("；" + C_TAIL)).toBe(true);
     // Formulas stay exactly as they are today.
     expect(ENTRY_BASIS_RULES.formula).toEqual(["防禦型規則命中數＝本次規則評估中，方向為防禦型之命中規則筆數；門檻 ＝ 0"]);
     expect(ENTRY_BASIS_MOMENTUM.formula).toEqual(["RSI(14)＝14 期相對強弱指標；門檻：30 < RSI(14) < 70（不含端點）"]);
@@ -2204,7 +2220,7 @@ describe("六項觀察條件 守門（T1～T14）", () => {
   });
 
   it("T9（一眼一句 §2.1 改序）：位置——操作摘要 → 關鍵價位參考 → 六項觀察條件；頁尾組同序", () => {
-    const summary = pageSrc.indexOf("<OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />");
+    const summary = pageSrc.indexOf("<OperationSummaryPanel advice={advice} barsPresentation={barsPresentation} />");
     const keyLevels = pageSrc.indexOf("<KeyLevelsPanel");
     const entry = pageSrc.indexOf("<EntryObservationPanel");
     expect(summary).toBeGreaterThan(-1);
@@ -2555,7 +2571,7 @@ describe("決策卡（DecisionCard.tsx）新字面逐字釘住與位置守門", 
         bars,
         anchorSource: "cost",
         avgCost: 1000,
-        barsUsability: evaluateDailyBarsUsability(bars),
+        barsUsability: evaluateDailyBarsUsability(bars, "TW"),
       }),
     );
     expect(html).not.toContain("距現價");
@@ -2849,7 +2865,7 @@ describe("AdviceCardView 資料截至行（D-1 (b)）原始碼守門", () => {
     // N-156 (ADR-0032) adds a fourth, the list-level settings-fallback sentence,
     // from the same response; L-8 (RC-1087) adds `held` as the fifth. All five are pinned, in order.
     expect(pageSrc).toMatch(
-      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s+barsUnusable=\{barsUnusable\}\s+held=\{advice\.data\.held\}\s*\/>/,
+      /<AdviceCardView\s+advice=\{advice\.data\.advice\}\s+lastBarDate=\{advice\.data\.data\.last_bar_date\}\s+cap1MigrationNotice=\{advice\.data\.cap1_migration_notice\}\s+settingsFallbackNotice=\{advice\.data\.settings_fallback_notice\}\s+barsPresentation=\{barsPresentation\}\s+held=\{advice\.data\.held\}\s*\/>/,
     );
   });
 
