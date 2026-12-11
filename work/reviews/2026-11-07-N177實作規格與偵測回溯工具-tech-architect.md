@@ -2897,3 +2897,10 @@ force before this run.
 **版本**：`SCRIPT_VERSION` 改為 "3"，`schema_version` 維持 1。
 
 > 出處：`work/reviews/2026-12-11-PR-A回溯工具T9相容裁示-技術架構.md`（tech-architect 裁示，coordinator 逐字附加）。
+
+## 修訂九 附記（coordinator，2026-12-11；風控 RC-1753 轉記）
+
+- 風控同意 `2ecca5cd`（probe 同時辨識 T9 新舊格式）只需記錄、不送審；TA 所列觸發條件 (1)～(3) 照收。
+- 風控新增觸發條件 (4)：「同一事實以新舊格式寫入時，報表輸出相同」的前提不再成立——即 probe 測試 T5、T6 的參數化期望值被改掉、移除或標為 skip／xfail——即改為送審。
+- 風控對 RC-1667 第 3 項的補註：`rule_summary` 另有離線唯讀解析者 `scripts/n177_n190_backtrack_probe.py`（S11 對齊）；日後任何寫進 `rule_summary` 的模板改字，送審時須附 probe 對齊測試結果與新舊格式處置。
+- 出處：`work/reviews/2026-12-11-PR-A實作差異審查-RC1750至RC1755-風控.md`（RC-1753）。
