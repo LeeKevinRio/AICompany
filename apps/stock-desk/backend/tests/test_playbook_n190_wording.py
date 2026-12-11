@@ -4,7 +4,11 @@ Sources (ADR-0040 標頭「來源簡稱」):
 
 * [風控-1104] ``work/reviews/2026-11-04-N190重裁-風控.md`` -- N190-I and its two
   item formats;
-* [風控-1105] ``work/reviews/2026-11-05-N177修復與N190字面裁示-風控.md`` -- B-2, B-4.
+* [風控-1105] ``work/reviews/2026-11-05-N177修復與N190字面裁示-風控.md`` -- B-2, B-4 as
+  first ruled (the file itself is unchanged);
+* [風控-1211] ``work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md``
+  -- RC-1660-T5 / T6, B-4 and B-2 with their status and source parts rewritten
+  (RC-1656′ 第 1 點), which supersede the 1105 wording.
 
 B-1's three sentences are not implemented (ADR-0040 Decision 10, QB-13).
 """
@@ -20,7 +24,7 @@ from app.playbook import wording
 
 REPO = Path(__file__).resolve().parents[4]
 RULING_1104 = REPO / "work/reviews/2026-11-04-N190重裁-風控.md"
-RULING_1105 = REPO / "work/reviews/2026-11-05-N177修復與N190字面裁示-風控.md"
+RULING_1211 = REPO / "work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
 
@@ -50,10 +54,14 @@ RULED: dict[str, tuple[Path, str, bool]] = {
     ),
     "SETTLEMENT_EARLIER_SELL_BATCH_ITEM": (RULING_1104, "- 逐批列：「", False),
     "SETTLEMENT_EARLIER_SELL_SYMBOL_ITEM": (RULING_1104, "- S2 列：「", False),
-    "SAME_DAY_EARLIER_SP_EVALUATED_NOTE": (RULING_1105, "**B-4 只有 B 句時", True),
+    "SAME_DAY_EARLIER_SP_EVALUATED_NOTE": (
+        RULING_1211,
+        "RC-1660-T5 SAME_DAY_EARLIER_SP_EVALUATED_NOTE 逐字定稿",
+        True,
+    ),
     "SAME_DAY_EARLIER_M1_EVALUATED_NOTE": (
-        RULING_1105,
-        "**B-2 `INDEX_DATA_GAP_NOTE` 併入 (甲)",
+        RULING_1211,
+        "RC-1660-T6 SAME_DAY_EARLIER_M1_EVALUATED_NOTE 逐字定稿",
         True,
     ),
 }
@@ -136,16 +144,17 @@ def test_b2_and_b4_carry_no_forbidden_word(name: str) -> None:
 
 
 def test_b2_and_b4_take_structured_values_only() -> None:
+    """RC-1656′ 第 2 點: the label and the clause, never the raw status or source."""
     assert sorted(set(re.findall(r"{(\w+)}", wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE))) == [
         "data_date",
-        "source",
-        "status",
+        "source_clause",
+        "status_label",
         "symbol",
     ]
     assert sorted(set(re.findall(r"{(\w+)}", wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE))) == [
         "data_date",
-        "source",
-        "status",
+        "source_clause",
+        "status_label",
     ]
 
 

@@ -297,22 +297,24 @@ def _line(symbol: str, batch_no: int | None, rule_id: str, action: str) -> Direc
 
 def _holding_gap(snapshot: MarketSnapshot) -> str:
     return wording.DATA_GAP_HOLDING_NOTE.format(
-        symbol=snapshot.symbol, status=snapshot.data_status, source=snapshot.source
+        symbol=snapshot.symbol,
+        status_label=wording.data_status_label(snapshot.data_status),
+        source_clause=wording.data_source_clause(snapshot.source),
     )
 
 
 def _b4(snapshot: MarketSnapshot) -> str:
     return wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE.format(
         symbol=snapshot.symbol,
-        status=snapshot.data_status,
-        source=snapshot.source,
+        status_label=wording.data_status_label(snapshot.data_status),
+        source_clause=wording.data_source_clause(snapshot.source),
         data_date=snapshot.data_date.isoformat(),
     )
 
 
 def _a(count: int) -> str:
     return wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-        symbol="2330", status="cached_stale", line_count=count
+        symbol="2330", status_label="快取資料", line_count=count
     )
 
 
@@ -432,19 +434,23 @@ def test_no_snapshot_keeps_the_original_sentences() -> None:
 
 def test_b2_takes_the_place_of_the_index_status_branch_only() -> None:
     evaluation = _evaluation({}, [], index=_STALE_INDEX)
-    original = wording.INDEX_DATA_GAP_NOTE.format(status="cached_stale", source="yfinance")
+    original = wording.INDEX_DATA_GAP_NOTE.format(
+        status_label="快取資料", source_clause="（來源 yfinance）"
+    )
     position = evaluation.warnings.index(original)
     mark = _mark(MARK_KIND_M1, M1_MARK_SUBJECT, evaluation.execution_date, _STALE_INDEX.data_date)
 
     warnings = _render(evaluation, [], {mark}, markets={}, batches=[], index=_STALE_INDEX)
 
     assert warnings[position] == wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE.format(
-        status="cached_stale", source="yfinance", data_date=_STALE_INDEX.data_date.isoformat()
+        status_label="快取資料",
+        source_clause="（來源 yfinance）",
+        data_date=_STALE_INDEX.data_date.isoformat(),
     )
     assert original not in warnings
     # FAST_MARKET_* stay as the engine wrote them (風控 B-2).
-    assert [w for w in warnings if w.startswith("加權指數資料狀態為 cached_stale，")] == [
-        w for w in evaluation.warnings if w.startswith("加權指數資料狀態為 cached_stale，")
+    assert [w for w in warnings if w.startswith("加權指數資料狀態為「快取資料」，")] == [
+        w for w in evaluation.warnings if w.startswith("加權指數資料狀態為「快取資料」，")
     ]
 
 
@@ -452,7 +458,7 @@ def test_b2_does_not_replace_the_insufficient_data_branch_nor_render_without_a_m
     thin = helper.index(monthly_line=None)
     evaluation = _evaluation({}, [], index=thin)
     insufficient = wording.INDEX_DATA_GAP_NOTE.format(
-        status="insufficient_data", source=thin.source
+        status_label="資料不足", source_clause=f"（來源 {thin.source}）"
     )
     assert insufficient in evaluation.warnings
     mark = _mark(MARK_KIND_M1, M1_MARK_SUBJECT, evaluation.execution_date, thin.data_date)
@@ -485,13 +491,16 @@ def test_p1_a_reload_inside_the_cooldown_gets_b4_and_b2(tmp_path: Path) -> None:
     assert (stock.status, stock.is_within_ttl, stock.last_bar) == ("cached_stale", False, MON)
     assert (index.status, index.is_within_ttl, index.last_bar) == ("cached_stale", False, MON)
     b4 = wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE.format(
-        symbol="2330", status="cached_stale", source="twse", data_date=MON.isoformat()
+        symbol="2330",
+        status_label="快取資料",
+        source_clause="（來源 twse）",
+        data_date=MON.isoformat(),
     )
     b2 = wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE.format(
-        status="cached_stale", source="yfinance", data_date=MON.isoformat()
+        status_label="快取資料", source_clause="（來源 yfinance）", data_date=MON.isoformat()
     )
     assert b4 in second.warnings and b2 in second.warnings
     assert not any(w.startswith("【停損今日無法評估】2330 ") for w in second.warnings)
-    assert wording.INDEX_DATA_GAP_NOTE.format(status="cached_stale", source="yfinance") not in (
-        second.warnings
-    )
+    assert wording.INDEX_DATA_GAP_NOTE.format(
+        status_label="快取資料", source_clause="（來源 yfinance）"
+    ) not in (second.warnings)

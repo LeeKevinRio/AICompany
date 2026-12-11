@@ -72,37 +72,42 @@ def usable_calls(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[UsableCall]]:
 # --- small readers ----------------------------------------------------------------------
 
 
-def holding_gap(symbol: str, status: str, source: str = "twse") -> str:
-    return wording.DATA_GAP_HOLDING_NOTE.format(symbol=symbol, status=status, source=source)
+def holding_gap(symbol: str, label: str, clause: str = "（來源 twse）") -> str:
+    return wording.DATA_GAP_HOLDING_NOTE.format(
+        symbol=symbol, status_label=label, source_clause=clause
+    )
 
 
-def index_gap(status: str, source: str = "yfinance") -> str:
-    return wording.INDEX_DATA_GAP_NOTE.format(status=status, source=source)
+def index_gap(label: str, clause: str = "（來源 yfinance）") -> str:
+    return wording.INDEX_DATA_GAP_NOTE.format(status_label=label, source_clause=clause)
 
 
 def gaps_of(evaluation: PlaybookEvaluation, symbol: str) -> list[str]:
     return [
         warning
         for warning in evaluation.warnings
-        if warning.startswith((f"【停損今日無法評估】{symbol} ", f"{symbol} 資料狀態為 "))
+        if warning.startswith((f"【停損今日無法評估】{symbol} ", f"{symbol} 資料狀態為「"))
     ]
 
 
-def b4(symbol: str, data_date: date, status: str = "cached_stale") -> str:
+def b4(symbol: str, data_date: date, label: str = "快取資料") -> str:
     return wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE.format(
-        symbol=symbol, status=status, source="twse", data_date=data_date.isoformat()
+        symbol=symbol,
+        status_label=label,
+        source_clause="（來源 twse）",
+        data_date=data_date.isoformat(),
     )
 
 
 def b2(data_date: date) -> str:
     return wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE.format(
-        status="cached_stale", source="yfinance", data_date=data_date.isoformat()
+        status_label="快取資料", source_clause="（來源 yfinance）", data_date=data_date.isoformat()
     )
 
 
-def a_note(symbol: str, count: int, status: str = "cached_stale") -> str:
+def a_note(symbol: str, count: int, label: str = "快取資料") -> str:
     return wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-        symbol=symbol, status=status, line_count=count
+        symbol=symbol, status_label=label, line_count=count
     )
 
 
@@ -241,7 +246,7 @@ def test_t6_s1_prime_a_stale_cache_is_not_usable(
     assert (load.status, load.is_within_ttl, load.last_bar) == ("cached_stale", False, MON)
     assert sells_of(evaluation, "2330") == []
     assert evaluation.rules_fully_evaluated is False
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "cached_stale")]
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "快取資料")]
 
 
 def test_t6_with_a_morning_evaluation_of_the_same_dates_b4_replaces_the_gap(
@@ -282,7 +287,7 @@ def test_t6_the_mark_does_not_match_once_the_index_moved_the_execution_date(
 
     assert rig.last_load("^TWII").last_bar == TUE
     assert evaluation.execution_date == WED
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "cached_stale")]
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "快取資料")]
     assert b4("2330", MON) not in evaluation.warnings
 
 
@@ -313,8 +318,8 @@ def test_t8_s1_prime_c_a_locked_index_is_not_usable(
     assert (stock.status, stock.is_within_ttl, stock.last_bar) == ("cached_stale", False, MON)
     assert (index.status, index.last_bar, index.live_calls) == ("backup", MON, 1)
     assert early.data_date == MON and not early.is_schedule_day
-    assert gaps_of(early, "2330") == [holding_gap("2330", "cached_stale")]
-    assert index_gap("cached_stale") not in early.warnings
+    assert gaps_of(early, "2330") == [holding_gap("2330", "快取資料")]
+    assert index_gap("快取資料") not in early.warnings
     defense_before = rig.store.portfolio_state().defense_active
 
     late = rig.today(TUE, 16, 15)
@@ -323,7 +328,7 @@ def test_t8_s1_prime_c_a_locked_index_is_not_usable(
     assert (stock.status, stock.last_bar) == ("fresh", TUE)
     assert (index.status, index.is_within_ttl, index.last_bar) == ("cached_stale", False, MON)
     assert sells_of(late, "2330") == [(1, "S1")]
-    assert index_gap("cached_stale") in late.warnings  # M1 not evaluated
+    assert index_gap("快取資料") in late.warnings  # M1 not evaluated
     assert rig.store.portfolio_state().defense_active is defense_before
 
 
@@ -339,8 +344,8 @@ def test_t9_the_stock_page_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
     assert rig.last_load("2330").status == "cached_stale"
     assert sells_of(evaluation, "2330") == [(1, "S1")]
-    assert index_gap("cached_stale") not in evaluation.warnings
-    assert index_gap("backup") not in evaluation.warnings
+    assert index_gap("快取資料") not in evaluation.warnings
+    assert index_gap("備援源") not in evaluation.warnings
 
 
 def test_t9_the_signals_page_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -354,7 +359,7 @@ def test_t9_the_signals_page_first(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         load = rig.last_load(symbol)
         assert (load.status, load.is_within_ttl, load.live_calls) == ("cached_stale", True, 0)
     assert sells_of(evaluation, "2330") == [(1, "S1")]
-    assert index_gap("cached_stale") not in evaluation.warnings  # M1 evaluated
+    assert index_gap("快取資料") not in evaluation.warnings  # M1 evaluated
 
 
 def _r_book(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, cash: bool = False) -> Rig:
@@ -491,7 +496,7 @@ def test_t13_without_an_s_p_sell_b4_and_b2(tmp_path: Path, monkeypatch: pytest.M
 
     assert gaps_of(evaluation, "2330") == []
     assert b4("2330", MON) in evaluation.warnings
-    assert b2(MON) in evaluation.warnings and index_gap("cached_stale") not in evaluation.warnings
+    assert b2(MON) in evaluation.warnings and index_gap("快取資料") not in evaluation.warnings
 
 
 def test_t13_with_an_s_p_sell_no_holding_sentence_no_b4_and_a(
@@ -525,9 +530,11 @@ def test_t13_planned_only_or_cost_null_writes_no_mark_and_keeps_the_sentence(
     evaluation = _afternoon(rig)
 
     assert gaps_of(evaluation, "2454") == [
-        wording.DATA_GAP_NOTE.format(symbol="2454", status="cached_stale", source="twse")
+        wording.DATA_GAP_NOTE.format(
+            symbol="2454", status_label="快取資料", source_clause="（來源 twse）"
+        )
     ]
-    assert gaps_of(evaluation, "2317") == [holding_gap("2317", "cached_stale")]
+    assert gaps_of(evaluation, "2317") == [holding_gap("2317", "快取資料")]
     assert b4("2317", MON) not in evaluation.warnings
 
 
@@ -539,8 +546,8 @@ def test_t13_no_mark_keeps_the_original_sentences(
 
     evaluation = _afternoon(rig)
 
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "cached_stale")]
-    assert index_gap("cached_stale") in evaluation.warnings
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "快取資料")]
+    assert index_gap("快取資料") in evaluation.warnings
 
 
 def test_t14_unavailable_after_a_usable_morning_keeps_the_original_sentence(
@@ -557,8 +564,12 @@ def test_t14_unavailable_after_a_usable_morning_keeps_the_original_sentence(
     evaluation = rig.today(TUE, 15, 30)
 
     assert rig.last_load("2330").status == "unavailable"
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "unavailable", "none")]
-    assert not any(w.startswith("2330 本次資料狀態為 unavailable（") for w in evaluation.warnings)
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "資料不足", "")]
+    # No B-4 without a snapshot (P-4): no sentence opening B-4's way with its 稍早 clause.
+    assert not any(
+        w.startswith("2330 本次資料狀態為「") and "稍早已有一次評估用資料日" in w
+        for w in evaluation.warnings
+    )
 
 
 # --- QB-8: the remaining named negatives ------------------------------------------------------
@@ -577,7 +588,7 @@ def test_qb8_stale_r8_stock_a_failing_source_inside_the_cooldown(tmp_path: Path)
     assert (load.status, load.is_within_ttl, load.live_calls) == ("cached_stale", False, 0)
     assert sells_of(evaluation, "2330") == []
     assert evaluation.rules_fully_evaluated is False
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "cached_stale")]
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "快取資料")]
 
 
 def test_qb8_stale_r8_index_carries_and_defers_on_a_schedule_day(tmp_path: Path) -> None:
@@ -591,7 +602,7 @@ def test_qb8_stale_r8_index_carries_and_defers_on_a_schedule_day(tmp_path: Path)
 
     load = rig.last_load("^TWII")
     assert (load.status, load.is_within_ttl) == ("cached_stale", False)
-    assert index_gap("cached_stale") in evaluation.warnings
+    assert index_gap("快取資料") in evaluation.warnings
     assert m1_defers(evaluation) == [("2317", 1)]
     assert evaluation.rules_fully_evaluated is False
 
@@ -606,7 +617,7 @@ def test_qb8_unavailable_stock(tmp_path: Path) -> None:
     assert rig.last_load("2330").status == "unavailable"
     assert sells_of(evaluation, "2330") == []
     assert evaluation.rules_fully_evaluated is False
-    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "unavailable", "none")]
+    assert gaps_of(evaluation, "2330") == [holding_gap("2330", "資料不足", "")]
 
 
 def test_qb8_unavailable_index(tmp_path: Path) -> None:
@@ -617,7 +628,7 @@ def test_qb8_unavailable_index(tmp_path: Path) -> None:
     evaluation = rig.today(TUE, 16)
 
     assert rig.last_load("^TWII").status == "unavailable"
-    assert index_gap("unavailable", "none") in evaluation.warnings
+    assert index_gap("資料不足", "") in evaluation.warnings
     assert m1_defers(evaluation) == [("2317", 1)]
     assert evaluation.rules_fully_evaluated is False
 
@@ -641,7 +652,7 @@ def test_qb8_demo_seeded_cache(tmp_path: Path) -> None:
     assert [d for d in evaluation.directives if d.symbol == BLUE_CHIP_SYMBOL] == []
     assert evaluation.rules_fully_evaluated is False
     assert gaps_of(evaluation, BLUE_CHIP_SYMBOL) == [
-        holding_gap(BLUE_CHIP_SYMBOL, "cached_stale", "demo_synthetic")
+        holding_gap(BLUE_CHIP_SYMBOL, "快取資料", "（來源 demo_synthetic）")
     ]
 
 

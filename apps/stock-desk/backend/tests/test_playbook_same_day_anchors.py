@@ -126,9 +126,9 @@ def _entry_note(*lines: tuple[str, int, int]) -> str:
     )
 
 
-def _a(symbol: str, status: str, count: int) -> str:
+def _a(symbol: str, label: str, count: int) -> str:
     return wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-        symbol=symbol, status=status, line_count=count
+        symbol=symbol, status_label=label, line_count=count
     )
 
 
@@ -136,6 +136,22 @@ def _b(symbol: str, count: int) -> str:
     return wording.SAME_DAY_EARLIER_DECISIONS_DATA_GAP_NOTE.format(
         symbol=symbol, decision_count=count
     )
+
+
+#: RC-1660-T3 for an absent index: 「資料不足」 and no source clause (RC-1663).
+_INDEX_GAP = wording.INDEX_DATA_GAP_NOTE.format(status_label="資料不足", source_clause="")
+
+
+def _index_gap_at(warnings: list[str]) -> int:
+    """Where the index gap note is: once, and right before its FM-1 note -- the
+    engine writes M1's sentence, then the fast-market one (RC-1656′ 第 5 點: order)."""
+    assert warnings.count(_INDEX_GAP) == 1
+    at = warnings.index(_INDEX_GAP)
+    fast_market = warnings[at + 1]
+    assert fast_market == wording.FAST_MARKET_NO_HISTORY_NOTE.format(
+        status_label="資料不足"
+    ) or fast_market.startswith("加權指數資料狀態為「資料不足」，快市判定沿用前一次評估結果（")
+    return at
 
 
 def _without(warnings: list[str], sentence: str) -> list[str]:
@@ -242,9 +258,11 @@ def test_round_trip_index_gap_deferral_note() -> None:
 _GAP_MARKETS = {"2454": helper.market("2454", close="100", status="cached_stale")}
 _GAP_BATCHES = [helper.batch("2317", 1), *_planned("2454")]
 _HOLDING_GAP = wording.DATA_GAP_HOLDING_NOTE.format(
-    symbol="2317", status="unavailable", source="none"
+    symbol="2317", status_label="資料不足", source_clause=""
 )
-_PLAIN_GAP = wording.DATA_GAP_NOTE.format(symbol="2454", status="cached_stale", source="twse")
+_PLAIN_GAP = wording.DATA_GAP_NOTE.format(
+    symbol="2454", status_label="快取資料", source_clause="（來源 twse）"
+)
 _GAP_LOG = [
     _line("2317", 1, "S1", "sell"),
     _line("2317", 2, "R2", "defer"),
@@ -263,12 +281,12 @@ def test_round_trip_data_gap_anchors() -> None:
     at = reconciled.index(_HOLDING_GAP)
     assert reconciled[at : at + 4] == [
         _HOLDING_GAP,
-        _a("2317", "unavailable", 1),
+        _a("2317", "資料不足", 1),
         _b("2317", 1),
         _PLAIN_GAP,  # inserted after, not appended: the next sentence follows
     ]
     plain = reconciled.index(_PLAIN_GAP)
-    assert reconciled[plain + 1] == _a("2454", "cached_stale", 1)
+    assert reconciled[plain + 1] == _a("2454", "快取資料", 1)
 
 
 def test_round_trip_frozen_note_anchor() -> None:
@@ -309,7 +327,7 @@ def test_a_and_b_go_to_the_end_when_the_holding_gap_note_is_missing() -> None:
 
     reconciled = _reconcile(stripped, _GAP_LOG, markets=_GAP_MARKETS, batches=_GAP_BATCHES)
 
-    assert reconciled[-2:] == [_a("2317", "unavailable", 1), _b("2317", 1)]
+    assert reconciled[-2:] == [_a("2317", "資料不足", 1), _b("2317", 1)]
 
 
 def test_a_goes_to_the_end_when_the_plain_gap_note_is_missing() -> None:
@@ -318,7 +336,7 @@ def test_a_goes_to_the_end_when_the_plain_gap_note_is_missing() -> None:
 
     reconciled = _reconcile(stripped, _GAP_LOG, markets=_GAP_MARKETS, batches=_GAP_BATCHES)
 
-    assert reconciled[-1] == _a("2454", "cached_stale", 1)
+    assert reconciled[-1] == _a("2454", "快取資料", 1)
 
 
 def test_b_alone_goes_to_the_end_when_its_gap_note_is_missing() -> None:
@@ -374,7 +392,7 @@ def _gap_warnings(desk: Desk, symbol: str = "2330") -> tuple[list[str], str]:
     desk.prices.seed(symbol, [])
     second = desk.service.evaluate_today(today=TUESDAY)
     gap = (wording.DATA_GAP_HOLDING_NOTE if held else wording.DATA_GAP_NOTE).format(
-        symbol=symbol, status="unavailable", source="none"
+        symbol=symbol, status_label="資料不足", source_clause=""
     )
     return second.warnings, gap
 
@@ -433,8 +451,8 @@ def test_c_d_a_sell_and_a_deferral_get_a_then_b(desk: Desk) -> None:
     }
     warnings, gap = _gap_warnings(desk)
 
-    assert _after(warnings, gap, 2) == [_a("2330", "unavailable", 1), _b("2330", 1)]
-    assert _gap_notes(warnings, "2330") == [_a("2330", "unavailable", 1), _b("2330", 1)]
+    assert _after(warnings, gap, 2) == [_a("2330", "資料不足", 1), _b("2330", 1)]
+    assert _gap_notes(warnings, "2330") == [_a("2330", "資料不足", 1), _b("2330", 1)]
 
 
 def test_c_e_a_sell_alone_gets_a_only(desk: Desk) -> None:
@@ -443,8 +461,8 @@ def test_c_e_a_sell_alone_gets_a_only(desk: Desk) -> None:
     desk.service.evaluate_today(today=TUESDAY)
     warnings, gap = _gap_warnings(desk, "2454")
 
-    assert _gap_notes(warnings, "2454") == [_a("2454", "unavailable", 1)]
-    assert _after(warnings, gap, 1) == [_a("2454", "unavailable", 1)]
+    assert _gap_notes(warnings, "2454") == [_a("2454", "資料不足", 1)]
+    assert _after(warnings, gap, 1) == [_a("2454", "資料不足", 1)]
 
 
 # --- 風控 必改 6: (b) INDEX_DATA_GAP_DEFER_NOTE stays tied to an M1 deferral -------------
@@ -477,10 +495,7 @@ def test_b_a_an_r3_skip_writing_day_and_its_refresh(desk: Desk, client: TestClie
     second = client.get("/api/playbook/today").json()
 
     assert wording.INDEX_DATA_GAP_DEFER_NOTE not in first["warnings"]
-    assert (
-        wording.INDEX_DATA_GAP_NOTE.format(status="unavailable", source="none")
-        in (first["warnings"])
-    )
+    _index_gap_at(first["warnings"])
     assert {
         (item["directive"]["rule_id"], item["directive"]["action"]) for item in first["directives"]
     } == {("R3", "skip")}
@@ -503,9 +518,7 @@ def test_b_b_an_r2_decision_then_an_index_gap_has_no_deferral_note(
     second = desk.service.evaluate_today(today=TUESDAY)
 
     assert wording.INDEX_DATA_GAP_DEFER_NOTE not in second.warnings
-    assert wording.INDEX_DATA_GAP_NOTE.format(status="unavailable", source="none") in (
-        second.warnings
-    )
+    _index_gap_at(second.warnings)
 
 
 def test_b_c_an_m1_deferral_next_to_an_r3_skip_keeps_the_deferral_note(desk: Desk) -> None:

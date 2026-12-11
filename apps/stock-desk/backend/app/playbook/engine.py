@@ -276,12 +276,21 @@ def _defense_transition(
         index.data_status, index.source, is_within_ttl=index.is_within_ttl
     ):
         status = "unavailable" if index is None else index.data_status
-        source = "none" if index is None else index.source
-        warnings.append(wording.INDEX_DATA_GAP_NOTE.format(status=status, source=source))
+        # RC-1663: the clause is left out when the index itself is absent.
+        source = None if index is None else index.source
+        warnings.append(
+            wording.INDEX_DATA_GAP_NOTE.format(
+                status_label=wording.data_status_label(status),
+                source_clause=wording.data_source_clause(source),
+            )
+        )
         return portfolio.defense_active, effects, warnings
     if index.monthly_line is None:
         warnings.append(
-            wording.INDEX_DATA_GAP_NOTE.format(status="insufficient_data", source=index.source)
+            wording.INDEX_DATA_GAP_NOTE.format(
+                status_label=wording.data_status_label("insufficient_data"),
+                source_clause=wording.data_source_clause(index.source),
+            )
         )
         return portfolio.defense_active, effects, warnings
 
@@ -343,10 +352,12 @@ def _fast_market(
         if carried.measured_on is None:
             # Nothing to carry: say that, rather than dressing "no history" up as
             # a previous verdict measured on nothing.
-            note = wording.FAST_MARKET_NO_HISTORY_NOTE.format(status=status)
+            note = wording.FAST_MARKET_NO_HISTORY_NOTE.format(
+                status_label=wording.data_status_label(status)
+            )
         else:
             note = wording.FAST_MARKET_CARRIED_NOTE.format(
-                status=status,
+                status_label=wording.data_status_label(status),
                 state=(
                     wording.FAST_MARKET_STATE_ACTIVE
                     if carried.active
@@ -776,7 +787,9 @@ def _defer_for_index_gap(
     if batch is None:
         return directives, effects
     new_count = batch.defer_count + 1
-    detail = wording.INDEX_GAP_DEFER_NOTE.format(status=index_status, count=new_count)
+    detail = wording.INDEX_GAP_DEFER_NOTE.format(
+        status_label=wording.data_status_label(index_status), count=new_count
+    )
     skipping = new_count >= params.r3_max_defers
     directives.append(
         _make_directive(
@@ -1219,7 +1232,8 @@ def evaluate(
             snapshot.data_status, snapshot.source, is_within_ttl=snapshot.is_within_ttl
         ):
             status = "unavailable" if snapshot is None else snapshot.data_status
-            source = "none" if snapshot is None else snapshot.source
+            # RC-1663: the clause is left out when the snapshot itself is absent.
+            source = None if snapshot is None else snapshot.source
             # S-2: on a symbol that still holds shares the gap also means the
             # stop loss could not be evaluated today, which has to be said out
             # loud rather than left to be inferred from a missing line.
@@ -1227,7 +1241,13 @@ def evaluate(
                 item.status == "open" and item.remaining_shares > 0 for item in symbol_batches
             )
             note = wording.DATA_GAP_HOLDING_NOTE if holds else wording.DATA_GAP_NOTE
-            warnings.append(note.format(symbol=symbol, status=status, source=source))
+            warnings.append(
+                note.format(
+                    symbol=symbol,
+                    status_label=wording.data_status_label(status),
+                    source_clause=wording.data_source_clause(source),
+                )
+            )
             # Neither the S/P pass nor the R pass ran for this symbol.
             every_symbol_evaluated = False
             continue
