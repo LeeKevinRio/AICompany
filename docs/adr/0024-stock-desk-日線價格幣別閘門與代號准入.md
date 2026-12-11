@@ -566,4 +566,4 @@ C-11～C-29 出處：TA2 R-25（原文照 TA2「對實作的約束」），各�
 
 ## 追加（2026-12-11）：部分修訂指標
 
-- D-4「`SymbolAdmission` 的 reason 為 W-a 或 W-b」一項，已由 ADR-0047（accepted，CEO 2026-12-11 核可）部分修訂：個股准入新增「`^` 開頭代號」拒絕原因碼，原因句為 W-e，reason 改為 W-a、W-b、W-e 三選一。其餘條文不變。詳見 `docs/adr/0047-stock-desk-個股日線路徑拒絕指數代號.md`。（coordinator 追加；本檔正文未改。）
+- D-4 中「reason 為 W-a 或 W-b 全文」一項（`SymbolAdmission` 拒絕時的原因句；逐字引自第 174 行，依 RC-1566 更正），已由 ADR-0047（accepted，CEO 2026-12-11 核可）部分修訂：個股准入新增「`^` 開頭代號」拒絕原因碼，原因句為 W-e，reason 改為 W-a、W-b、W-e 三選一。其餘條文不變。詳見 `docs/adr/0047-stock-desk-個股日線路徑拒絕指數代號.md`。（coordinator 追加；本檔正文未改。）

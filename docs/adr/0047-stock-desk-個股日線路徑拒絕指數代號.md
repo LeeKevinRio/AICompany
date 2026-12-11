@@ -50,7 +50,7 @@
 - **D-6：** 前端零改動。個股頁對 `^` 代號一律拿到 `insufficient_data`。
 - **資料流：** 拒絕後，三支 endpoint 走既有的 `symbol_not_admitted` 路徑：200 加 `insufficient_data`、`bars=[]`，reason 是 W-e 全文（`apps/stock-desk/backend/app/services/market.py:173-187` 原樣傳遞）。前端用既有的 `InsufficientPanel`，資料不足卡用既有的「本次不提供操作評估」，沒有新的前端字面。被拒的代號不讀 cache、不問來源、不寫 attempt（ADR-0024 D-4 C-4，`apps/stock-desk/backend/app/data/service.py:488-508`）。
 - **PR 順序：** 獨立的後端小 PR（暫定代號 P-IDX），開在 `product/stock-desk` 上，先於 F-3 合併；commit 例如 `fix: 個股日線路徑拒絕指數代號`。理由：這是現存缺陷，和 F-3 無關；F-3 是大型前端 PR，風控合併前提很多，後端修補不該跟著等；跨層混在同一支 PR，審查和 revert 都比較難。F-3 可以立刻開工，但合併前提要加上 P-IDX 已合併（ADR-0045 補充五 X-7 (e)）。
-- **與其他 ADR 的關係：** 部分修訂 accepted 的 ADR-0024 D-4（原文「reason 為 W-a 或 W-b」改成三選一），要 CEO 核可。ADR-0045 補充五只改 5.2 第 6 點、失效條件和相關的交叉引用（見該補充）。ADR-0045 仍是 proposed，後端修補不綁在它的核可時程上，所以另立本 ADR。
+- **與其他 ADR 的關係：** 部分修訂 accepted 的 ADR-0024 D-4（原文「reason 為 W-a 或 W-b」改成三選一），要 CEO 核可（已於 2026-12-11 核可，見檔頭決策者欄）。ADR-0045 補充五只改 5.2 第 6 點、失效條件和相關的交叉引用（見該補充）。ADR-0045 仍是 proposed，後端修補不綁在它的核可時程上，所以另立本 ADR。
 
 ## Consequences（後果）
 
