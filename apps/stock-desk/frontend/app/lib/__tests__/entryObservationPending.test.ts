@@ -382,7 +382,7 @@ function renderPage(seed: { signals?: SignalsResponse }): string {
 
 describe("whole page (seeded query cache) — first load vs reload of the same data", () => {
   const full = evaluateEntryObservation(
-    computeKeyLevels(BARS.bars),
+    computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars)),
     SIGNALS.signals,
     ADVICE.advice,
     ADVICE.held,
@@ -412,7 +412,7 @@ describe("whole page (seeded query cache) — first load vs reload of the same d
     const html = renderPage({ signals: SIGNALS_INSUFFICIENT });
     expect(html).toContain(MA_NOTE);
     const partial = evaluateEntryObservation(
-      computeKeyLevels(BARS.bars),
+      computeKeyLevels(BARS.bars, evaluateDailyBarsUsability(BARS.bars)),
       null,
       ADVICE.advice,
       ADVICE.held,

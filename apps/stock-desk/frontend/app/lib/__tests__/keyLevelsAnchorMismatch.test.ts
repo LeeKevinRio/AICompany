@@ -12,6 +12,7 @@ import {
 } from "../../position/[symbol]/KeyLevelsPanel";
 import { DECISION_CARD_COST_PNL_UNAVAILABLE } from "../decisionCardWording";
 import type { AdviceCard, AdviceResponse, Bar, Position, PositionsResponse } from "../types";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 /**
  * X-3c XC-N4 (風控 2026-10-08 第三段): a lot whose stored currency does not match
@@ -135,12 +136,13 @@ function surfaces(
         bars: BARS,
         anchorSource: anchor.anchorSource,
         avgCost: anchor.avgCost,
+        barsUsability: evaluateDailyBarsUsability(BARS),
       }),
     ),
     panel: renderToStaticMarkup(
-      createElement(KeyLevelsPanel, { bars: BARS, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource }),
+      createElement(KeyLevelsPanel, { bars: BARS, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource, verdict: evaluateDailyBarsUsability(BARS) }),
     ),
-    footer: buildKeyLevelsFooterItems(BARS),
+    footer: buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS)),
   };
 }
 
@@ -251,10 +253,10 @@ describe("resolveKeyLevelsAnchor — currency/market mismatch (XC-N4)", () => {
 
 describe("footer assertion is not vacuous", () => {
   it("the footer is non-empty and serialises its basis items; it takes the bars only (no holding state, no cost) and carries no cost-anchored wording", () => {
-    const footer = buildKeyLevelsFooterItems(BARS);
+    const footer = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS));
     // ADR-0025 supplement 1 (T-10): the bars plus ONE more required-by-signature input, the anchor source
     // (the insufficient-data boolean has a default and is not counted). Nothing about cost or position size.
-    expect(buildKeyLevelsFooterItems.length).toBe(2);
+    expect(buildKeyLevelsFooterItems.length).toBe(3);
     expect(footer.length).toBeGreaterThan(10);
     const json = JSON.stringify(footer);
     expect(json).toContain(KEY_LEVELS_BASIS_ANCHOR.formula[0] ?? "");

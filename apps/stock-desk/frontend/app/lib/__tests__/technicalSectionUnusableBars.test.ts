@@ -178,9 +178,9 @@ describe("evaluateDailyBarsUsability (RC-767, RC-770 item 2)", () => {
 
   it("agrees with the computeKeyLevels refusal on every bad case and on the good batch", () => {
     for (const [, bars] of BAD_CASES) {
-      expect(computeKeyLevels(bars) === null).toBe(evaluateDailyBarsUsability(bars).status === "unusable");
+      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars)) === null).toBe(evaluateDailyBarsUsability(bars).status === "unusable");
     }
-    expect(computeKeyLevels(goodBars())).not.toBeNull();
+    expect(computeKeyLevels(goodBars(), evaluateDailyBarsUsability(goodBars()))).not.toBeNull();
   });
 });
 
@@ -292,6 +292,8 @@ describe("unchanged branches (RC-764, RC-770 item 5)", () => {
     expect(src).toContain("TECHNICAL_SECTION_NO_DATA_STATEMENT");
     expect(src).not.toContain("Number.isFinite");
     const keyLevelsSrc = readFileSync(fileURLToPath(new URL("../keyLevels.ts", import.meta.url)), "utf8");
-    expect(keyLevelsSrc).toContain("evaluateDailyBarsUsability(bars)");
+    // ADR-0045 5.3 (K-27): keyLevels.ts takes the verdict as a parameter and never evaluates it itself.
+    expect(keyLevelsSrc).toContain("verdict: DailyBarsUsability");
+    expect(keyLevelsSrc).not.toContain("evaluateDailyBarsUsability(");
   });
 });

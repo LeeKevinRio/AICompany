@@ -7,6 +7,7 @@ import {
   KEY_LEVELS_PANEL_TITLE,
   KeyLevelsPanel,
 } from "../../position/[symbol]/KeyLevelsPanel";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 function bars(n: number): Bar[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -30,7 +31,7 @@ describe("KeyLevelsPanel — null branch when a bar holds a non-positive value",
   for (const [name, mutate] of cases) {
     it(`${name}: renders only the title and the existing no-data sentence`, () => {
       const html = renderToStaticMarkup(
-        createElement(KeyLevelsPanel, { bars: mutate(bars(80)), avgCost: 100, anchorSource: "cost" }),
+        createElement(KeyLevelsPanel, { bars: mutate(bars(80)), avgCost: 100, anchorSource: "cost", verdict: evaluateDailyBarsUsability(mutate(bars(80))) }),
       );
       expect(html).toContain(KEY_LEVELS_PANEL_TITLE);
       expect(html).toContain(KEY_LEVELS_NO_DATA_STATEMENT);

@@ -10,6 +10,7 @@ import { buildLadderViewModel } from "../../lib/keyLevelsVisuals";
 import type { LadderGroup, LadderRung } from "../../lib/keyLevelsVisuals";
 import type { EntryObservation } from "../../lib/entryObservation";
 import type { Bar } from "../../lib/types";
+import type { DailyBarsUsability } from "../../lib/dailyBarsUsability";
 import { KEY_LEVELS_LADDER_NOTE, PriceLadder } from "./PriceLadder";
 import { RangeGauge } from "./RangeGauge";
 import { PriceUnitBadge } from "./PriceUnitBadge";
@@ -479,8 +480,11 @@ export function KeyLevelsPanel({
   observationBand = null,
   market,
   adviceInsufficient = false,
+  verdict,
 }: {
   bars: Bar[];
+  /** ADR-0045 5.3: the page's ONE shared verdict for these bars (required, never re-derived here). */
+  verdict: DailyBarsUsability;
   avgCost: number | null;
   anchorSource: AnchorSource;
   /**
@@ -494,7 +498,7 @@ export function KeyLevelsPanel({
   /** Page market for the F-7 price-unit chip; absent or unknown = no chip. */
   market?: string;
 }) {
-  const levels = computeKeyLevels(bars);
+  const levels = computeKeyLevels(bars, verdict);
 
   if (levels === null) {
     return (
@@ -719,11 +723,13 @@ export function KeyLevelsPanel({
  */
 export function buildKeyLevelsFooterItems(
   bars: Bar[],
+  /** ADR-0045 5.3: the page's ONE shared verdict for these bars (required, never re-derived here). */
+  verdict: DailyBarsUsability,
   /** ADR-0025 supplement 1 (T-10): only these two are read, and only to pick the not-held wording variants. */
   anchorSource?: AnchorSource,
   adviceInsufficient = false,
 ): FooterItem[] {
-  const levels = computeKeyLevels(bars);
+  const levels = computeKeyLevels(bars, verdict);
   if (levels === null) return [];
   const notHeld = anchorSource === "close-not-held";
   const stopHidden = notHeld && adviceInsufficient;

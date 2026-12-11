@@ -164,7 +164,7 @@ function renderBody(
   anchorSource: "cost" | "close-not-held" | "close-unknown" = "cost",
 ): string {
   return renderToStaticMarkup(
-    createElement(DecisionCardBody, { response, bars, anchorSource, avgCost: 900, market: "TW", barsUsability }),
+    createElement(DecisionCardBody, { response, bars, anchorSource, avgCost: 900, market: "TW", barsUsability: barsUsability ?? null }),
   );
 }
 

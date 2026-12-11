@@ -188,7 +188,7 @@ describe("F-T2: computeKeyLevels is null exactly for the empty and unusable verd
   for (const [name, bars] of cases) {
     it(`${name}: null <=> verdict is empty or unusable`, () => {
       const status = evaluateDailyBarsUsability(bars).status;
-      expect(computeKeyLevels([...bars]) === null).toBe(status === "empty" || status === "unusable");
+      expect(computeKeyLevels([...bars], evaluateDailyBarsUsability([...bars])) === null).toBe(status === "empty" || status === "unusable");
     });
   }
 });
@@ -204,7 +204,7 @@ describe("F-T5: the entry gate is an allow-list of the verdict only", () => {
   const clean = Array.from({ length: 80 }, (_, i) =>
     mk(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), { close: String(100 + (i % 3)) }),
   );
-  const levels = computeKeyLevels(clean);
+  const levels = computeKeyLevels(clean, evaluateDailyBarsUsability(clean));
 
   function momentum(verdict: unknown): string | undefined {
     // The unknown values are passed through `unknown` on purpose: the gate must stay shut for them at runtime.

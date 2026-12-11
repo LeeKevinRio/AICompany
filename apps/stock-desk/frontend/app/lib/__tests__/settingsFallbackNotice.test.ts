@@ -34,6 +34,7 @@ import type {
   LimitCheck,
   PortfolioLimitsResponse,
 } from "../types";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 const NOTICE = "SENTINEL-FALLBACK-NOTICE";
 
@@ -241,7 +242,7 @@ function adviceResponse(overrides: Partial<AdviceResponse> = {}): AdviceResponse
 
 function renderMain(response: AdviceResponse): string {
   return renderToStaticMarkup(
-    createElement(DecisionCardBody, { response, bars: null, anchorSource: "cost", avgCost: 120 }),
+    createElement(DecisionCardBody, { response, bars: null, anchorSource: "cost", avgCost: 120, barsUsability: null }),
   );
 }
 

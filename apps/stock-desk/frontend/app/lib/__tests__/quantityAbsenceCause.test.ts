@@ -144,7 +144,7 @@ function quantityCell(text: string): string {
 
 function renderDecisionCard(response: AdviceResponse): string {
   return renderToStaticMarkup(
-    createElement(DecisionCardBody, { response, bars: makeBars(80), anchorSource: "cost", avgCost: 120 }),
+    createElement(DecisionCardBody, { response, bars: makeBars(80), anchorSource: "cost", avgCost: 120, barsUsability: null }),
   );
 }
 
@@ -366,6 +366,7 @@ describe("DecisionCardBody — the 「股數參考」 cell text by cause (J-3: t
         bars: null,
         anchorSource: "close-unknown",
         avgCost: null,
+        barsUsability: null,
       }),
     );
     for (const html of [noAction, noPrice]) {

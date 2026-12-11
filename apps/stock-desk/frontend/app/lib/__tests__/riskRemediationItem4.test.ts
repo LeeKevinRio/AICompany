@@ -26,6 +26,7 @@ import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import { KeyLevelsPanel, KEY_LEVELS_TARGET_CARD_TITLE } from "../../position/[symbol]/KeyLevelsPanel";
 import { SummaryBody } from "../../position/[symbol]/OperationSummaryPanel";
 import { assertNoForbiddenTerms, findBareRealtimeClaims } from "./wordingScanHelpers";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 function bar(i: number, o: number, h: number, l: number, c: number): Bar {
   return {
@@ -100,7 +101,7 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
   it("有 ATR：停損 = 收盤 −2×ATR(14) 與 收盤×0.92 兩者中較高者（ATR 小 → 取 2×ATR 那條）", () => {
     // 20 bars, true range 4 every bar -> ATR(14) = 4 -> close - 2 x 4 = 92 ... vs 92? use close 100: 100*0.92 = 92 exactly equal; widen.
     const bars = Array.from({ length: 20 }, (_, i) => bar(i, 100, 101, 99, 100)); // TR = 2 -> ATR 2
-    const levels = computeKeyLevels(bars)!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
     expect(levels.atr14).toBeCloseTo(2, 10);
     expect(levels.stopAtr).toBeCloseTo(100 - 2 * 2, 10); // 96
     expect(levels.stopFixedPct).toBeCloseTo(100 * 0.92, 10); // 92
@@ -109,7 +110,7 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
 
   it("有 ATR：ATR 大 → 收盤×0.92 較高，取 0.92 那條", () => {
     const bars = Array.from({ length: 20 }, (_, i) => bar(i, 100, 110, 90, 100)); // TR = 20 -> ATR 20
-    const levels = computeKeyLevels(bars)!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
     expect(levels.atr14).toBeCloseTo(20, 10);
     expect(levels.stopAtr).toBeCloseTo(60, 10); // 100 - 2 x 20
     expect(levels.stopSuggested).toBeCloseTo(92, 10); // the higher of 60 and 92
@@ -117,7 +118,7 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
 
   it("倍數是 2：ATR 恰為 5 時 stopAtr = 90（1× 或 3× 都會得到別的數）", () => {
     const bars = Array.from({ length: 20 }, (_, i) => bar(i, 100, 102.5, 97.5, 100)); // TR = 5
-    const levels = computeKeyLevels(bars)!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
     expect(levels.atr14).toBeCloseTo(5, 10);
     expect(levels.stopAtr).toBeCloseTo(90, 10);
   });
@@ -126,27 +127,27 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
     // 30 bars with TR 2 everywhere, except the bar 15th from the end, which has TR 100.
     const bars = Array.from({ length: 30 }, (_, i) => bar(i, 100, 101, 99, 100));
     bars[30 - 15] = bar(15, 100, 150, 50, 100); // TR = 100, outside the last 14 bars
-    const levels = computeKeyLevels(bars)!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
     expect(levels.atr14).toBeCloseTo(2, 10);
     // And the 14th from the end IS inside the window.
     const inside = Array.from({ length: 30 }, (_, i) => bar(i, 100, 101, 99, 100));
     inside[30 - 14] = bar(16, 100, 150, 50, 100); // TR = 100 -> (13 x 2 + 100) / 14
-    expect(computeKeyLevels(inside)!.atr14).toBeCloseTo((13 * 2 + 100) / 14, 10);
+    expect(computeKeyLevels(inside, evaluateDailyBarsUsability(inside))!.atr14).toBeCloseTo((13 * 2 + 100) / 14, 10);
   });
 
   it("近期日線不足（少於 15 根）無法算 ATR：atr14 為 null，停損只取收盤×0.92", () => {
-    const levels = computeKeyLevels(steadyBars(14))!;
+    const levels = computeKeyLevels(steadyBars(14), evaluateDailyBarsUsability(steadyBars(14)))!;
     expect(levels.atr14).toBeNull();
     expect(levels.stopAtr).toBeNull();
     expect(levels.stopSuggested).toBeCloseTo(92, 10);
     // 15 bars is the first count with an ATR.
-    expect(computeKeyLevels(steadyBars(15))!.atr14).not.toBeNull();
+    expect(computeKeyLevels(steadyBars(15), evaluateDailyBarsUsability(steadyBars(15)))!.atr14).not.toBeNull();
   });
 
   it("基準是最新一根收盤（不是均價、也不是成本）", () => {
     const bars = steadyBars(20);
     bars[19] = bar(19, 100, 122, 98, 120);
-    const levels = computeKeyLevels(bars)!;
+    const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars))!;
     expect(levels.stopFixedPct).toBeCloseTo(120 * 0.92, 10);
     expect(levels.anchorPrice).toBe(120);
   });
@@ -214,11 +215,12 @@ const card = (bars: Bar[] | null, anchorSource: "cost" | "close-unknown" | "hold
       bars,
       anchorSource,
       avgCost: anchorSource === "cost" ? 100 : null,
+      barsUsability: bars !== null ? evaluateDailyBarsUsability(bars) : null,
     }),
   );
 
 const panel = (bars: Bar[], anchorSource: "cost" | "close-not-held" | "close-unknown" | "holding-unknown" = "cost"): string =>
-  renderToStaticMarkup(createElement(KeyLevelsPanel, { bars, avgCost: 100, anchorSource }));
+  renderToStaticMarkup(createElement(KeyLevelsPanel, { bars, avgCost: 100, anchorSource, verdict: evaluateDailyBarsUsability(bars) }));
 
 /** The `<details>` of the 4-Q qualifier, with its summary text and its explanation paragraph. */
 function stopDetails(html: string): { summary: string; explanation: string; block: string } | null {
@@ -259,6 +261,7 @@ describe("決策卡：4-Q／4-E（C-10）與停利格移出（C-11）", () => {
         bars: steadyBars(30),
         anchorSource: "cost",
         avgCost: 100,
+        barsUsability: evaluateDailyBarsUsability(steadyBars(30)),
       }),
     );
     expect(html).not.toContain(STOP_QUALIFIER);
@@ -272,7 +275,7 @@ describe("決策卡：4-Q／4-E（C-10）與停利格移出（C-11）", () => {
 
   it("停利格與停利距離從決策卡移除：沒有「停利參考」標題、沒有 2R 數字、格數為三", () => {
     const html = card(steadyBars(30));
-    const levels = computeKeyLevels(steadyBars(30))!;
+    const levels = computeKeyLevels(steadyBars(30), evaluateDailyBarsUsability(steadyBars(30)))!;
     const fmt = (n: number): string => n.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     // (The LM-16 basis sentence still names 「停利參考」 in prose; the cell label is what must be gone.)
     expect(html).not.toContain('<p class="text-sm text-neutral-400">停利參考</p>');
@@ -298,7 +301,7 @@ describe("關鍵價位面板：4-Q／4-E、停利大字移出、4-T（C-10、C-1
 
   it("主視圖沒有停利大字；停利參考卡（詳細內）標題下帶 4-T，階梯組標題帶 4-T", () => {
     const html = panel(steadyBars(30));
-    const levels = computeKeyLevels(steadyBars(30))!;
+    const levels = computeKeyLevels(steadyBars(30), evaluateDailyBarsUsability(steadyBars(30)))!;
     const bigNumbers = html.match(/<p class="mt-1 font-mono text-xl font-bold text-neutral-100">/g) ?? [];
     expect(bigNumbers).toHaveLength(1);
     // The target card (inside <details>) carries the tag directly under its title.

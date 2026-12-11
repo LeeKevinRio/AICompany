@@ -256,6 +256,7 @@ import {
   SECTOR_CARD_TITLE,
   TWSE_ONLY_TAG,
 } from "../sectorMomentumWording";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 /** P2 算式行改寫後，計算依據常數為 { formula, qualifier }；掃描與釘住以攤平字串進行。 */
 function flatBasis(item: BasisItem): string {
@@ -1585,7 +1586,7 @@ describe("揭露下沉頁尾 守門", () => {
     for (const [title, needle] of [
       ["PAGE_LEVEL_DISCLOSURE_SECTION_TITLE", "items: [NON_REALTIME_NOTICE]"],
       ["OPERATION_SUMMARY_TITLE", "buildSummaryFooterItems(advice.data, barsUnusable)"],
-      ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars, keyLevelsAnchor.anchorSource, adviceInsufficient)"],
+      ["KEY_LEVELS_PANEL_TITLE", "buildKeyLevelsFooterItems(bars.data.bars, dailyBarsUsability, keyLevelsAnchor.anchorSource, adviceInsufficient)"],
       ["TECHNICAL_ANALYSIS_TITLE", "buildTechnicalFooterItems(signals.data.signals)"],
       ["ADVICE_CARD_TITLE", "buildAdviceFooterItems(advice.data.advice)"],
       ["LEVERAGE_CHAPTER_TITLE", "[leverage.data.chapter.disclosure]"],
@@ -1694,7 +1695,7 @@ describe("揭露下沉頁尾 守門", () => {
       open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     });
     const bars = Array.from({ length: 80 }, (_, i) => bar(i));
-    const items = buildKeyLevelsFooterItems(bars);
+    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars));
     expect(items.slice(0, 7)).toEqual([
       KEY_LEVELS_PANEL_DISCLAIMER,
       KEY_LEVELS_HEADER_STALENESS_SELF_NOTICE,
@@ -1712,13 +1713,13 @@ describe("揭露下沉頁尾 守門", () => {
     ]);
     expect(items[19]).toBe(buildFooterSample(80, bars[79]!.date));
     // 位階不可計算時（< 60 根）不含位階≠估值句，其餘順序不變。
-    const short = buildKeyLevelsFooterItems(bars.slice(0, 40));
+    const short = buildKeyLevelsFooterItems(bars.slice(0, 40), evaluateDailyBarsUsability(bars.slice(0, 40)));
     expect(short.slice(0, 3)).toEqual([
       KEY_LEVELS_PANEL_DISCLAIMER,
       KEY_LEVELS_HEADER_STALENESS_SELF_NOTICE,
       KEY_LEVELS_HEADER_DASH_NOTICE,
     ]);
-    expect(buildKeyLevelsFooterItems([])).toEqual([]);
+    expect(buildKeyLevelsFooterItems([], evaluateDailyBarsUsability([]))).toEqual([]);
 
     // 操作摘要 builder：候選＝覆蓋度句（完整數字）＋規則版本句；no_price／no_action＝[]。
     const noPrice = { status: "insufficient_data", reason: "x", advice: null, held: false, position_ids: [], context_notes: [], data: { status: "fresh" }, as_of: null } as unknown as AdviceResponse;
@@ -1751,7 +1752,7 @@ describe("揭露下沉頁尾 守門", () => {
       date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
       open: "100", high: "106", low: "95", close: String(100 + (i % 7)), volume: 1000, currency: "TWD", source: "demo",
     }));
-    const items = buildKeyLevelsFooterItems(bars);
+    const items = buildKeyLevelsFooterItems(bars, evaluateDailyBarsUsability(bars));
     expect(items.slice(9, 20)).toHaveLength(11);
     expect(items).toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE);
   });
@@ -2542,6 +2543,7 @@ describe("決策卡（DecisionCard.tsx）新字面逐字釘住與位置守門", 
         bars,
         anchorSource: "cost",
         avgCost: 1000,
+        barsUsability: evaluateDailyBarsUsability(bars),
       }),
     );
     expect(html).not.toContain("距現價");

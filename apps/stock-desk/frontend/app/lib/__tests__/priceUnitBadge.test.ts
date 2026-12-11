@@ -189,14 +189,16 @@ const countOf = (html: string, needle: string) => html.split(needle).length - 1;
 const FIRST_PRICE = /\d+\.\d{2}\b/;
 
 function renderBody(
-  props: Omit<Parameters<typeof DecisionCardBody>[0], "response" | "anchorSource" | "avgCost"> &
-    Partial<Pick<Parameters<typeof DecisionCardBody>[0], "response" | "anchorSource" | "avgCost">>,
+  props: Omit<Parameters<typeof DecisionCardBody>[0], "response" | "anchorSource" | "avgCost" | "barsUsability"> &
+    Partial<Pick<Parameters<typeof DecisionCardBody>[0], "response" | "anchorSource" | "avgCost" | "barsUsability">>,
 ): string {
   return renderToStaticMarkup(
     createElement(DecisionCardBody, {
       response: makeAdvice(),
       anchorSource: "close-not-held",
       avgCost: null,
+      // X-4: the page's one verdict for the same bars, handed through.
+      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars) : null,
       ...props,
     }),
   );
@@ -204,12 +206,12 @@ function renderBody(
 
 function renderKeyLevels(bars: Bar[], market: string | undefined): string {
   return renderToStaticMarkup(
-    createElement(KeyLevelsPanel, { bars, avgCost: null, anchorSource: "close-not-held", market }),
+    createElement(KeyLevelsPanel, { bars, avgCost: null, anchorSource: "close-not-held", market, verdict: evaluateDailyBarsUsability(bars) }),
   );
 }
 
 function renderEntry(bars: Bar[] | null, market: string | undefined): string {
-  const levels = bars === null ? null : computeKeyLevels(bars);
+  const levels = bars === null ? null : computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
   return renderToStaticMarkup(
     createElement(EntryObservationPanel, {
       observation: evaluateEntryObservation(levels, null, null, null, bars === null ? null : evaluateDailyBarsUsability(bars)),
@@ -795,7 +797,7 @@ describe("F7-R5 — 'every printed price has a unit' with its exceptions spelled
 
   it("footer-buildBasisClose exception is real: the footer prints the close and carries no chip; the block chips are the four counted above", () => {
     const html = renderPage({ market: "US", bars: barsResponse(makeBars(100)), advice: makeAdvice(), signals: SIGNALS_OK });
-    const close = computeKeyLevels(makeBars(100))?.close;
+    const close = computeKeyLevels(makeBars(100), evaluateDailyBarsUsability(makeBars(100)))?.close;
     expect(close).toBeDefined();
     const footerStart = html.lastIndexOf("<footer");
     expect(footerStart).toBeGreaterThan(-1);

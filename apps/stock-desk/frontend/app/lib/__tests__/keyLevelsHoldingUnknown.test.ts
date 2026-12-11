@@ -25,6 +25,7 @@ import { DECISION_CARD_COST_PNL_UNAVAILABLE, buildCostPnlRow } from "../decision
 import { computeKeyLevels } from "../keyLevels";
 import { STOP_QUALIFIER } from "../riskRemediationWording";
 import type { AdviceCard, AdviceResponse, Bar, Position, PositionsResponse } from "../types";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 /**
  * B0 風控 required 1 / required 2 (work/reviews/2026-10-17-A-15-...風控.md, 追加二).
@@ -138,12 +139,12 @@ const NO_DATA: PositionsAnchorInput = { isSuccess: false, data: undefined };
 function panelOf(bars: Bar[], positions: PositionsAnchorInput): string {
   const anchor = resolveKeyLevelsAnchor(positions, "2330", "TW");
   return renderToStaticMarkup(
-    createElement(KeyLevelsPanel, { bars, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource }),
+    createElement(KeyLevelsPanel, { bars, avgCost: anchor.avgCost, anchorSource: anchor.anchorSource, verdict: evaluateDailyBarsUsability(bars) }),
   );
 }
 
 function closeOf(bars: Bar[]): { x: string; d: string } {
-  const levels = computeKeyLevels(bars);
+  const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
   if (levels === null) throw new Error("fixture bars must be computable");
   return {
     x: levels.close.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -179,7 +180,7 @@ describe("B0 required 1: holding status undetermined renders no held-only litera
       // The anchor cross-reference sentence of the detail target card is hidden too (M3).
       expect(html).not.toContain(KEY_LEVELS_TARGET_ANCHOR_CROSS_REF);
       // Fail closed like the decision card: no anchor-derived number is shown, and not-held wording is not claimed either.
-      const levels = computeKeyLevels(bars);
+      const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
       expect(levels).not.toBeNull();
       // L3: the big number is "—" directly under its card title. 字面更新（風控 2026-10-26 定稿 C-11）：
       // 停利大字已移出主視圖，所以主視圖只剩停損這一個大字；停利標題不再作為大字標題出現。
@@ -218,6 +219,7 @@ describe("B0 required 1: holding status undetermined renders no held-only litera
         bars: BARS_ATR,
         anchorSource: anchor.anchorSource,
         avgCost: anchor.avgCost,
+        barsUsability: evaluateDailyBarsUsability(BARS_ATR),
       }),
     );
     expect(html).not.toContain("距最新收盤");
@@ -232,6 +234,7 @@ describe("B0 required 1: holding status undetermined renders no held-only litera
         bars: BARS_ATR,
         anchorSource: closeUnknown.anchorSource,
         avgCost: closeUnknown.avgCost,
+        barsUsability: evaluateDailyBarsUsability(BARS_ATR),
       }),
     );
     expect(html).toBe(htmlCloseUnknown);
@@ -297,7 +300,7 @@ describe("B0 required 2: DOM order (the 「大字為…」 line before LM-16; LM
       const { x, d } = closeOf(bars);
       const html = panelOf(bars, ok(book(lot("200")))); // close ~100..106 vs cost 200: a loss
       const lm16 = buildStopBasisHeld(x, d);
-      const levels = computeKeyLevels(bars);
+      const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars));
       if (levels === null) throw new Error("fixture");
       const lm19 = buildCostPnlRow((levels.close / 200 - 1) * 100);
       expect(lm19).toMatch(/^相對成本損益 -/);
@@ -386,7 +389,7 @@ describe("LM-117: the holding-unknown dash notice renders exactly once, only for
   });
 
   it("LM-116 stays in the footer for every anchor source (it is never replaced by LM-117) and is not rendered inside the panel", () => {
-    const footer = buildKeyLevelsFooterItems(BARS_ATR);
+    const footer = buildKeyLevelsFooterItems(BARS_ATR, evaluateDailyBarsUsability(BARS_ATR));
     expect(footer.filter((item) => item === KEY_LEVELS_HEADER_DASH_NOTICE)).toHaveLength(1);
     // The footer builder takes bars only, so its output cannot depend on the anchor source.
     expect(footer).not.toContain(KEY_LEVELS_HOLDING_UNKNOWN_DASH_NOTICE);
@@ -409,6 +412,7 @@ describe("LM-117: the holding-unknown dash notice renders exactly once, only for
           bars: BARS_ATR,
           anchorSource: anchor.anchorSource,
           avgCost: anchor.avgCost,
+          barsUsability: evaluateDailyBarsUsability(BARS_ATR),
         }),
       );
       expect(html).not.toContain(KEY_LEVELS_HOLDING_UNKNOWN_DASH_NOTICE);

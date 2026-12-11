@@ -329,14 +329,14 @@ export function DecisionCardBody({
   anchorSource,
   avgCost,
   market,
-  barsUsability = null,
+  barsUsability,
 }: {
   response: AdviceResponse;
   bars: Bar[] | null;
   anchorSource: AnchorSource;
   avgCost: number | null;
-  /** RC-801: the page's ONE shared verdict (`evaluateDailyBarsUsability`); never re-derived in this file. */
-  barsUsability?: DailyBarsUsability | null;
+  /** RC-801: the page's ONE shared verdict (`evaluateDailyBarsUsability`); never re-derived in this file. Required (X-4): no default. */
+  barsUsability: DailyBarsUsability | null;
   /** Page market; the price-unit chip (F-7) prints only for a known market whose bars agree. Absent = no chip. */
   market?: string;
 }) {
@@ -366,8 +366,10 @@ export function DecisionCardBody({
 
   // R-6: the stop/target anchor is the latest close in every holding state;
   // the average cost is not an input here (it only feeds the cost P&L row).
+  // ADR-0045 5.3: the page's ONE shared verdict is handed through; a missing verdict (bars not an `ok`
+  // envelope) means there is nothing to compute from.
   const levels =
-    barsForLevels !== null ? computeKeyLevels(barsForLevels) : null;
+    barsForLevels !== null && barsUsability !== null ? computeKeyLevels(barsForLevels, barsUsability) : null;
   // 風控 required 條件 7：持倉狀態未知時，停損／停利兩格「—」、不畫距離、不印
   // 基準標籤——即使 bars 足夠算出試算值，也不得暗示任何一種持有狀態。
   const suppressAnchor = effectiveAnchorSource === "close-unknown";

@@ -37,6 +37,7 @@ import {
   RULE_SOURCE_CHIP,
 } from "../adviceWording";
 import { UNVALIDATED_EXPLANATION, UNVALIDATED_LABEL } from "../riskRemediationWording";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 /**
  * The opening tag of the operation summary's own click-to-open details block. The standing
@@ -1044,7 +1045,7 @@ describe("basis 全頁只渲染一次（DOM，兩種 restores_compliance 情境�
       }),
     }) as AdviceResponse;
     const cardHtml = renderToStaticMarkup(
-      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null }),
+      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
     const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response }));
     // 決策卡本身就是 basis 唯一的 role=alert 呈現處。
@@ -1061,7 +1062,7 @@ describe("basis 全頁只渲染一次（DOM，兩種 restores_compliance 情境�
   it("restores_compliance=true：basis 不在決策卡或操作摘要主視圖以 alert 呈現，且全頁（決策卡＋操作摘要含 <details>）僅出現一次", () => {
     const response = makeResponse() as AdviceResponse; // restores_compliance: true fixture
     const cardHtml = renderToStaticMarkup(
-      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null }),
+      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
     const summaryHtml = renderToStaticMarkup(createElement(SummaryBody, { response }));
     expect(cardHtml).not.toContain('role="alert"');
@@ -1182,7 +1183,7 @@ describe("wave3 新字面 DOM 驗證（RULE_SOURCE_CHIP／CONFIDENCE_PREFIX／RU
   it("held 分支：無股數區間時，決策卡印 QUANTITY_RANGE_ABSENT_SHORT（操作摘要主視圖不再重複），完整原因句只在操作摘要 <details>（決策卡 required 條件 9 落地後更新）", () => {
     const response = makeResponse({ advice: makeCard({ quantity_range: null }) }) as AdviceResponse;
     const cardHtml = renderToStaticMarkup(
-      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null }),
+      createElement(DecisionCardBody, { response, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }),
     );
     const html = renderToStaticMarkup(createElement(SummaryBody, { response }));
     const main = html.slice(0, html.indexOf(OP_DETAILS));

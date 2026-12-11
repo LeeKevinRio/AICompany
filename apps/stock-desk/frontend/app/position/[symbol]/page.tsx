@@ -186,8 +186,8 @@ export default function PositionDetailPage() {
     advice.isSuccess && (isNoPriceResponse(advice.data) || isInsufficientDataCard(advice.data));
 
   const entryLevels =
-    bars.data && bars.data.status === "ok"
-      ? computeKeyLevels(bars.data.bars)
+    bars.data && bars.data.status === "ok" && dailyBarsUsability !== null
+      ? computeKeyLevels(bars.data.bars, dailyBarsUsability)
       : null;
   const entryObservation = evaluateEntryObservation(
     entryLevels,
@@ -224,8 +224,8 @@ export default function PositionDetailPage() {
     {
       title: KEY_LEVELS_PANEL_TITLE,
       items:
-        bars.data && bars.data.status === "ok"
-          ? buildKeyLevelsFooterItems(bars.data.bars, keyLevelsAnchor.anchorSource, adviceInsufficient)
+        bars.data && bars.data.status === "ok" && dailyBarsUsability !== null
+          ? buildKeyLevelsFooterItems(bars.data.bars, dailyBarsUsability, keyLevelsAnchor.anchorSource, adviceInsufficient)
           : [],
     },
     // 風控 REQ-1: the six thresholds are static facts — this group exists whatever the queries do.
@@ -550,9 +550,10 @@ export default function PositionDetailPage() {
         last successfully fetched data) or a lot's cost is unusable — the panel words each state
         differently and never claims 未持有 on "unknown".
       */}
-      {bars.data && bars.data.status === "ok" && (
+      {bars.data && bars.data.status === "ok" && dailyBarsUsability !== null && (
         <KeyLevelsPanel
           bars={bars.data.bars}
+          verdict={dailyBarsUsability}
           anchorSource={keyLevelsAnchor.anchorSource}
           avgCost={keyLevelsAnchor.avgCost}
           observationBand={entryObservation.observationBand}
