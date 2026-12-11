@@ -21,6 +21,9 @@ git fetch origin && git merge origin/main
   git add .claude/ CLAUDE.md
   ```
 
+  若 main 刪除了某檔、產品線卻改過它（modify/delete 衝突），`--theirs` 會報
+  「does not have their version」：照 main 的決定改用 `git rm <檔案>`。
+
 - 其他檔案(README、docs、產品碼)逐檔判斷:產品線自己的內容保留,員工線治理文件以 main 為準。
 - 解完衝突後 `git commit` 完成 merge,不要 `--abort` 後放著不同步。
 
