@@ -172,6 +172,29 @@ describe("computeKeyLevels — 持有分支的錨點恆為最新收盤(B0 / R-6 
     expect(checked).toBe(400);
   });
 
+  it("US market, volatility 0.6 (up to 30% close-to-close): the same anchor property holds, as the G rule does not apply outside TW", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const n = 1 + (seed % 90);
+      const base = [0.5, 12, 100, 1027.25, 5000][seed % 5]!;
+      const bars = series(seed, n, base, 0.6);
+      const verdict = evaluateDailyBarsUsability(bars, "US");
+      expect(verdict.status).toBe("usable");
+      const levels = computeKeyLevels(bars, verdict)!;
+      expect(levels).not.toBeNull();
+      const lastClose = Number.parseFloat(bars[bars.length - 1]!.close);
+      expect(levels.close).toBe(lastClose);
+      expect(levels.closeDate).toBe(bars[bars.length - 1]!.date);
+      expect(levels.anchorPrice).toBe(levels.close);
+      expect(levels.stopSuggested).toBeLessThanOrEqual(levels.close);
+      expect(levels.target2R).toBeGreaterThanOrEqual(levels.close);
+      expect(levels.stopFixedPct).toBeLessThan(levels.close);
+      expect(levels.targetFixedPct).toBeGreaterThan(levels.close);
+      checked++;
+    }
+    expect(checked).toBe(400);
+  });
+
   it("ATR 為 0 的全平序列:停損等於最新收盤(相等不算越過)", () => {
     const flat = Array.from({ length: 70 }, (_, i) => bar(isoDay(i), 100, 100, 100));
     const levels = computeKeyLevels(flat, evaluateDailyBarsUsability(flat, "TW"))!;
