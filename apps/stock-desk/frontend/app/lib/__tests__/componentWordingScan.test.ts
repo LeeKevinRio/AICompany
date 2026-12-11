@@ -474,6 +474,8 @@ const SCANNED_FILES = [
   // N-156 設定段回落（ADR-0032；風控 2026-10-29 N-156 字面定稿）：新元件與字面模組。字面由後端下發，
   // 前端只持有風控第 1 項表格固定的兩個詞；掃描涵蓋全部新檔，逐字與哨兵守門見 settingsFallback*.test.ts。
   "../settingsFallback.ts",
+  // ADR-0048 Z-14': REBALANCE row disclosure sentence (RC-1857); pinned verbatim in rebalanceDisclosureWording.test.ts.
+  "../rebalanceDisclosureWording.ts",
   "../../components/SettingsFallbackNoticeLine.tsx",
   "../../settings/SettingsFallbackNotice.tsx",
   "../../settings/OverwritePanel.tsx",
