@@ -151,9 +151,7 @@ def test_f_a_backfilled_day_settles_both_lines_but_moves_the_book_once(book: Boo
 
     assert friday.executed == 2
     assert book.store.portfolio_state().cash == Decimal("30000")  # 300 × 100, once
-    assert friday.warnings[-2] == wording.SETTLEMENT_SUMMARY.format(
-        settled_on=FRIDAY.isoformat(), executed=2, missed=0, pending=0
-    )
+    assert friday.warnings[-2] == wording.SETTLEMENT_SUMMARY.format(executed=2, missed=0, pending=0)
     assert friday.warnings[-1] == wording.SETTLEMENT_EXIT_NOTHING_MOVED_NOTE.format(
         count=1, exit_items=f"2330第 1 批（預定執行日 {FRIDAY.isoformat()}）"
     )
@@ -183,7 +181,9 @@ def test_no_n2_when_every_exit_line_moved_the_book(tmp_path: Path) -> None:
     wednesday = plain.service.settle_pending(today=WEDNESDAY)
 
     assert wednesday.executed == 1
-    assert wednesday.warnings[-1].startswith("T+1 結算：")
+    assert wednesday.warnings[-1] == wording.SETTLEMENT_SUMMARY.format(
+        executed=1, missed=0, pending=0
+    )
 
 
 @pytest.mark.parametrize("state", ["no-batch-row", "skipped", "open-without-shares"])

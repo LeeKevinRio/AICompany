@@ -99,9 +99,9 @@ def test_a_back_filled_bar_does_not_buy_an_already_filled_batch_again(tmp_path: 
     assert late.executed == 0
     assert [line.reason for line in late.unsettled] == [_filled_reason(state="open")]
     assert late.warnings[0] == _filled_reason(state="open")
-    assert late.warnings[1] == wording.SETTLEMENT_SUMMARY.format(
-        settled_on=NEXT_FRIDAY.isoformat(), executed=0, missed=0, pending=1
-    )
+    # RC-1730-B: nothing judged in this run (G1 refused the only line).
+    assert late.settled == []
+    assert late.warnings[1] == wording.SETTLEMENT_SUMMARY_NONE_JUDGED.format(pending=1)
     # Not claimed, not MISSED: still pending, and listed again by the next run.
     assert rule_rows(desk.store.db_path, "R1", "buy")[0][5:] == (0, "pending")
     again = desk.service.settle_pending(today=NEXT_FRIDAY + timedelta(days=3))

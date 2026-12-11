@@ -454,7 +454,10 @@ def _assert_in_place(settlement: SettlementResult) -> None:
     count = len(settlement.unsettled)
     assert settlement.warnings[:count] == [line.reason for line in settlement.unsettled]
     assert len(settlement.warnings) == count + 1
-    assert settlement.warnings[count].startswith("T+1 結算：依 ")
+    assert settlement.settled == []
+    assert settlement.warnings[count] == wording.SETTLEMENT_SUMMARY_NONE_JUDGED.format(
+        pending=count
+    )
 
 
 def _today_with_a_later_sell(book: Book) -> tuple[PlaybookEvaluation, Directive]:

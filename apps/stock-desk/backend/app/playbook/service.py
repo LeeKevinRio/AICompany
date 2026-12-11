@@ -1683,14 +1683,15 @@ class PlaybookService:
             settled_on=as_of, settled=settled, unsettled=unsettled, warnings=[]
         )
         warnings = [line.reason for line in unsettled]
-        warnings.append(
-            wording.SETTLEMENT_SUMMARY.format(
-                settled_on=as_of.isoformat(),
-                executed=result.executed,
-                missed=result.missed,
-                pending=len(unsettled),
+        # RC-1721／RC-1730: branch on ``settled`` itself, never on executed + missed;
+        # ``pending`` is the post-pass ``unsettled`` (RC-1734 I3).
+        if settled:
+            summary = wording.SETTLEMENT_SUMMARY.format(
+                executed=result.executed, missed=result.missed, pending=len(unsettled)
             )
-        )
+        else:
+            summary = wording.SETTLEMENT_SUMMARY_NONE_JUDGED.format(pending=len(unsettled))
+        warnings.append(summary)
         if labeled_fills:
             # ADR-0034 W-B3: right after SETTLEMENT_SUMMARY, before N2 (風控
             # 2026-11-04 第 1 點: N2 follows W-B3 when both are in one settlement).

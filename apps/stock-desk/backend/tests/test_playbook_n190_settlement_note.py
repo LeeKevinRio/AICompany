@@ -61,9 +61,8 @@ def _settlement(*lines: Directive, reasons: list[str] | None = None) -> Settleme
         UnsettledLine(directive_id=index + 1, directive=line, reason=text)
         for index, (line, text) in enumerate(zip(lines, texts, strict=True))
     ]
-    summary = wording.SETTLEMENT_SUMMARY.format(
-        settled_on=WED.isoformat(), executed=0, missed=0, pending=len(lines)
-    )
+    # ``settled`` is empty, so the run's summary is RC-1730-B.
+    summary = wording.SETTLEMENT_SUMMARY_NONE_JUDGED.format(pending=len(lines))
     return SettlementResult(
         settled_on=WED,
         settled=[],
