@@ -107,6 +107,9 @@ describe("DirectiveLedger REBALANCE status line (Z-13')", () => {
     expect(texts[0]).toBe("資料狀態 " + REBALANCE_ROW_DISCLOSURE);
   });
 
+  // Structural reinforcement only: it reads the component source to check the
+  // branch text. The behavioral proof that no row-level label, badge or source
+  // is rendered lives in (a), (c) and (e) above.
   it("(b) the REBALANCE branch does not call dataStatusLabel or render the badge", () => {
     const src = readFileSync(new URL("../DirectiveLedger.tsx", import.meta.url), "utf8");
     const start = src.indexOf('directive.rule_id === "REBALANCE"');

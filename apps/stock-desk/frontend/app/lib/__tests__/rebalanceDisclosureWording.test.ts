@@ -15,4 +15,8 @@ describe("REBALANCE_ROW_DISCLOSURE (Z-14')", () => {
     expect(REBALANCE_ROW_DISCLOSURE).not.toContain(dataStatusLabel("fresh"));
     expect(REBALANCE_ROW_DISCLOSURE).not.toContain("資料狀態");
   });
+
+  it("does not contain the ADR-0040 QB-13 B-1 fragment", () => {
+    expect(REBALANCE_ROW_DISCLOSURE).not.toContain("資料層判定這份快取仍在有效期間內");
+  });
 });
