@@ -8,7 +8,10 @@ Sources (ADR-0040 標頭「來源簡稱」):
   first ruled (the file itself is unchanged);
 * [風控-1211] ``work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md``
   -- RC-1660-T5 / T6, B-4 and B-2 with their status and source parts rewritten
-  (RC-1656′ 第 1 點), which supersede the 1105 wording.
+  (RC-1656′ 第 1 點), which supersede the 1105 wording;
+* [風控-1211b] ``work/reviews/2026-12-11-RC1670出清揭露句逐字審-RC1710至RC1716-風控.md``
+  -- RC-1710-B, the EMERGENCY_EXIT no-data sentence (RC-1713 第 1、3 點). Not one
+  of RC-1656′'s nine; listed on its own.
 
 B-1's three sentences are not implemented (ADR-0040 Decision 10, QB-13).
 """
@@ -25,6 +28,7 @@ from app.playbook import wording
 REPO = Path(__file__).resolve().parents[4]
 RULING_1104 = REPO / "work/reviews/2026-11-04-N190重裁-風控.md"
 RULING_1211 = REPO / "work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md"
+RULING_1211B = REPO / "work/reviews/2026-12-11-RC1670出清揭露句逐字審-RC1710至RC1716-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
 
@@ -62,6 +66,12 @@ RULED: dict[str, tuple[Path, str, bool]] = {
     "SAME_DAY_EARLIER_M1_EVALUATED_NOTE": (
         RULING_1211,
         "RC-1660-T6 SAME_DAY_EARLIER_M1_EVALUATED_NOTE 逐字定稿",
+        True,
+    ),
+    # RC-1710-B nests 「」, so only the bold heading may find it (RC-1664, never _item).
+    "EMERGENCY_EXIT_NO_DATA_NOTE": (
+        RULING_1211B,
+        "RC-1710-B EMERGENCY_EXIT 缺資料揭露句逐字定稿",
         True,
     ),
 }
@@ -141,6 +151,25 @@ def test_b2_and_b4_carry_no_forbidden_word(name: str) -> None:
     sentence = getattr(wording, name)
     for banned in B_FORBIDDEN:
         assert banned not in sentence, (name, banned)
+
+
+#: RC-1713 第 3 點: what RC-1710-B may not say on top of :data:`B_FORBIDDEN`.
+RC1710_B_FORBIDDEN = (
+    "不產生指令",
+    "未產生",
+    "無來源",
+    "（來源",
+    "即時",
+    "最新",
+    "今日",
+    "已更新",
+)
+
+
+def test_rc1710_b_carries_no_forbidden_word() -> None:
+    sentence = wording.EMERGENCY_EXIT_NO_DATA_NOTE
+    for banned in (*B_FORBIDDEN, *RC1710_B_FORBIDDEN):
+        assert banned not in sentence, banned
 
 
 def test_b2_and_b4_take_structured_values_only() -> None:

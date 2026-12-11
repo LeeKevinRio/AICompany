@@ -299,7 +299,7 @@ class ExitPlan:
 
     #: Lines for the held batches no unsettled EMERGENCY sell still covers.
     directives: list[Directive]
-    #: DATA_GAP_NOTE for every new line whose symbol had no bar (風控 R5).
+    #: One EMERGENCY_EXIT_NO_DATA_NOTE per new line whose symbol had no bar (R5, RC-1710-B).
     warnings: list[str]
     #: The batches that were covered already, as read under the lock.
     covered: list[BatchState]
@@ -381,8 +381,8 @@ def plan_emergency_exit(
     parameters were loaded before the lock was taken. A batch that only
     appeared under the lock -- its symbol never preloaded -- is liquidated all
     the same, through the :data:`NOTHING_LOADED` path with a
-    :data:`wording.DATA_GAP_NOTE` (風控 R5), exactly like a symbol whose load
-    came back empty.
+    :data:`wording.EMERGENCY_EXIT_NO_DATA_NOTE` (risk R5, RC-1710-B), exactly
+    like a symbol whose load came back empty.
 
     Only uncovered batches get a line (C-4 as narrowed by CEO #87／#89): a batch
     with an unsettled EMERGENCY sell that still covers it under
@@ -422,12 +422,15 @@ def plan_emergency_exit(
             reason=series.reason,
         )
         if snapshot is None:
+            # RC-1710-B: the sell below is written all the same, and the note says
+            # so; no source clause (RC-1711), the label from RC-1671 only.
             warnings.append(
-                wording.DATA_GAP_NOTE.format(
+                wording.EMERGENCY_EXIT_NO_DATA_NOTE.format(
                     symbol=batch.symbol,
+                    batch_no=batch.batch_no,
+                    shares=batch.remaining_shares,
                     status_label=wording.data_status_label(series.status),
-                    # RC-1663: ``snapshot is None`` here, so no source clause.
-                    source_clause=wording.data_source_clause(None),
+                    execution_date=execution_date.isoformat(),
                 )
             )
         directives.append(
