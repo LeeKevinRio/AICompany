@@ -21,6 +21,7 @@ from app.data.service import (
     COOLDOWN_NO_CACHE_REASON,
     MERGE_READBACK_FAILED_REASON,
     MIXED_SOURCES_REASON,
+    NO_CACHE_FETCH_FAILED_REASON,
     RECENT_ATTEMPT_FAILED_REASON,
     MarketDataService,
 )
@@ -169,6 +170,11 @@ def test_all_providers_fail_and_no_cache_returns_unavailable(tmp_path: Path) -> 
     result = service.get_daily_bars("2330", "TW", START, END)
     assert result.status is DataStatus.UNAVAILABLE
     assert result.bars == []
+    assert result.source == "none"
+    assert result.rejection is None
+    # RC-1636 (1), RC-1644 G-4: every rung was silent, so the service states
+    # the failed attempt itself instead of leaving ``reason`` empty.
+    assert result.reason == NO_CACHE_FETCH_FAILED_REASON
     assert result.staleness_minutes is None
 
 
