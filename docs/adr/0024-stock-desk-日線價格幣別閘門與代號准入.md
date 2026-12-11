@@ -563,3 +563,7 @@ C-11～C-29 出處：TA2 R-25（原文照 TA2「對實作的約束」），各�
 6. **ADR-0009 指標**：ADR-0009 檔頭「修訂」清單已追加一條指向本 ADR 的部分修訂註記。
 
 **佐證（本節）**：快照為分支 `product/stock-desk`，HEAD `d9c8fc1b32645dad7341ed293649a328b3934444`（tech-writer 讀取 `.git/refs/heads/product/stock-desk`，2026-10-14）。A 類宣稱：僅測試名稱存在，`apps/stock-desk/backend/tests/test_f9b_live_currency_gate.py` L659、`test_f9b_cache_currency_gate.py` L252（`orphan` 參數 L251）、L638、L658（`orphan` 參數 L657）；tech-writer 另讀了這些測試的斷言（live_gate L694-728；cache_gate L274-299、L638-654、L661-683）以確認其內容與上列對應一致。行號會漂移，抽驗請以測試名稱定位。B 類來源：CEO 核可與合併、merge 8e3bbac、合併後全套結果＝任務單「CEO 核可與合併（2026-10-14）」；F9W-48、F9W-52＝上列風控檔；T-16 追加＝`work/reviews/2026-10-14-F-9b-合併衝突解決與交互審查-qa-reviewer.md` non-blocking 2。
+
+## 追加（2026-12-11）：部分修訂指標
+
+- D-4「`SymbolAdmission` 的 reason 為 W-a 或 W-b」一項，已由 ADR-0047（accepted，CEO 2026-12-11 核可）部分修訂：個股准入新增「`^` 開頭代號」拒絕原因碼，原因句為 W-e，reason 改為 W-a、W-b、W-e 三選一。其餘條文不變。詳見 `docs/adr/0047-stock-desk-個股日線路徑拒絕指數代號.md`。（coordinator 追加；本檔正文未改。）
