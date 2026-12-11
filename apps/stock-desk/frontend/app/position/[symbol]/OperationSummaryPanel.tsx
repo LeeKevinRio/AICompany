@@ -28,6 +28,7 @@ import { SkeletonBlock } from "../../components/SkeletonBlock";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { InsufficientPanel } from "../../components/InsufficientPanel";
 import { DataMetaStatusBadge } from "../../components/DataMetaStatusBadge";
+import { shouldShowDataSourcePrefix } from "../../lib/dataMetaSourcePrefix";
 import { buildFooterGuidance, buildFooterGuidanceForDataSource } from "../../lib/footerDisclosureWording";
 import { OPERATION_SUMMARY_TITLE } from "../../lib/sectionTitles";
 import { PAGE_LEVEL_DISCLOSURE_SECTION_TITLE } from "../../lib/sectionTaglines";
@@ -467,7 +468,7 @@ function InvalidationConditions({
 function DataMetaPrefixLine({ response }: { response: AdviceResponse }) {
   return (
     <p>
-      資料來源：{response.data.source}
+      {shouldShowDataSourcePrefix(response.data.source, response.data.status) && <>資料來源：{response.data.source}</>}
       <DataMetaStatusBadge
         status={response.data.status}
         stalenessMinutes={response.data.staleness_minutes}
