@@ -12,7 +12,9 @@ label tables by their bold heading and the Markdown rows under it.
 * the two functions (第 3 點): L ＋ L2, unknown values printed as they are, the
   clause decided on ``None`` and never on the string ``"none"``;
 * the renderings of 第 7 點 a～e, on the engine, on ``same_day_warnings`` and on the
-  service paths (EMERGENCY included).
+  service paths. 7a's T1 is the engine path only: the EMERGENCY path no longer
+  renders T1 (RC-1713 測試 j, PR-D); its test below now pins RC-1710-B, and the
+  rest of it lives in ``tests/test_playbook_rc1670_exit_no_data_note.py``.
 """
 
 from __future__ import annotations
@@ -334,9 +336,11 @@ def test_7a_t4_on_the_service_path(tmp_path: Path) -> None:
     _assert_none_rendering(t4, with_source=False)
 
 
-def test_7a_t1_on_the_emergency_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """``service.py`` EMERGENCY: ``snapshot is None`` -> no clause; the sentence is T1's
-    own, consequence included (RC-1667 第 1 項; RC-1670 left as it is)."""
+def test_7a_the_emergency_path_renders_rc1710_b_not_t1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``service.py`` EMERGENCY, rewritten by PR-D (RC-1713 測試 j): ``snapshot is None``
+    -> RC-1710-B with the label and no clause; T1 and its consequence are gone."""
     db_path = tmp_path / "playbook.db"
     seed_held_book(db_path)
     book = open_book(db_path)
@@ -345,10 +349,14 @@ def test_7a_t1_on_the_emergency_path(tmp_path: Path, monkeypatch: pytest.MonkeyP
     result = book.service.emergency_exit(today=EXIT_TUESDAY)
 
     assert result.warnings == [
-        f"{symbol} 資料狀態為「資料不足」，依鐵律⑤當日不產生指令。" for symbol in ("2330", "2454")
+        f"{symbol}第 1 批 {shares} 股的出清賣出指令已產生，並已算入本回執的批數與股數合計。"
+        "這檔資料狀態為「資料不足」，目前沒有可用的日線資料，指令沒有參考價；"
+        "結算依預定執行日 2026-08-12 的開盤資料判定，若該日仍沒有開盤資料，這筆會維持待結算。"
+        for symbol, shares in (("2330", 300), ("2454", 200))
     ]
     for warning in result.warnings:
         _assert_none_rendering(warning, with_source=True)
+        assert "不產生指令" not in warning
     # The directive itself still records the data layer's values as they are (RC-1668).
     assert {(line.data_status, line.source) for line in result.directives} == {
         ("unavailable", "none")

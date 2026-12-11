@@ -687,6 +687,17 @@ EMERGENCY_EXIT_STALE_ITEM = (
     "{symbol}第 {batch_no} 批 {shares} 股（未能結算的指令預定執行日 {stale_dates}）"
 )
 
+#: RC-1710-B (風控 2026-12-11, RC-1710～RC-1716; RC-1670): one per new EMERGENCY
+#: sell whose symbol had no bar (``snapshot is None``). The sell is written all
+#: the same, so the sentence says it was, that it is in the RESULT counts, that
+#: it carries no reference price, and when it stays unsettled. No source clause
+#: (RC-1711); ``{status_label}`` comes from :func:`data_status_label` only.
+EMERGENCY_EXIT_NO_DATA_NOTE = (
+    "{symbol}第 {batch_no} 批 {shares} 股的出清賣出指令已產生，並已算入本回執的批數與股數合計。"
+    "這檔資料狀態為「{status_label}」，目前沒有可用的日線資料，指令沒有參考價；"
+    "結算依預定執行日 {execution_date} 的開盤資料判定，若該日仍沒有開盤資料，這筆會維持待結算。"
+)
+
 #: N-166 風控 S6 (CEO #77): the last sentence of any of the three branches when
 #: this submission moved a running freeze later. Decided from the value read
 #: under the write lock and the one written in the same transaction; nothing
