@@ -1223,3 +1223,42 @@ golden 中只有 `after_exit` 情境會被 N-168 改到。這個情境的設定�
  - E-31 第 1～3 點的 AST 檢查。
 
 （釐清七原文另存：`work/reviews/2026-11-04-N168風控S5S6技術補裁與釐清七-tech-architect.md`。E-29 第 3 點時點：N-171-A 已於 a320f5d 合進 product，coordinator 2026-11-04 確認。）
+
+
+## 釐清八（tech-architect 2026-12-11，已合併擁有者的 list 上出現後續差異的登記方式；RC1716-D1）
+
+- 性質：依 E-6 第 4 點裁定；釐清 E-6 第 1 點、E-12 QB-12「PR 只改自己的登記檔」與補充五 X-13 第 2 點 (a) 在擁有者 PR 合併之後的適用。不改 golden、不改 `GOLDEN_SHA256`、不改 `tests/seam_helpers.py` 與 `tests/test_playbook_today_seam.py`，不改任何 SEAM 斷言，不授權重錄。
+- 依據：釐清二 E-5～E-7、E-12；補充五 X-13；風控 `work/reviews/2026-12-11-RC1716-1712另案裁示-RC1720至RC1728-風控.md` RC-1723 g；`work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md` RC-1730-A；dev-lead `work/reviews/2026-12-11-PR-E結算摘要句交件-停在golden-dev-lead.md`。
+- 核准檔：`work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`。
+
+### E-34 保管者檔
+1. 後續 PR 的差異落在某個 list（或葉節點）上，而該 list 已有其他擁有者的已登記差異時，E-6 第 4 點的「PR 停住、由 tech-architect 裁定」照舊，逐案逐 id。
+2. 裁定准許時，差異登記在該 list 既有差異的擁有者檔（下稱「保管者檔」），不另立擁有者檔：
+ - `owner` 欄與檔名不改；
+ - `id` 用發起案的前綴（例：`RC1716-D1`），不得沿用保管者前綴；
+ - `approval` 寫 tech-architect 逐 id 核准檔的路徑；`source` 另註「依釐清八 E-34」。
+3. 只准在保管者檔 `deltas` 的末尾追加；既有各筆（含 `added_keys`、`filled`）零 diff；不得改既有差異的 index、op 或順序。
+4. 前提：保管者的擁有者 PR 已合併進 product。並行期（保管者 PR 未合併）不適用本條，仍依 E-6 第 4 點原意，由 tech-architect 另裁。
+5. 理由：
+ - `seam_helpers.expected_bodies` 對不同擁有者共用 list 一律拋 RegistryError，這是 E-6 第 4 點的守門，不為單筆差異弱化；
+ - 同一個 list 的套用順序寫在同一個檔內、明示可審，不依賴檔名排序。
+6. 上限：同一個保管者檔依本條追加的發起案達 3 案，或新差異須在已有 insert／remove 的 index 之前做 insert／remove（順序會影響結果）時，停止使用本條，改由 tech-architect 評估以 test-only PR 修改機制（E-10 程序）。
+7. 補充五 X-13 第 2 點 (a)「`deltas` 恰好是 D1～D5」是 N-168 PR 的合併條件。N-168 合併後，`n168.json` 的 `deltas` 為 D1～D5 加上依本條核准的各筆；D1～D5 仍零 diff。
+8. QB-12「PR 只改自己的登記檔」的例外，只限依本條、有逐 id 核准檔明文指定的追加。
+
+### E-35 RC1716-D1
+| id | 檔 | scenario | body | path | op | 同 list 既有差異 |
+|---|---|---|---|---|---|---|
+| RC1716-D1 | approved/n168.json | after_exit | today_next_day | ["settlement","warnings",0] | replace | N168-D5（insert [1]） |
+1. `before` 為 golden `pre_seam_responses.json:365` 原值；`after` 為 RC-1730-A 以 executed=3、missed=0、pending=0 渲染的結果。
+2. 套用順序：本筆在 D5 之後。golden 該 list 長度為 1，D5 插在 [1] 不位移 [0]，所以順序不影響結果；仍以檔內順序為準。
+3. 風控依 E-7 第 3 點，書面確認本處既有揭露的改變。
+4. 實際 diff 若多出或少掉任何一處，PR 停住。
+
+### E-36 S-7 增列檢查項（併入 QB-12）
+- `approved/` 下沒有新檔；`n171a.json` 零 diff。
+- 保管者檔的 diff 只有：最後一個既有物件的結尾 `}` 改成 `},`，以及末尾新增的物件；`git diff -U0` 中以 `-` 開頭的內容行恰好 1 行。
+- 新物件的 `id` 前綴為發起案；`approval` 路徑存在；`approval` 檔中有逐 id 核准；屬於 E-7 第 3 點後半者，有風控確認檔。
+- E-34 第 6 點的上限未觸發。
+
+> 出處：`work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`（tech-architect 裁示，coordinator 逐字附加）。風控對本筆既有揭露改變之書面確認實際轉存於 `work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md`（RC-1780～RC-1783）。

@@ -306,3 +306,11 @@ T1～T16 逐條轉錄自 [TA1]；T17～T21 轉錄自 [TA2]。
 - S-δ：維持現況，翻轉後不列、照樣成交。
 - 在 N-176 給在途單終點之前，就單獨上線 K3。
 - G1 沿用 `missed` 狀態、新增 `DirectiveStatus`，或改動 `settle()`。
+
+---
+
+## 追加（2026-12-11）：補充四釐清八索引
+
+本節為追加，上方正文與檔頭一字未改（本檔為 accepted，依 ADR-0001 不原地改寫；tech-architect 原建議改檔頭第 8 行註記，coordinator 改以檔尾追加落實同一索引目的）。
+
+- 補充四「釐清八」（tech-architect 2026-12-11）：已合併擁有者 list 的後續差異登記在保管者檔（E-34）、RC1716-D1（E-35）、QB-12 增列檢查（E-36）。全文附於 `work/reviews/2026-11-03-ADR0035補充四與N171評估-tech-architect.md` 檔末；核准檔 `work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`；風控既有揭露改變確認 `work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md`（RC-1780～RC-1783）。
