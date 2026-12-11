@@ -11,6 +11,7 @@ import { useAdvice, useBars, useDirectoryResolve, useLeverageChapter, usePositio
 import type { Market } from "../../lib/types";
 import { SkeletonBlock } from "../../components/SkeletonBlock";
 import { DataMetaStatusBadge } from "../../components/DataMetaStatusBadge";
+import { shouldShowDataSourcePrefix } from "../../lib/dataMetaSourcePrefix";
 import { KEY_LEVELS_PANEL_TITLE, KeyLevelsPanel, buildKeyLevelsFooterItems, fmtPct } from "./KeyLevelsPanel";
 import { EntryObservationPanel } from "./EntryObservationPanel";
 import { evaluateEntryObservation, isEntryObservationPending } from "../../lib/entryObservation";
@@ -541,7 +542,7 @@ export default function PositionDetailPage() {
             */}
             {bars.isSuccess && (
               <p>
-                資料來源：{bars.data.data.source}
+                {shouldShowDataSourcePrefix(bars.data.data.source, bars.data.data.status) && <>資料來源：{bars.data.data.source}</>}
                 <DataMetaStatusBadge
                   status={bars.data.data.status}
                   stalenessMinutes={bars.data.data.staleness_minutes}
@@ -553,7 +554,7 @@ export default function PositionDetailPage() {
             )}
             {signals.isSuccess && (
               <p>
-                資料來源：{signals.data.data.source}
+                {shouldShowDataSourcePrefix(signals.data.data.source, signals.data.data.status) && <>資料來源：{signals.data.data.source}</>}
                 <DataMetaStatusBadge
                   status={signals.data.data.status}
                   stalenessMinutes={signals.data.data.staleness_minutes}
