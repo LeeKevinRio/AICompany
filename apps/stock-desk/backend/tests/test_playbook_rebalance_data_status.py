@@ -47,6 +47,7 @@ from app.playbook.service import (
     REBALANCE_EMPTY_INPUT_STATUS,
     REBALANCE_STATUS_ORDER,
     PlaybookService,
+    RebalanceBarAfterAsOfError,
     RebalanceProvenance,
     rebalance_provenance,
 )
@@ -348,8 +349,22 @@ def test_z4_a_bar_on_as_of_itself_is_allowed() -> None:
 )
 def test_z19_a_bar_after_as_of_raises(days: tuple[date, ...]) -> None:
     snapshots = [_snap(symbol, day=day) for symbol, day in zip(SYMBOLS, days, strict=False)]
-    with pytest.raises(ValueError, match="after as_of"):
+    late = [(snap.symbol, snap.data_date) for snap in snapshots if snap.data_date > AS_OF]
+    with pytest.raises(RebalanceBarAfterAsOfError, match="after as_of") as caught:
         rebalance_provenance(snapshots, as_of=AS_OF)
+    _assert_m3(caught.value, late)
+
+
+def _assert_m3(error: RebalanceBarAfterAsOfError, late: Sequence[tuple[str, date]]) -> None:
+    """Z-19 補充 (RC-1881): the M-3 stop is its own type and names as_of and every late bar."""
+    assert type(error) is RebalanceBarAfterAsOfError
+    assert isinstance(error, ValueError)
+    assert error.as_of == AS_OF
+    assert error.late == tuple(sorted(late))
+    message = str(error)
+    assert AS_OF.isoformat() in message
+    for symbol, day in late:
+        assert f"{symbol} {day.isoformat()}" in message
 
 
 def test_z1_one_symbol_in_several_batches_counts_once() -> None:
@@ -857,8 +872,10 @@ def test_z19_a_bar_after_as_of_stops_the_rebalance_before_any_write(
     before_state = _state(desk.store)
     before_log = desk.store.directive_log()
 
-    with pytest.raises(ValueError, match="after as_of"):
+    with pytest.raises(RebalanceBarAfterAsOfError, match="after as_of") as caught:
         desk.service.rebalance(today=AS_OF)
+
+    _assert_m3(caught.value, [(symbol, AS_OF + timedelta(days=1)) for symbol in late])
 
     assert _state(desk.store) == before_state
     assert desk.store.directive_log() == before_log

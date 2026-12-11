@@ -229,6 +229,24 @@ class RebalanceProvenance(NamedTuple):
     inputs: tuple[wording.RebalanceInput, ...]
 
 
+class RebalanceBarAfterAsOfError(ValueError):
+    """修訂一 M-3: a summed snapshot's bar is dated after ``as_of`` (Z-19 補充, RC-1881).
+
+    Its own type so the log tells an M-3 stop apart from every other refusal of
+    :func:`rebalance_provenance`; still a ``ValueError``, so nothing that already
+    handles the refusal changes. ``late`` lists every offending symbol with its
+    bar date, in symbol order -- what the same-day report has to carry.
+    """
+
+    def __init__(self, *, as_of: date, late: Sequence[tuple[str, date]]) -> None:
+        self.as_of = as_of
+        self.late: tuple[tuple[str, date], ...] = tuple(late)
+        listed = ", ".join(f"{symbol} {day.isoformat()}" for symbol, day in self.late)
+        super().__init__(
+            f"rebalance_provenance: bar dated after as_of {as_of.isoformat()} (M-3): {listed}"
+        )
+
+
 def rebalance_provenance(
     snapshots: Sequence[MarketSnapshot], *, as_of: date
 ) -> RebalanceProvenance:
@@ -243,13 +261,14 @@ def rebalance_provenance(
 
     Raises ``ValueError`` -- before anything is written, since the caller runs
     this ahead of every store write (修訂一 M-2) -- on a status outside
-    :data:`REBALANCE_STATUS_ORDER`, on a bar dated after ``as_of`` (M-3), and on
-    two snapshots of one symbol that disagree.
+    :data:`REBALANCE_STATUS_ORDER`, on a bar dated after ``as_of`` (M-3, as
+    :class:`RebalanceBarAfterAsOfError` naming every late symbol), and on two
+    snapshots of one symbol that disagree.
 
     Only :meth:`PlaybookService.rebalance` calls this (Z-1, Z-16): the rule is
     the REBALANCE line's own and is not shared with any other line (Decision 10).
     """
-    by_symbol: dict[str, wording.RebalanceInput] = {}
+    late: set[tuple[str, date]] = set()
     for snapshot in snapshots:
         if snapshot.data_status not in REBALANCE_STATUS_ORDER:
             raise ValueError(
@@ -257,10 +276,11 @@ def rebalance_provenance(
                 f"{snapshot.data_status!r}, outside {sorted(REBALANCE_STATUS_ORDER)!r}"
             )
         if snapshot.data_date > as_of:
-            raise ValueError(
-                f"rebalance_provenance: {snapshot.symbol} has a bar dated "
-                f"{snapshot.data_date.isoformat()}, after as_of {as_of.isoformat()}"
-            )
+            late.add((snapshot.symbol, snapshot.data_date))
+    if late:
+        raise RebalanceBarAfterAsOfError(as_of=as_of, late=sorted(late))
+    by_symbol: dict[str, wording.RebalanceInput] = {}
+    for snapshot in snapshots:
         item = wording.RebalanceInput(
             symbol=snapshot.symbol,
             status=snapshot.data_status,
