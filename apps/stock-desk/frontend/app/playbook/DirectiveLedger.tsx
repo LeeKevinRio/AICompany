@@ -1,4 +1,5 @@
 import { DataMetaStatusBadge } from "../components/DataMetaStatusBadge";
+import { dataStatusLabel } from "../lib/dataStatusLabel";
 import { withNoBreakDates } from "../lib/noBreakDates";
 import { collectRowNotes } from "../lib/rowNotes";
 import type { PlaybookDirectiveLine } from "../lib/types";
@@ -85,7 +86,7 @@ function DirectiveRow({ item }: { item: PlaybookDirectiveLine }) {
         `fresh`, so this is the only way the ledger can say so.
       */}
       <p className="mt-1 flex flex-wrap items-center text-xs text-neutral-400">
-        資料狀態 {directive.data_status}・來源 {directive.source}
+        資料狀態 {dataStatusLabel(directive.data_status)}・來源 {directive.source}
         <DataMetaStatusBadge
           status={directive.data_status}
           stalenessMinutes={null}
