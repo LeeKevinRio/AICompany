@@ -131,6 +131,14 @@ COOLDOWN_NO_CACHE_REASON = (
 #: nothing" on purpose (tech-architect R-5): no source was asked this time.
 #: Wording fixed verbatim by risk-compliance-officer 2026-09-18 (C 核可).
 CACHE_ONLY_MISS_REASON = "本機尚無此標的的日線資料；本次未向來源查詢。"
+#: RC-1636 (1): every live rung declined without a word, nothing is cached and
+#: no rung was refused -- the one empty answer that used to carry no reason at
+#: all. Like ``RECENT_ATTEMPT_FAILED_REASON`` it states only what the service
+#: itself knows once the ladder has run (no cached series, no usable answer
+#: this time), never a guessed cause. Set on exactly one path, the empty return
+#: of ``_fall_back_to_cache``, and never combined with other reasons.
+# Wording approved by risk-compliance-officer 2026-12-11 (RC-1640); any change goes back to them.
+NO_CACHE_FETCH_FAILED_REASON = "本機尚無此標的的日線資料，這次向來源取得資料也未成功。"
 
 
 def _combine_reasons(reasons: Sequence[str]) -> str | None:
@@ -983,7 +991,8 @@ class MarketDataService:
         The only caller is ``get_daily_bars``, after every rung of the ladder
         has been attempted. ``reasons`` holds what those rungs said; when it
         combines to ``None`` every rung declined silently, and a cached answer
-        the gate accepts then states the failed attempt itself (風控 F11-W-38).
+        the gate accepts then states the failed attempt itself (風控 F11-W-38),
+        and so does the empty answer when nothing is cached (RC-1640).
         No other caller may use this without running the ladder first -- an
         empty ``reasons`` would otherwise claim a fetch failed that never
         happened.
@@ -1050,7 +1059,12 @@ class MarketDataService:
             as_of=now,
             source="none",
             staleness_minutes=None,
-            reason=combined,
+            # RC-1643: only when every rung was silent and none was refused; a
+            # stated reason is passed on unchanged, and a refusal is worded by
+            # ``load_bars`` (W-d), so nothing is added to either.
+            reason=(
+                NO_CACHE_FETCH_FAILED_REASON if (combined is None and refusal is None) else combined
+            ),
             rejection=refusal,
         )
 

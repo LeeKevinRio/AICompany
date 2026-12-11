@@ -32,7 +32,7 @@ def _gap_sentences(warnings: list[str], symbol: str) -> list[str]:
         warning
         for warning in warnings
         if warning.startswith(f"【停損今日無法評估】{symbol} ")
-        or warning.startswith(f"{symbol} 資料狀態為 ")
+        or warning.startswith(f"{symbol} 資料狀態為「")
     ]
 
 
@@ -93,7 +93,9 @@ def test_the_series_is_reused_whatever_status_it_came_back_with(tmp_path: Path) 
     assert rig.live.calls_for("2330") == 1
     assert [line.directive.symbol for line in settlement_of(evaluation).unsettled] == ["2330"]
     assert _gap_sentences(evaluation.warnings, "2330") == [
-        wording.DATA_GAP_HOLDING_NOTE.format(symbol="2330", status="cached_stale", source="twse")
+        wording.DATA_GAP_HOLDING_NOTE.format(
+            symbol="2330", status_label="快取資料", source_clause="（來源 twse）"
+        )
     ]
 
 

@@ -32,6 +32,7 @@ from app.demo.series import DEMO_SOURCE
 from app.playbook import engine, store, wording
 from app.playbook.models import BatchState, RuleParams
 from app.playbook.store import PlaybookStore
+from tests.test_playbook_rc1654_status_labels import L_TABLE
 
 BACKEND = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = BACKEND / "scripts" / "n177_n190_backtrack_probe.py"
@@ -69,6 +70,12 @@ FORBIDDEN_WORDS = ("建議", "應", "務必", "盡快", "否則", "安全", "對
 RISK_REVIEW = (
     BACKEND.parents[2] / "work" / "reviews" / "2026-11-07-N177實作規格審查與C6至C10確認-風控.md"
 )
+#: RC-1654 之前的模板；DB 舊列保留此格式（RC-1656′ 第 6 點）. Frozen here: the V1 marker
+#: is aligned to it, and it is how every row written before RC-1654 reads.
+LEGACY_INDEX_GAP_DEFER_NOTE = "M1 今日未評估（加權指數資料 {status}），本批順延第 {count} 次。"
+#: The two wordings a staged index-gap line is written in (修訂九).
+FORMATS = ("legacy", "current")
+L_STATUSES = ("fresh", "backup", "cached_stale", "unavailable")
 
 
 # ---------------------------------------------------------------- staging helpers
@@ -895,11 +902,22 @@ def test_n190_a_held_summary_counts_days_with_and_without_lines(tmp_path: Path) 
 # ---------------------------------------------------------------- N190-B .. D
 
 
-def _m1_summary(status: str, count: int = 1) -> str:
-    return "M1｜" + wording.INDEX_GAP_DEFER_NOTE.format(status=status, count=count)
+def _index_gap(status: str, count: int, fmt: str) -> str:
+    """The index-gap deferral sentence for ``status`` as written before (legacy) or after
+    (current, the engine's own rendering) RC-1654."""
+    if fmt == "legacy":
+        return LEGACY_INDEX_GAP_DEFER_NOTE.format(status=status, count=count)
+    assert fmt == "current"
+    return wording.INDEX_GAP_DEFER_NOTE.format(
+        status_label=wording.data_status_label(status), count=count
+    )
 
 
-def _stage_m1(path: Path) -> dict[str, int]:
+def _m1_summary(status: str, count: int = 1, fmt: str = "legacy") -> str:
+    return "M1｜" + _index_gap(status, count, fmt)
+
+
+def _stage_m1(path: Path, fmt: str = "legacy") -> dict[str, int]:
     ids: dict[str, int] = {}
     ids["a"] = _row(
         path,
@@ -911,7 +929,7 @@ def _stage_m1(path: Path) -> dict[str, int]:
         data_date="2026-09-10",
         execution_date="2026-09-11",
         created_at="2026-09-10T10:00:00+00:00",
-        rule_summary=_m1_summary("cached_stale", 1),
+        rule_summary=_m1_summary("cached_stale", 1, fmt),
     )
     ids["b"] = _row(
         path,
@@ -923,7 +941,7 @@ def _stage_m1(path: Path) -> dict[str, int]:
         data_date="2026-09-10",
         execution_date="2026-09-11",
         created_at="2026-09-10T10:00:00+00:00",
-        rule_summary=_m1_summary("missing", 1),
+        rule_summary=_m1_summary("missing", 1, fmt),
     )
     # The same K1 written by a second /today call: counted once.
     ids["dup"] = _row(
@@ -936,7 +954,7 @@ def _stage_m1(path: Path) -> dict[str, int]:
         data_date="2026-09-10",
         execution_date="2026-09-11",
         created_at="2026-09-10T11:00:00+00:00",
-        rule_summary=_m1_summary("missing", 1),
+        rule_summary=_m1_summary("missing", 1, fmt),
     )
     ids["skip"] = _row(
         path,
@@ -948,9 +966,7 @@ def _stage_m1(path: Path) -> dict[str, int]:
         data_date="2026-09-11",
         execution_date="2026-09-14",
         created_at="2026-09-11T10:00:00+00:00",
-        rule_summary="R3｜"
-        + wording.INDEX_GAP_DEFER_NOTE.format(status="missing", count=3)
-        + "跳過",
+        rule_summary="R3｜" + _index_gap("missing", 3, fmt) + "跳過",
     )
     ids["nobar"] = _row(
         path,
@@ -962,7 +978,7 @@ def _stage_m1(path: Path) -> dict[str, int]:
         data_date="2026-09-12",
         execution_date="2026-09-14",
         created_at="2026-09-12T10:00:00+00:00",
-        rule_summary=_m1_summary("cached_stale", 2),
+        rule_summary=_m1_summary("cached_stale", 2, fmt),
     )
     # Not index related: an R3 skip without the marker, an R2 defer.
     _row(path, rule_id="R3", action="skip", data_date="2026-09-13", rule_summary="R3｜追價上限")
@@ -972,9 +988,10 @@ def _stage_m1(path: Path) -> dict[str, int]:
     return ids
 
 
-def test_n190_b_index_gap_days(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_n190_b_index_gap_days(tmp_path: Path, fmt: str) -> None:
     path = _db(tmp_path)
-    ids = _stage_m1(path)
+    ids = _stage_m1(path, fmt)
     _state(
         path,
         fast_market_measured_on="2026-09-09",
@@ -1004,14 +1021,93 @@ def test_n190_b_index_gap_days(tmp_path: Path) -> None:
     }
 
 
-def test_the_marker_cuts_the_status_exactly_as_the_engine_wrote_it() -> None:
-    summary = _m1_summary("cached_stale", 3)
-    assert probe._index_status(summary) == "cached_stale"
-    assert probe._index_status("R2｜不追價") is None
-    assert probe._index_status(probe.INDEX_GAP_MARKER + "unterminated") is None
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        (_m1_summary("cached_stale", 3, "legacy"), "cached_stale"),
+        *((_m1_summary(status, 3, "current"), status) for status in L_STATUSES),
+        ("M1｜M1 今日未評估（加權指數資料「資料不足」），本批順延第 1 次。", "unavailable"),
+        (_m1_summary("missing", 1, "current"), "missing"),
+        (_m1_summary("foo", 1, "current"), "foo"),
+        ("M1｜M1 今日未評估（加權指數資料「快取資料），本批", None),
+        ("M1｜M1 今日未評估（加權指數資料 cached_stale，本批", None),
+        ("R2｜不追價", None),
+    ],
+    ids=[
+        "v1-cached_stale",
+        *(f"v2-{status}" for status in L_STATUSES),
+        "v2-資料不足",
+        "v2-missing",
+        "v2-foo",
+        "v2-no-terminator",
+        "v1-no-terminator",
+        "no-marker",
+    ],
+)
+def test_the_marker_cuts_the_status_exactly_as_the_engine_wrote_it(
+    summary: str, expected: str | None
+) -> None:
+    """修訂九 6.5: the earliest marker; V1 as cut, V2 through the L table, else as cut."""
+    assert probe._index_status(summary) == expected
 
 
-def test_n190_c_accumulated_defers_per_batch(tmp_path: Path) -> None:
+def test_a_current_and_a_legacy_line_of_one_batch_on_one_day(tmp_path: Path) -> None:
+    """T6: the same K1 once in each wording, plus a current-wording R3 skip."""
+    path = _db(tmp_path)
+    _batch(path, symbol="2330", batch_no=1, status="planned", defer_count=1)
+    _batch(
+        path, symbol="2330", batch_no=2, status="skipped", defer_count=3, entry_date=None, cost=None
+    )
+    common: dict[str, Any] = {
+        "symbol": "2330",
+        "batch_no": 1,
+        "rule_id": "M1",
+        "action": "defer",
+        "shares": 0,
+        "data_date": "2026-09-10",
+        "execution_date": "2026-09-11",
+    }
+    old = _row(
+        path,
+        **common,
+        created_at="2026-09-10T10:00:00+00:00",
+        rule_summary=_m1_summary("cached_stale", 1, "legacy"),
+    )
+    new = _row(
+        path,
+        **common,
+        created_at="2026-09-10T11:00:00+00:00",
+        rule_summary=_m1_summary("cached_stale", 1, "current"),
+    )
+    skip = _row(
+        path,
+        symbol="2330",
+        batch_no=2,
+        rule_id="R3",
+        action="skip",
+        shares=0,
+        data_date="2026-09-10",
+        execution_date="2026-09-11",
+        rule_summary="R3｜" + _index_gap("cached_stale", 3, "current") + "跳過",
+    )
+    with closing(probe.open_read_only(path)) as conn:
+        snapshot = probe.load(conn, since=None, until=AS_OF)
+    assert {r.id for r in snapshot.m1_rows} == {old, new, skip}
+    result = _report(tmp_path, path)
+    (day,) = result["n190"]["m1_unevaluated_days"]
+    assert day["deferred_batches"] == 1
+    assert day["skipped_batches"] == 1
+    assert day["index_status"] == ["cached_stale"]
+    assert day["line_ids"] == sorted([old, new, skip])
+    (skipped,) = result["n190"]["skipped_batches"]
+    assert skipped["batch_no"] == 2
+    assert skipped["reason_category"] == "指數缺漏順延累計"
+    counts = {(r["symbol"], r["batch_no"]): r for r in result["n190"]["defer_counts"]}
+    assert (counts[("2330", 1)]["m1_defers"], counts[("2330", 1)]["m1_cached_stale"]) == (1, 1)
+
+
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_n190_c_accumulated_defers_per_batch(tmp_path: Path, fmt: str) -> None:
     path = _db(tmp_path)
     _batch(path, symbol="2330", batch_no=1, status="open", defer_count=2)
     _batch(
@@ -1021,7 +1117,7 @@ def test_n190_c_accumulated_defers_per_batch(tmp_path: Path) -> None:
         path, symbol="2317", batch_no=1, status="planned", defer_count=1, entry_date=None, cost=None
     )
     _batch(path, symbol="2454", batch_no=1, status="planned", entry_date=None, cost=None)
-    _stage_m1(path)
+    _stage_m1(path, fmt)
     _row(
         path,
         symbol="2330",
@@ -1046,13 +1142,14 @@ def test_n190_c_accumulated_defers_per_batch(tmp_path: Path) -> None:
     assert rows[("2330", 2)]["m1_share"] is None
 
 
-def test_n190_d_skipped_batches_and_the_reason_category(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_n190_d_skipped_batches_and_the_reason_category(tmp_path: Path, fmt: str) -> None:
     path = _db(tmp_path)
     _batch(path, symbol="2330", batch_no=2, status="skipped", entry_date=None, cost=None)
     _batch(path, symbol="2330", batch_no=3, status="skipped", entry_date=None, cost=None)
     _batch(path, symbol="2330", batch_no=4, status="skipped", entry_date=None, cost=None)
     _batch(path, symbol="2330", batch_no=1, status="open")
-    _stage_m1(path)
+    _stage_m1(path, fmt)
     other = _row(
         path, symbol="2330", batch_no=3, rule_id="R3", action="skip", rule_summary="R3｜追價上限"
     )
@@ -1117,15 +1214,30 @@ def test_report_json_schema_and_limitation_codes(tmp_path: Path) -> None:
         "ceo_decision_required",
     }
     assert result["diff_vs_previous"] is None
-    assert result["limitations"] == [f"L{i}" for i in range(1, 15)]
+    assert result["limitations"] == [f"L{i}" for i in range(1, 16)]
     assert result["meta"]["run_at_utc"] == "2026-11-07T12:00:00+00:00"
 
 
 def test_every_known_limitation_is_written_into_the_markdown(tmp_path: Path) -> None:
     _code, _result, markdown = _run(tmp_path, _rich_world(tmp_path))
-    assert sorted(probe.LIMITATIONS, key=lambda c: int(c[1:])) == [f"L{i}" for i in range(1, 15)]
+    assert sorted(probe.LIMITATIONS, key=lambda c: int(c[1:])) == [f"L{i}" for i in range(1, 16)]
     for code, text in probe.LIMITATIONS.items():
         assert f"- {code}：{text}" in markdown
+
+
+#: 修訂九 6.6 L15, verbatim.
+L15 = (
+    "RC-1654 之後寫入的 M1 順延列與 R3 跳過列，指數狀態以中文標籤記錄；"
+    "本報告依 RC-1671 L 表換回內部值，「資料不足」記為 unavailable。"
+    "標籤不在 L 表內時，照截取結果處理。同一 DB 內新舊兩種寫法並存，舊列不改寫。"
+)
+
+
+def test_l15_is_the_revision_nine_wording_and_is_in_the_markdown(tmp_path: Path) -> None:
+    _code, _result, markdown = _run(tmp_path, _rich_world(tmp_path))
+    assert probe.LIMITATIONS["L15"] == L15
+    assert f"- L15：{L15}" in markdown
+    assert _scan(L15) == []
 
 
 def test_markdown_header_summary_and_gate_line(tmp_path: Path) -> None:
@@ -1190,7 +1302,7 @@ def test_stdout_is_an_ascii_summary(tmp_path: Path, capsys: pytest.CaptureFixtur
     text = capsys.readouterr().out
     assert code == 0
     assert text.isascii()
-    assert "version=2" in text and "gate_affected_symbols=2" in text
+    assert "version=3" in text and "gate_affected_symbols=2" in text
     assert "report_md=" in text and "report_json=" in text
     assert (out / "report.md").is_file()
 
@@ -1812,7 +1924,25 @@ def test_s8_db_free_text_never_reaches_the_report(tmp_path: Path) -> None:
         rule_id="M1",
         action="defer",
         data_date="2026-09-10",
-        rule_summary="M1｜" + probe.INDEX_GAP_MARKER + "對應需建議）本批順延第 1 次。",
+        rule_summary="M1｜" + probe.INDEX_GAP_MARKER_V1 + "對應需建議）本批順延第 1 次。",
+    )
+    _row(
+        path,
+        symbol="2454",
+        batch_no=1,
+        rule_id="M1",
+        action="defer",
+        data_date="2026-09-14",
+        rule_summary="M1｜" + probe.INDEX_GAP_MARKER_V2 + "對應需建議」）本批順延第 1 次。",
+    )
+    _row(
+        path,
+        symbol="2454",
+        batch_no=1,
+        rule_id="M1",
+        action="defer",
+        data_date="2026-09-15",
+        rule_summary="M1｜" + probe.INDEX_GAP_MARKER_V2 + "快取資料」）本批順延第 1 次。",
     )
     _row(
         path,
@@ -1821,7 +1951,7 @@ def test_s8_db_free_text_never_reaches_the_report(tmp_path: Path) -> None:
         rule_id="M1",
         action="defer",
         data_date="2026-09-11",
-        rule_summary="M1｜" + probe.INDEX_GAP_MARKER + "cached_stale）本批順延第 1 次。",
+        rule_summary="M1｜" + probe.INDEX_GAP_MARKER_V1 + "cached_stale）本批順延第 1 次。",
     )
     code, result, markdown = _run(tmp_path, path)
     assert code == 0
@@ -1831,7 +1961,11 @@ def test_s8_db_free_text_never_reaches_the_report(tmp_path: Path) -> None:
     assert statuses == {
         "2026-09-10": [probe.UNEXPECTED_TOKEN],
         "2026-09-11": ["cached_stale"],
+        "2026-09-14": [probe.UNEXPECTED_TOKEN],
+        "2026-09-15": ["cached_stale"],
     }
+    labels = set(L_TABLE.values())
+    assert not any(status in labels for listed in statuses.values() for status in listed)
     assert "本批順延" not in markdown and "本批順延" not in json_text
     (item,) = _affected(result)
     assert item["first_s2"]["settled_open_price"] == probe.UNEXPECTED_TOKEN
@@ -1994,8 +2128,37 @@ def test_s10_json_has_sorted_keys_and_money_as_strings(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- S11 (aligned copies)
 
 
-def test_s11_index_gap_marker_is_the_text_before_the_status_in_the_engine_note() -> None:
-    assert probe.INDEX_GAP_MARKER == wording.INDEX_GAP_DEFER_NOTE.split("{status}")[0]
+def test_s11_v2_marker_is_the_text_before_the_label_in_the_engine_note() -> None:
+    """修訂九 S11 第 1 點 (T1)."""
+    assert wording.INDEX_GAP_DEFER_NOTE.count("{status_label}") == 1
+    before, after = wording.INDEX_GAP_DEFER_NOTE.split("{status_label}")
+    assert probe.INDEX_GAP_MARKER_V2 == before
+    assert after.startswith(probe.INDEX_GAP_END_V2)
+    assert probe.INDEX_GAP_MARKERS == (probe.INDEX_GAP_MARKER_V1, probe.INDEX_GAP_MARKER_V2)
+
+
+def test_s11_v1_marker_is_the_text_before_the_status_in_the_frozen_old_note() -> None:
+    """T2: V1 is aligned to the frozen pre-RC-1654 template, and that template is the
+    current one with only T9's replacement undone."""
+    before, after = LEGACY_INDEX_GAP_DEFER_NOTE.split("{status}")
+    assert probe.INDEX_GAP_MARKER_V1 == before
+    assert after.startswith(probe.INDEX_GAP_END_V1)
+    assert (
+        wording.INDEX_GAP_DEFER_NOTE.replace("「{status_label}」", " {status}")
+        == LEGACY_INDEX_GAP_DEFER_NOTE
+    )
+
+
+def test_s11_the_label_reverse_is_the_l_table_reversed() -> None:
+    """T3: the four L rows reversed, never L2 -- the same as the wording function and as
+    the L table re-read from the RC-1671 ruling."""
+    assert probe.INDEX_STATUS_BY_LABEL == {
+        wording.data_status_label(value): value for value in L_STATUSES
+    }
+    assert probe.INDEX_STATUS_BY_LABEL == {label: value for value, label in L_TABLE.items()}
+    values = list(probe.INDEX_STATUS_BY_LABEL.values())
+    assert len(set(values)) == 4
+    assert "insufficient_data" not in values
 
 
 def test_s11_rule_param_defaults_match_rule_params() -> None:
@@ -2132,9 +2295,20 @@ def test_s11_eligible_batch_query_matches_the_engine_average_cost_parity(tmp_pat
     assert counted > 30
 
 
-def test_s11_the_marker_selects_exactly_the_index_gap_lines(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_s11_the_marker_selects_exactly_the_index_gap_lines(tmp_path: Path, fmt: str) -> None:
     path = _db(tmp_path)
-    ids = _stage_m1(path)
+    ids = _stage_m1(path, fmt)
+    # Not selected: an R3 skip carrying T7's 「加權指數資料狀態為「…」」 but no marker.
+    _row(
+        path,
+        rule_id="R3",
+        action="skip",
+        data_date="2026-09-13",
+        rule_summary="R3｜"
+        + wording.FAST_MARKET_NO_HISTORY_NOTE.format(status_label="資料不足")
+        + "跳過",
+    )
     with closing(probe.open_read_only(path)) as conn:
         snapshot = probe.load(conn, since=None, until=AS_OF)
     assert {r.id for r in snapshot.m1_rows} == {
@@ -2648,7 +2822,7 @@ def test_n199_t9_report_sections_stdout_and_json(
     parsed = json.loads(raw)
     assert raw == json.dumps(parsed, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     assert set(parsed["n199"]) == {"fill_not_booked", "same_batch_blocked", "multi_executed_buys"}
-    assert parsed["schema_version"] == 1 and parsed["meta"]["script_version"] == "2"
+    assert parsed["schema_version"] == 1 and parsed["meta"]["script_version"] == "3"
     for row in parsed["n199"]["fill_not_booked"]:
         assert isinstance(row["settled_open_price"], str)
     for row in parsed["n199"]["multi_executed_buys"]:

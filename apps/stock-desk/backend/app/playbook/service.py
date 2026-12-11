@@ -299,7 +299,7 @@ class ExitPlan:
 
     #: Lines for the held batches no unsettled EMERGENCY sell still covers.
     directives: list[Directive]
-    #: DATA_GAP_NOTE for every new line whose symbol had no bar (風控 R5).
+    #: One EMERGENCY_EXIT_NO_DATA_NOTE per new line whose symbol had no bar (R5, RC-1710-B).
     warnings: list[str]
     #: The batches that were covered already, as read under the lock.
     covered: list[BatchState]
@@ -381,8 +381,8 @@ def plan_emergency_exit(
     parameters were loaded before the lock was taken. A batch that only
     appeared under the lock -- its symbol never preloaded -- is liquidated all
     the same, through the :data:`NOTHING_LOADED` path with a
-    :data:`wording.DATA_GAP_NOTE` (風控 R5), exactly like a symbol whose load
-    came back empty.
+    :data:`wording.EMERGENCY_EXIT_NO_DATA_NOTE` (risk R5, RC-1710-B), exactly
+    like a symbol whose load came back empty.
 
     Only uncovered batches get a line (C-4 as narrowed by CEO #87／#89): a batch
     with an unsettled EMERGENCY sell that still covers it under
@@ -422,9 +422,15 @@ def plan_emergency_exit(
             reason=series.reason,
         )
         if snapshot is None:
+            # RC-1710-B: the sell below is written all the same, and the note says
+            # so; no source clause (RC-1711), the label from RC-1671 only.
             warnings.append(
-                wording.DATA_GAP_NOTE.format(
-                    symbol=batch.symbol, status=series.status, source=series.source
+                wording.EMERGENCY_EXIT_NO_DATA_NOTE.format(
+                    symbol=batch.symbol,
+                    batch_no=batch.batch_no,
+                    shares=batch.remaining_shares,
+                    status_label=wording.data_status_label(series.status),
+                    execution_date=execution_date.isoformat(),
                 )
             )
         directives.append(
@@ -730,8 +736,11 @@ def same_day_warnings(
         marks=earlier_marks,
     ):
         # B-2: only the status branch, rendered for this very index (風控 B-2).
+        # The engine's own inputs for a present index (_defense_transition).
+        status_label = wording.data_status_label(index.data_status)
+        source_clause = wording.data_source_clause(index.source)
         status_branch = wording.INDEX_DATA_GAP_NOTE.format(
-            status=index.data_status, source=index.source
+            status_label=status_label, source_clause=source_clause
         )
         if status_branch in warnings:
             _replace(
@@ -739,8 +748,8 @@ def same_day_warnings(
                 status_branch,
                 [
                     wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE.format(
-                        status=index.data_status,
-                        source=index.source,
+                        status_label=status_label,
+                        source_clause=source_clause,
                         data_date=index.data_date.isoformat(),
                     )
                 ],
@@ -772,17 +781,20 @@ def same_day_warnings(
         )
         if not orders and not decisions and not marked:
             continue
-        status = "unavailable" if snapshot is None else snapshot.data_status
-        source = "none" if snapshot is None else snapshot.source
+        # The engine's own inputs (engine.evaluate's per-symbol gap, RC-1663).
+        status_label = wording.data_status_label(
+            "unavailable" if snapshot is None else snapshot.data_status
+        )
+        source_clause = wording.data_source_clause(None if snapshot is None else snapshot.source)
         gap = wording.DATA_GAP_HOLDING_NOTE if holds else wording.DATA_GAP_NOTE
         # DATA_GAP(_HOLDING)_NOTE -> A -> B; each falls back to the end of the
         # list when the sentence before it is not there (風控 必改 7).
-        anchor = gap.format(symbol=symbol, status=status, source=source)
+        anchor = gap.format(symbol=symbol, status_label=status_label, source_clause=source_clause)
         following: list[str] = []
         if orders:
             following.append(
                 wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-                    symbol=symbol, status=status, line_count=orders
+                    symbol=symbol, status_label=status_label, line_count=orders
                 )
             )
         if decisions:
@@ -799,8 +811,8 @@ def same_day_warnings(
                     0,
                     wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE.format(
                         symbol=symbol,
-                        status=status,
-                        source=source,
+                        status_label=status_label,
+                        source_clause=source_clause,
                         data_date=snapshot.data_date.isoformat(),
                     ),
                 )
@@ -1142,12 +1154,10 @@ def with_earlier_sell_notes(
         earlier = line.directive
         if not _is_sp_sell(earlier):
             continue
-        series = loaded.get(earlier.symbol, NOTHING_LOADED)
-        no_open_price = wording.SETTLEMENT_NO_OPEN_PRICE.format(
+        no_open_price = wording.settlement_no_open_price(
             symbol=earlier.symbol,
-            execution_date=earlier.execution_date.isoformat(),
-            status=series.status,
-            source=series.source,
+            execution_date=earlier.execution_date,
+            series=loaded.get(earlier.symbol, NOTHING_LOADED),
         )
         later = _later_sells(earlier, logged)
         if not later or not line.reason.startswith(no_open_price):
@@ -1565,8 +1575,9 @@ class PlaybookService:
           calling this twice -- which ``GET /today`` does by design -- settles
           nothing the second time and deducts nothing twice.
         * **Honest about gaps.** A symbol with no bar on its 預定執行日 is listed
-          in ``unsettled`` with the status and source that were seen. It is never
-          settled at the reference price, and never quietly dropped (風控 R5).
+          in ``unsettled`` with the status that was seen, as its label, and the
+          source when bars came back (RC-1700-S1). It is never settled at the
+          reference price, and never quietly dropped (風控 R5).
         * **Silent about opinions.** Nothing here re-decides an outcome; the
           engine function does that from the band the line already carries.
 
@@ -1619,11 +1630,10 @@ class PlaybookService:
                     UnsettledLine(
                         directive_id=item.directive_id,
                         directive=directive,
-                        reason=wording.SETTLEMENT_NO_OPEN_PRICE.format(
+                        reason=wording.settlement_no_open_price(
                             symbol=directive.symbol,
-                            execution_date=directive.execution_date.isoformat(),
-                            status=series.status,
-                            source=series.source,
+                            execution_date=directive.execution_date,
+                            series=series,
                         ),
                     )
                 )

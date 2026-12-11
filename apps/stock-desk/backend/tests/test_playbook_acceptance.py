@@ -507,7 +507,9 @@ def test_stale_data_produces_no_directive_for_that_symbol() -> None:
         batches=[helper.batch(cost="100", shares=300)],
     )
     assert evaluation.directives == []
-    assert any("cached_stale" in warning for warning in evaluation.warnings)
+    # RC-1660: the status is shown by its label, never as the enum value.
+    assert any("「快取資料」（來源 twse）" in warning for warning in evaluation.warnings)
+    assert not any("cached_stale" in warning for warning in evaluation.warnings)
 
 
 def test_unavailable_data_produces_no_directive_for_that_symbol() -> None:
@@ -516,7 +518,8 @@ def test_unavailable_data_produces_no_directive_for_that_symbol() -> None:
         batches=[helper.batch(cost="100", shares=300)],
     )
     assert evaluation.directives == []
-    assert any("unavailable" in warning for warning in evaluation.warnings)
+    assert any("2330 資料狀態為「資料不足」，" in warning for warning in evaluation.warnings)
+    assert not any("unavailable" in warning for warning in evaluation.warnings)
 
 
 def test_demo_data_never_produces_an_executable_directive() -> None:

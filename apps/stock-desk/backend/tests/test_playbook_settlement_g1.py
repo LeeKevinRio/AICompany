@@ -138,8 +138,9 @@ def test_a_refused_line_keeps_its_place_next_to_a_line_without_a_price(desk: Des
 
     assert [line.directive.batch_no for line in result.unsettled] == [1, 2]
     assert result.unsettled[0].reason == _filled_reason(state="open")
-    assert result.unsettled[1].reason == wording.SETTLEMENT_NO_OPEN_PRICE.format(
-        symbol="2330", execution_date=saturday.isoformat(), status="fresh", source="fake"
+    assert result.unsettled[1].reason == (
+        "2330 預定執行日 2026-08-15 尚無日線開盤價"
+        "（資料狀態「主要源」／來源 fake），本筆未結算，維持待結算狀態。"
     )
 
 

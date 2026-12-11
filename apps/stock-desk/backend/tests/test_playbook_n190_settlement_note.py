@@ -7,9 +7,11 @@ holiday case that leaves the earlier line stuck.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 
+from app.data.interface import PriceBar
 from app.playbook import wording
 from app.playbook.models import Directive, SettlementResult, UnsettledLine
 from app.playbook.service import LoadedSeries, with_earlier_sell_notes
@@ -28,15 +30,28 @@ from tests.n190_helpers import (
     settlement_of,
 )
 
-_LOADED = {"2330": LoadedSeries([], "fresh", "twse", None)}
+#: A series that came back with bars, just not one on the line's 預定執行日.
+_BAR = PriceBar(
+    symbol="2330",
+    market="TW",
+    date=TUE,
+    open=Decimal("100"),
+    high=Decimal("100"),
+    low=Decimal("100"),
+    close=Decimal("100"),
+    volume=1000,
+    currency="TWD",
+    as_of=datetime(2026, 8, 11, 8, tzinfo=UTC),
+    source="twse",
+)
+_LOADED = {"2330": LoadedSeries([_BAR], "fresh", "twse", None)}
 
 
-def _no_open(line: Directive, status: str = "fresh", source: str = "twse") -> str:
-    return wording.SETTLEMENT_NO_OPEN_PRICE.format(
-        symbol=line.symbol,
-        execution_date=line.execution_date.isoformat(),
-        status=status,
-        source=source,
+def _no_open(line: Directive, label: str = "主要源", source: str = "twse") -> str:
+    """RC-1700-S1 with a source clause (the series has bars), written out in full."""
+    return (
+        f"{line.symbol} 預定執行日 {line.execution_date.isoformat()} 尚無日線開盤價"
+        f"（資料狀態「{label}」／來源 {source}），本筆未結算，維持待結算狀態。"
     )
 
 
@@ -158,7 +173,7 @@ def test_only_an_s_p_sell_with_its_own_no_open_price_reason_is_an_earlier_line()
         before = _settlement(line)
         assert with_earlier_sell_notes(before, logged=later, loaded=_LOADED) == before
     # The reason is the template rendered from the settlement's own series, or nothing.
-    before = _settlement(_sell(1, WED), reasons=[_no_open(_sell(1, WED), status="backup")])
+    before = _settlement(_sell(1, WED), reasons=[_no_open(_sell(1, WED), label="備援源")])
     assert with_earlier_sell_notes(before, logged=later, loaded=_LOADED) == before
 
 

@@ -320,7 +320,9 @@ def test_a_same_day_buy_whose_batch_was_filled_meanwhile_leaves_entry_and_a_for_
     desk.prices.seed("2330", [])  # 2330 unusable on the next run: A would follow its gap
     third = desk.service.evaluate_today(today=TUESDAY)
 
-    gap = wording.DATA_GAP_HOLDING_NOTE.format(symbol="2330", status="unavailable", source="none")
+    gap = wording.DATA_GAP_HOLDING_NOTE.format(
+        symbol="2330", status_label="資料不足", source_clause=""
+    )
     assert gap in third.warnings
     assert not [w for w in third.warnings if w.startswith("2330 本次資料狀態為")]  # A: count 0
     assert _entry_notes(third.warnings) == []
@@ -343,7 +345,7 @@ def test_a_counts_only_the_lines_left_after_the_exclusion(tmp_path: Path) -> Non
     assert set(logged) == {"2330", "2454"}
     for symbol, count in (("2330", 1), ("2454", 0)):
         a = wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-            symbol=symbol, status="unavailable", line_count=1
+            symbol=symbol, status_label="資料不足", line_count=1
         )
         assert (a in run.warnings) is bool(count)
     assert _entry_notes(run.warnings) == [_entry(logged["2330"])]
@@ -648,7 +650,9 @@ def test_a_is_not_rendered_but_b_is_when_only_decisions_are_left(desk: Desk) -> 
     run = desk.service.evaluate_today(today=TUESDAY)
 
     assert run.execution_date == WEDNESDAY
-    gap = wording.DATA_GAP_HOLDING_NOTE.format(symbol="2330", status="unavailable", source="none")
+    gap = wording.DATA_GAP_HOLDING_NOTE.format(
+        symbol="2330", status_label="資料不足", source_clause=""
+    )
     b = wording.SAME_DAY_EARLIER_DECISIONS_DATA_GAP_NOTE.format(symbol="2330", decision_count=1)
     position = run.warnings.index(gap)
     assert run.warnings[position + 1] == b

@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from app.playbook.models import (
     Action,
@@ -38,6 +38,10 @@ from app.playbook.models import (
     RuleParams,
     RuleSetAuthorship,
 )
+
+if TYPE_CHECKING:
+    # Type-only: ``service`` imports this module at runtime, never the reverse.
+    from app.playbook.service import LoadedSeries
 
 #: 風控 R2 常駐歸屬語, 覆審 VETO-2 A 版逐字. ``{RULE_SET_DATE}`` may only be bound
 #: to the effective date of the rule version in force -- never to "today", and
@@ -247,8 +251,57 @@ REFERENCE_PRICE_NOTE = "（依據交易日收盤價，不反映今日盤中變�
 #: the line says the price is absent instead of qualifying one that is not there.
 REFERENCE_PRICE_UNAVAILABLE_NOTE = "（無可用參考價）"
 
+#: RC-1671 L and L2 (風控 2026-12-11, RC-1660～RC-1672): the label a data status
+#: is shown with inside the playbook sentences. L is shared with the frontend
+#: ledger; L2 (``insufficient_data``, an engine literal and not a DataStatus) is
+#: the backend's alone. The 「」 around the label belong to the templates.
+_DATA_STATUS_LABELS: dict[str, str] = {
+    "fresh": "主要源",
+    "backup": "備援源",
+    "cached_stale": "快取資料",
+    "unavailable": "資料不足",
+    "insufficient_data": "資料不足",
+}
+
+
+def data_status_label(status: str) -> str:
+    """The RC-1671 label of ``status``; any other value is returned as it is (tripwire)."""
+    return _DATA_STATUS_LABELS.get(status, status)
+
+
+def data_source_clause(source: str | None) -> str:
+    """``{source_clause}`` (RC-1660): 「（來源 {source}）」, or empty when there is no input.
+
+    ``None`` means the snapshot or index itself is absent (RC-1663: decided by the
+    caller on ``is None``, never by comparing the source to a string), so a real
+    snapshot that carries ``"none"`` still prints it.
+    """
+    if source is None:
+        return ""
+    return f"（來源 {source}）"
+
+
+def settlement_no_open_price(symbol: str, execution_date: date, series: LoadedSeries) -> str:
+    """RC-1700-S1 for a line without its 預定執行日 opening price (RC-1656″ 第 3-1 點).
+
+    The one place :data:`SETTLEMENT_NO_OPEN_PRICE` is formatted, so the settlement
+    and the N190-I anchor that re-renders it cannot drift apart (RC-1704 第 4 點).
+    The label is :func:`data_status_label`'s; the source clause exists exactly when
+    ``series.bars`` is non-empty -- the source string itself is never inspected.
+    """
+    source_clause = SETTLEMENT_SOURCE_CLAUSE.format(source=series.source) if series.bars else ""
+    return SETTLEMENT_NO_OPEN_PRICE.format(
+        symbol=symbol,
+        execution_date=execution_date.isoformat(),
+        status_label=data_status_label(series.status),
+        source_clause=source_clause,
+    )
+
+
 #: 資料缺漏 (鐵律⑤ / 風控 R6): the symbol produces no line at all that day.
-DATA_GAP_NOTE = "{symbol} 資料狀態為 {status}（來源 {source}），依鐵律⑤當日不產生指令。"
+#: ``{status_label}`` / ``{source_clause}`` come from :func:`data_status_label` and
+#: :func:`data_source_clause` only (RC-1660-T1).
+DATA_GAP_NOTE = "{symbol} 資料狀態為「{status_label}」{source_clause}，依鐵律⑤當日不產生指令。"
 
 #: The data layer's own sentence about the 加權指數 series the M1 / fast-market
 #: judgement was made on (served from cache, spliced from more than one source
@@ -271,7 +324,7 @@ def index_data_reason_note(reason: str) -> str:
 #: 評估須主動顯著揭露不得靜默」, so the missing stop-loss evaluation is named
 #: rather than left to be inferred from the absence of a line.
 DATA_GAP_HOLDING_NOTE = (
-    "【停損今日無法評估】{symbol} 資料狀態為 {status}（來源 {source}），"
+    "【停損今日無法評估】{symbol} 資料狀態為「{status_label}」{source_clause}，"
     "依鐵律⑤當日不產生指令；本檔目前持有部位，"
     "停損/停利（S/P 系列）今日無法依規則評估。"
 )
@@ -279,24 +332,26 @@ DATA_GAP_HOLDING_NOTE = (
 #: 指數缺漏主句. Split from the deferral clause (覆審): the deferral only happens
 #: on a schedule day, so it may not be asserted on a day that had no entry due.
 INDEX_DATA_GAP_NOTE = (
-    "加權指數資料狀態為 {status}（來源 {source}），M1 今日未評估、沿用前一狀態；當日不新開倉。"
+    "加權指數資料狀態為「{status_label}」{source_clause}，"
+    "M1 今日未評估、沿用前一狀態；當日不新開倉。"
 )
 
 #: Rendered only when the R series was actually deferred today (index_gap_defer).
 INDEX_DATA_GAP_DEFER_NOTE = "今日為排程日，R 系列進場改為順延並計入順延次數（逐批列示）。"
 
 #: M1-1: 指數缺漏當日 R 系列一律順延（真正的順延，不是靜默跳過）。
-INDEX_GAP_DEFER_NOTE = "M1 今日未評估（加權指數資料 {status}），本批順延第 {count} 次。"
+INDEX_GAP_DEFER_NOTE = "M1 今日未評估（加權指數資料「{status_label}」），本批順延第 {count} 次。"
 
 #: FM-1: 快市判定在指數資料不可用時沿用前態，不得因資料缺漏首次進入。
 FAST_MARKET_CARRIED_NOTE = (
-    "加權指數資料狀態為 {status}，快市判定沿用前一次評估結果（{state}，依據資料日 {measured_on}）；"
+    "加權指數資料狀態為「{status_label}」，"
+    "快市判定沿用前一次評估結果（{state}，依據資料日 {measured_on}）；"
     "資料缺漏不會使系統首次進入快市。"
 )
 
 #: FM-1 的另一半：沒有前次判定可沿用時說清楚本次以「非快市」處理。
 FAST_MARKET_NO_HISTORY_NOTE = (
-    "加權指數資料狀態為 {status}，尚無前一次快市判定可沿用，本次以「非快市」處理；"
+    "加權指數資料狀態為「{status_label}」，尚無前一次快市判定可沿用，本次以「非快市」處理；"
     "資料缺漏不會使系統首次進入快市。"
 )
 FAST_MARKET_STATE_ACTIVE = "快市"
@@ -355,7 +410,7 @@ SAME_DAY_EARLIER_ENTRY_ITEM = (
 #: DATA_GAP_NOTE or DATA_GAP_HOLDING_NOTE, so 「當日不產生指令」 is not read as
 #: cancelling an S1 the earlier run issued.
 SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE = (
-    "{symbol} 本次資料狀態為 {status}，本次未重新評估這檔；"
+    "{symbol} 本次資料狀態為「{status_label}」，本次未重新評估這檔；"
     "指令帳冊中這檔的 {line_count} 筆買賣指令，"
     "是同一預定執行日稍早這檔資料可用時的評估已產生的指令，"
     "未因本次資料狀態而取消或修改，仍會照常以預定執行日開盤價在帳冊判定。"
@@ -653,6 +708,17 @@ EMERGENCY_EXIT_STALE_ITEM = (
     "{symbol}第 {batch_no} 批 {shares} 股（未能結算的指令預定執行日 {stale_dates}）"
 )
 
+#: RC-1710-B (風控 2026-12-11, RC-1710～RC-1716; RC-1670): one per new EMERGENCY
+#: sell whose symbol had no bar (``snapshot is None``). The sell is written all
+#: the same, so the sentence says it was, that it is in the RESULT counts, that
+#: it carries no reference price, and when it stays unsettled. No source clause
+#: (RC-1711); ``{status_label}`` comes from :func:`data_status_label` only.
+EMERGENCY_EXIT_NO_DATA_NOTE = (
+    "{symbol}第 {batch_no} 批 {shares} 股的出清賣出指令已產生，並已算入本回執的批數與股數合計。"
+    "這檔資料狀態為「{status_label}」，目前沒有可用的日線資料，指令沒有參考價；"
+    "結算依預定執行日 {execution_date} 的開盤資料判定，若該日仍沒有開盤資料，這筆會維持待結算。"
+)
+
 #: N-166 風控 S6 (CEO #77): the last sentence of any of the three branches when
 #: this submission moved a running freeze later. Decided from the value read
 #: under the write lock and the one written in the same transaction; nothing
@@ -884,10 +950,18 @@ PENDING_EXIT_SHARES_REDUCED_NOTE = (
     "實際持股以你的券商回報為準。"
 )
 
+#: RC-1700-C: :data:`SETTLEMENT_NO_OPEN_PRICE`'s ``{source_clause}`` when the
+#: series has bars; empty otherwise. Not :func:`data_source_clause` (RC-1702).
+SETTLEMENT_SOURCE_CLAUSE = "／來源 {source}"
+
 #: T+1 結算 (CEO 裁決七). A line is settled against the 預定執行日's opening
 #: price; without that price the line stays pending and is named, never guessed.
+#: RC-1700-S1 (風控 2026-12-11, RC-1700～RC-1706): the old ``{status}／來源
+#: {source}`` part is now the status label and :data:`SETTLEMENT_SOURCE_CLAUSE`.
+#: Rendered by :func:`settlement_no_open_price` only (RC-1656″ 第 3-1 點).
 SETTLEMENT_NO_OPEN_PRICE = (
-    "{symbol} 預定執行日 {execution_date} 尚無日線開盤價（資料狀態 {status}／來源 {source}），"
+    "{symbol} 預定執行日 {execution_date} 尚無日線開盤價"
+    "（資料狀態「{status_label}」{source_clause}），"
     "本筆未結算，維持待結算狀態。"
 )
 SETTLEMENT_SUMMARY = (
@@ -963,8 +1037,8 @@ SETTLEMENT_EARLIER_SELL_SYMBOL_ITEM = (
 #: was written before this run, and the 預定執行日's log has no S/P sell of the
 #: symbol. Followed by A, then B, when they are rendered.
 SAME_DAY_EARLIER_SP_EVALUATED_NOTE = (
-    "{symbol} 本次資料狀態為 {status}（來源 {source}"
-    "），本次未重新評估這檔；"
+    "{symbol} 本次資料狀態為「{status_label}」{source_clause}"
+    "，本次未重新評估這檔；"
     "同一預定執行日稍早已有一次評估用資料日 {data_date} 的可用資"
     "料評估過這檔持有部位的停損/停利（S/P 系列），"
     "指令帳冊中同一預定執行日沒有這檔的停損/停利賣出指令，"
@@ -977,7 +1051,7 @@ SAME_DAY_EARLIER_SP_EVALUATED_NOTE = (
 #: branch of INDEX_DATA_GAP_NOTE -- never the ``insufficient_data`` one -- on the
 #: same conditions with an M1 mark of the index's own 依據資料日.
 SAME_DAY_EARLIER_M1_EVALUATED_NOTE = (
-    "加權指數本次資料狀態為 {status}（來源 {source}），"
+    "加權指數本次資料狀態為「{status_label}」{source_clause}，"
     "本次未重新評估 M1；M1 與快市判定維持同一預定執行日稍早一次以資料日"
     " {data_date} 的可用資料評估的結果，"
     "本次評估不產生新的 R 系列進場指令，"

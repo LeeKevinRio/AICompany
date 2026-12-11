@@ -229,7 +229,11 @@ def test_a_loser_with_a_stale_unlocked_read_rechecks_under_the_lock(
 def test_a_batch_that_only_appears_under_the_lock_is_liquidated_without_a_price(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """C-3: not preloaded -> NOTHING_LOADED ＋ DATA_GAP_NOTE, never a lookup under the lock."""
+    """C-3: not preloaded -> NOTHING_LOADED ＋ RC-1710-B, never a lookup under the lock.
+
+    RC-1713 測試 a: the expected warnings are written out in full, not formatted
+    from the constant, so the sentence cannot vouch for itself.
+    """
     db_path = tmp_path / "playbook.db"
     seed_held_book(db_path)
     book = open_book(db_path)
@@ -245,9 +249,14 @@ def test_a_batch_that_only_appears_under_the_lock_is_liquidated_without_a_price(
     ]
     assert {item.data_status for item in result.directives} == {"unavailable"}
     assert result.warnings == [
-        wording.DATA_GAP_NOTE.format(symbol=symbol, status="unavailable", source="none")
-        for symbol in ("2330", "2454")
+        "2330第 1 批 300 股的出清賣出指令已產生，並已算入本回執的批數與股數合計。"
+        "這檔資料狀態為「資料不足」，目前沒有可用的日線資料，指令沒有參考價；"
+        "結算依預定執行日 2026-08-12 的開盤資料判定，若該日仍沒有開盤資料，這筆會維持待結算。",
+        "2454第 1 批 200 股的出清賣出指令已產生，並已算入本回執的批數與股數合計。"
+        "這檔資料狀態為「資料不足」，目前沒有可用的日線資料，指令沒有參考價；"
+        "結算依預定執行日 2026-08-12 的開盤資料判定，若該日仍沒有開盤資料，這筆會維持待結算。",
     ]
+    assert result.execution_date == WEDNESDAY == date(2026, 8, 12)
     assert unsettled_per_batch(db_path) == _HELD_BATCHES
 
 
