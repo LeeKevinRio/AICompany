@@ -51,7 +51,7 @@ const MULTI = card(
 
 function render(advice: AdviceCard, held: boolean | null | undefined): string {
   return renderToStaticMarkup(
-    createElement(AdviceCardView, { advice, lastBarDate: "2026-04-12", ...(held === undefined ? {} : { held }) }),
+    createElement(AdviceCardView, { advice, lastBarDate: "2026-04-12", ...(held === undefined ? {} : { held }), barsPresentation: null }),
   );
 }
 

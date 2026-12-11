@@ -29,7 +29,7 @@ import { TECHNICAL_SECTION_NO_DATA_STATEMENT } from "../dailyBarsUsability";
 import { buildDecisionCardUnusableBarsLine1 } from "../decisionCardWording";
 import { buildLimitNotices } from "../limitNotices";
 import { buildNotEvaluableLimitsNotice } from "../riskRemediationWording";
-import type { AdviceCard, AdviceResponse, Bar } from "../types";
+import type { AdviceCard, AdviceResponse, Bar, Market } from "../types";
 import { KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE } from "../../position/[symbol]/KeyLevelsPanel";
 import {
   NO_POSITIONS,
@@ -60,8 +60,8 @@ vi.mock("../dailyBarsUsability", async (importOriginal) => {
   const real = await importOriginal<typeof import("../dailyBarsUsability")>();
   return {
     ...real,
-    evaluateDailyBarsUsability: (bars: readonly Bar[]) =>
-      forced.value === undefined ? real.evaluateDailyBarsUsability(bars) : forced.value,
+    evaluateDailyBarsUsability: (bars: readonly Bar[], market: Market) =>
+      forced.value === undefined ? real.evaluateDailyBarsUsability(bars, market) : forced.value,
   };
 });
 

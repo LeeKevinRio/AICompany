@@ -10,6 +10,8 @@ import { buildLadderViewModel } from "../../lib/keyLevelsVisuals";
 import type { LadderGroup, LadderRung } from "../../lib/keyLevelsVisuals";
 import type { EntryObservation } from "../../lib/entryObservation";
 import type { Bar } from "../../lib/types";
+import { summarizeSuspectedGaps } from "../../lib/dailyBarsUsability";
+import type { DailyBarsUsability } from "../../lib/dailyBarsUsability";
 import { KEY_LEVELS_LADDER_NOTE, PriceLadder } from "./PriceLadder";
 import { RangeGauge } from "./RangeGauge";
 import { PriceUnitBadge } from "./PriceUnitBadge";
@@ -352,6 +354,41 @@ export const KEY_LEVELS_BASIS_UNADJUSTED_XREF =
 export const KEY_LEVELS_NO_DATA_STATEMENT =
   "目前沒有可用的日線資料，本面板無法計算任何關鍵價位。";
 
+/* ---------- ADR-0045 F-3: suspected-gap wording (RC-762, RC-804) ---------- */
+
+/**
+ * RC-762 false-negative sentence (risk-final, ADR-0045 5.5 confirmed consistent by quant). It exists as ONE
+ * constant: the W-2 block shows it under the gap statement, and W-22 is assembled from it (RC-804).
+ * Verbatim; any change is wording drift and must go back to risk review.
+ */
+export const KEY_LEVELS_FALSE_NEGATIVE_STATEMENT =
+  "這項偵測只比較相鄰兩根日線的收盤價：比例小的減資、配股可能偵測不到；兩根日線之間隔了好幾個交易日時，隔得越久，連分割這類比例大的事件也可能偵測不到。";
+
+/**
+ * W-2 (RC-762, risk-final): why the panel computes no levels while the verdict is "gap". One suspected pair
+ * uses the single version; two or more use the multiple version (`count` is the length of the ONE suspect
+ * list; `date` and `change` belong to its latest entry, `change` is `fmtPct`'s output; X-14).
+ */
+export function buildKeyLevelsGapStatement(summary: {
+  readonly count: number;
+  readonly date: string;
+  readonly change: string;
+}): string {
+  return summary.count === 1
+    ? `${summary.date} 的收盤價與前一根日線的收盤價相比變動 ${summary.change}，幅度較大，可能是公司行動（如除權息、分割、減資）造成，也可能是價格本身的大幅變動；本面板無法分辨，因此不計算關鍵價位。`
+    : `日線中有 ${summary.count} 處相鄰兩根的收盤價變動幅度較大，最近一處是 ${summary.date}，與前一根日線的收盤價相比變動 ${summary.change}；這些變動可能是公司行動（如除權息、分割、減資）造成，也可能是價格本身的大幅變動，本面板無法分辨，因此不計算關鍵價位。`;
+}
+
+/**
+ * W-22 (RC-804, risk-final; ADR-0045 5.1 and 5.7 (a)): the standing disclosure inside the details element of a
+ * Taiwan-stock panel that has computed levels. Assembled as prefix + `KEY_LEVELS_FALSE_NEGATIVE_STATEMENT` +
+ * suffix so the false-negative sentence has exactly one source. Verbatim; shown only by F-3 and never before.
+ */
+export const KEY_LEVELS_USABLE_DETECTION_NOTICE =
+  "本面板所用的日線中，有相鄰兩根的收盤價變動幅度較大時，不計算關鍵價位；但" +
+  KEY_LEVELS_FALSE_NEGATIVE_STATEMENT +
+  "偵測不到時，這些事件造成的失真會留在本面板的數字裡。";
+
 /* ---------- §8 頁尾樣本句 ---------- */
 
 // 風控 2026-10-26 定稿 K-2；失效條件 T8。第二句「本面板僅供研究與教育用途，不構成投資建議。」已刪除。
@@ -366,7 +403,7 @@ function fmt(n: number | null): string {
   return n.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function fmtPct(n: number | null): string {
+export function fmtPct(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return "—";
   return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 }
@@ -479,8 +516,18 @@ export function KeyLevelsPanel({
   observationBand = null,
   market,
   adviceInsufficient = false,
+  verdict,
+  gapRuleApplicable,
 }: {
   bars: Bar[];
+  /** ADR-0045 5.3: the page's ONE shared verdict for these bars (required, never re-derived here). */
+  verdict: DailyBarsUsability;
+  /**
+   * ADR-0045 T-4 (X-6): `isGapRuleApplicable(market)`, evaluated once by the page and handed in. Required, and
+   * deliberately NOT derived from the optional `market` prop below (that one only drives the F-7 unit chip):
+   * W-22 shows exactly when this is true, the verdict is "usable" and levels were computed.
+   */
+  gapRuleApplicable: boolean;
   avgCost: number | null;
   anchorSource: AnchorSource;
   /**
@@ -494,7 +541,44 @@ export function KeyLevelsPanel({
   /** Page market for the F-7 price-unit chip; absent or unknown = no chip. */
   market?: string;
 }) {
-  const levels = computeKeyLevels(bars);
+  const levels = computeKeyLevels(bars, verdict);
+  // ADR-0045 5.3 / K-12: ONE exhaustive switch on the shared verdict; an unknown status counts like "unusable".
+  let verdictIsUsable = false;
+  let gapSummary: ReturnType<typeof summarizeSuspectedGaps> | null = null;
+  switch (verdict.status) {
+    case "usable":
+      verdictIsUsable = true;
+      break;
+    case "gap":
+      gapSummary = summarizeSuspectedGaps(verdict.suspects);
+      break;
+    case "unusable":
+    case "empty":
+      break;
+    default: {
+      const unknownStatus: never = verdict;
+      void unknownStatus;
+    }
+  }
+
+  if (levels === null && gapSummary !== null) {
+    // X-8 (ADR-0045 supplement 5): the null branch of this panel. "gap" says W-2 (single or multiple version,
+    // from the ONE suspect list) with the false-negative sentence below it, both in the main view; it never
+    // says `KEY_LEVELS_NO_DATA_STATEMENT`. The false-negative sentence appears once per page, here.
+    return (
+      <section className="mt-6 rounded-lg border border-neutral-800 p-4">
+        <h2 className="text-lg font-semibold text-neutral-100">{KEY_LEVELS_PANEL_TITLE}</h2>
+        <p className="mt-2 text-sm text-neutral-400">
+          {buildKeyLevelsGapStatement({
+            count: gapSummary.count,
+            date: gapSummary.date,
+            change: fmtPct(gapSummary.changePct),
+          })}
+        </p>
+        <p className="mt-2 text-xs text-neutral-400">{KEY_LEVELS_FALSE_NEGATIVE_STATEMENT}</p>
+      </section>
+    );
+  }
 
   if (levels === null) {
     return (
@@ -601,6 +685,14 @@ export function KeyLevelsPanel({
         <div className="mt-3 space-y-3 border-t border-neutral-800 pt-3 text-xs text-neutral-400">
           {/* R7（CEO 第二次裁定 2026-09-19 收進詳細，字面不動）：未還原權值句。 */}
           <p>{KEY_LEVELS_HEADER_UNADJUSTED_NOTICE}</p>
+
+          {/*
+            W-22 (RC-804, ADR-0045 5.1 and 5.7 (a)): its own paragraph right after R7 (never joined to it) and before
+            the R6 block, outside the `anchorSource !== "holding-unknown"` guard below. Shown only for a market where
+            the G rule applies, a "usable" verdict and a panel that computed levels (this branch). No class that
+            would weaken it (the container supplies text-xs text-neutral-400); it moves with R7.
+          */}
+          {gapRuleApplicable && verdictIsUsable && <p>{KEY_LEVELS_USABLE_DETECTION_NOTICE}</p>}
 
           {/*
             R6（CEO 第二次裁定 2026-09-19 收進詳細，字面不動）：停損大字下的
@@ -719,11 +811,13 @@ export function KeyLevelsPanel({
  */
 export function buildKeyLevelsFooterItems(
   bars: Bar[],
+  /** ADR-0045 5.3: the page's ONE shared verdict for these bars (required, never re-derived here). */
+  verdict: DailyBarsUsability,
   /** ADR-0025 supplement 1 (T-10): only these two are read, and only to pick the not-held wording variants. */
   anchorSource?: AnchorSource,
   adviceInsufficient = false,
 ): FooterItem[] {
-  const levels = computeKeyLevels(bars);
+  const levels = computeKeyLevels(bars, verdict);
   if (levels === null) return [];
   const notHeld = anchorSource === "close-not-held";
   const stopHidden = notHeld && adviceInsufficient;

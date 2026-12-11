@@ -104,7 +104,7 @@ const STATES: ReadonlyArray<readonly [string, boolean]> = [
 
 function render(card: AdviceCard, barsUnusable: boolean, held?: boolean): string {
   return renderToStaticMarkup(
-    createElement(AdviceCardView, { advice: card, lastBarDate: "2026-04-12", barsUnusable, ...(held === undefined ? {} : { held }) }),
+    createElement(AdviceCardView, { advice: card, lastBarDate: "2026-04-12", barsPresentation: barsUnusable ? "unusable" : null, ...(held === undefined ? {} : { held }) }),
   );
 }
 
@@ -261,11 +261,11 @@ describe("W-20 anti-drift (RC-1005 items 7 to 9)", () => {
     }
   });
 
-  it("the verdict reaches AdviceCardView only as page.tsx's boolean (so usable, empty and null are all false)", () => {
+  it("the verdict reaches AdviceCardView only as page.tsx's presentation variant (so usable, empty and null are all null)", () => {
     const page = readSource("../page.tsx");
-    // ADR-0045 F-2 / K-12 (source-shape assertion): the boolean is set inside an exhaustive switch now.
-    expect(page).toContain("let barsUnusable = false;");
+    // ADR-0045 F-2 / F-3 / K-12 (source-shape assertion, H-8): the variant is set inside an exhaustive switch now.
+    expect(page).toContain("let barsPresentation: BarsPresentation = null;");
     expect(page).not.toContain('dailyBarsUsability?.status === "unusable"');
-    expect(page).toContain("barsUnusable={barsUnusable}");
+    expect(page).toContain("barsPresentation={barsPresentation}");
   });
 });

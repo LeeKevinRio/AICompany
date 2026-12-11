@@ -94,7 +94,7 @@ function makeFullAdvice(): AdviceCard {
 }
 
 function renderCard(lastBarDate: string | null): string {
-  return renderToStaticMarkup(createElement(AdviceCardView, { advice: makeFullAdvice(), lastBarDate }));
+  return renderToStaticMarkup(createElement(AdviceCardView, { advice: makeFullAdvice(), lastBarDate, barsPresentation: null }));
 }
 
 describe("AdviceCardView 資料截至行（風控 D-1 (b)）", () => {

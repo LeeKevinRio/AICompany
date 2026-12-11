@@ -3,13 +3,19 @@
 import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { AdviceResponse, MatchedRule } from "../../lib/types";
+import type { BarsPresentation } from "../../lib/dailyBarsUsability";
 import { buildOperationSummary, resolveUnusableBarsBranch } from "../../lib/operationSummary";
 import {
   CANDIDATE_NOT_SUPPORTIVE_TEXT_LEGACY,
+  CANDIDATE_GAP_COMPOSITION,
   CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+  HELD_GAP_HEADLINE,
   HELD_UNUSABLE_BARS_HEADLINE,
+  OPERATION_GAP_NOTE_DEFENSIVE,
+  OPERATION_GAP_NOTE_TRACE_ONLY,
   OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE,
   OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY,
+  QUANTITY_GAP_STATEMENT,
   QUANTITY_UNUSABLE_BARS_STATEMENT,
   HELD_ACTION_LABELS_LEGACY,
   INSUFFICIENT_DATA_NO_EVALUATION,
@@ -73,11 +79,14 @@ const DRAWDOWN_RULE_IDS: readonly string[] = ["drawdown_protection", "deep_drawd
  */
 export function OperationSummaryPanel({
   advice,
-  barsUnusable = false,
+  barsPresentation,
 }: {
   advice: UseQueryResult<AdviceResponse, Error>;
-  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable" (`dailyBarsUsability?.status === "unusable"`). */
-  barsUnusable?: boolean;
+  /**
+   * ADR-delta F-1 / ADR-0045 F-3: how the page's ONE shared daily-bar verdict is presented (`null` = unchanged,
+   * "unusable" = F-1 wording, "gap" = the gap wording). Required, no default (X-4).
+   */
+  barsPresentation: BarsPresentation;
 }) {
   return (
     <section className="rounded-lg border border-neutral-800 bg-neutral-950/40 p-4">
@@ -135,7 +144,7 @@ export function OperationSummaryPanel({
           <ErrorPanel label="無法載入操作摘要" error={advice.error} />
         </div>
       )}
-      {advice.isSuccess && <SummaryBody response={advice.data} barsUnusable={barsUnusable} />}
+      {advice.isSuccess && <SummaryBody response={advice.data} barsPresentation={barsPresentation} />}
     </section>
   );
 }
@@ -148,15 +157,17 @@ export function OperationSummaryPanel({
  */
 export function SummaryBody({
   response,
-  barsUnusable = false,
+  barsPresentation,
 }: {
   response: AdviceResponse;
-  /** ADR-delta F-1: the page's shared daily-bar verdict is "unusable". Absent = usable (today's output, byte for byte). */
-  barsUnusable?: boolean;
+  /** ADR-delta F-1 / ADR-0045 F-3: `null` = unchanged (today's output, byte for byte). Required, no default. */
+  barsPresentation: BarsPresentation;
 }) {
   const model = buildOperationSummary(response);
   // ADR-delta F-1 (5.1 unusable column): which replaced presentation applies; `null` = unchanged.
-  const unusableBranch = resolveUnusableBarsBranch(model, response.advice, barsUnusable);
+  // ADR-0045 F-3: "gap" hides exactly what "unusable" hides, with the gap wording (5.1 gap column).
+  const unusableBranch = resolveUnusableBarsBranch(model, response.advice, barsPresentation !== null);
+  const isGap = barsPresentation === "gap";
 
   // AC-C1.3 / AC-C7.4: no price at all anywhere in the three-tier ladder —
   // no card, no fabricated evaluation, reason shown as-is. D3③: when the
@@ -226,12 +237,12 @@ export function SummaryBody({
 
         {/* ADR-delta F-1 W-6b: one small line directly under the headline row, candidate branch. */}
         {unusableBranch === "candidate" && (
-          <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>
+          <p className="text-xs text-neutral-400">{isGap ? OPERATION_GAP_NOTE_TRACE_ONLY : OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>
         )}
 
         {unusableBranch === "candidate" ? (
           // ADR-delta F-1 W-10: replaces the composition, the supportive disclaimer and the not-supportive sentence.
-          <p className="text-sm text-neutral-200">{CANDIDATE_UNUSABLE_BARS_COMPOSITION}</p>
+          <p className="text-sm text-neutral-200">{isGap ? CANDIDATE_GAP_COMPOSITION : CANDIDATE_UNUSABLE_BARS_COMPOSITION}</p>
         ) : model.supportive ? (
           <p className="text-sm text-neutral-200">
             {model.compositionText}
@@ -272,7 +283,7 @@ export function SummaryBody({
               <p>{model.required.quantityAbsenceReason}</p>
             )}
             {/* ADR-delta F-1 W-5b: replaces the quantity range, its basis notes and the C-0 / Q-a / Q-b cause sentences. */}
-            {unusableBranch !== null && <p>{QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
+            {unusableBranch !== null && <p>{isGap ? QUANTITY_GAP_STATEMENT : QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
             {model.required.counterarguments.length > 0 && (
               <div>
                 <h4 className="text-xs font-semibold text-neutral-400">反面論點</h4>
@@ -315,7 +326,7 @@ export function SummaryBody({
       <div className="flex flex-wrap items-center gap-3">
         {headlineReplaced ? (
           <span className="inline-block max-w-full break-words rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100 [overflow-wrap:anywhere]">
-            {HELD_UNUSABLE_BARS_HEADLINE}
+            {isGap ? HELD_GAP_HEADLINE : HELD_UNUSABLE_BARS_HEADLINE}
           </span>
         ) : (
           <span className="inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100">
@@ -341,9 +352,11 @@ export function SummaryBody({
       */}
       {/* ADR-delta F-1 W-6a / W-6b: one small line directly under the headline row; both held branches carry one. */}
       {unusableBranch === "held_defensive" && (
-        <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE}</p>
+        <p className="text-xs text-neutral-400">{isGap ? OPERATION_GAP_NOTE_DEFENSIVE : OPERATION_UNUSABLE_BARS_NOTE_DEFENSIVE}</p>
       )}
-      {headlineReplaced && <p className="text-xs text-neutral-400">{OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>}
+      {headlineReplaced && (
+        <p className="text-xs text-neutral-400">{isGap ? OPERATION_GAP_NOTE_TRACE_ONLY : OPERATION_UNUSABLE_BARS_NOTE_TRACE_ONLY}</p>
+      )}
 
       {model.topMatchedRule && !headlineReplaced && (
         <p className="text-sm text-neutral-300">
@@ -380,7 +393,7 @@ export function SummaryBody({
             <p>{model.required.quantityAbsenceReason}</p>
           )}
           {/* ADR-delta F-1 W-5b: replaces the quantity range basis and the C-0 / Q-a / Q-b cause sentences. */}
-          {unusableBranch !== null && <p>{QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
+          {unusableBranch !== null && <p>{isGap ? QUANTITY_GAP_STATEMENT : QUANTITY_UNUSABLE_BARS_STATEMENT}</p>}
 
           {model.required.counterarguments.length > 0 && (
             <div>

@@ -381,14 +381,14 @@ describe("F-T17 page level: advice card exists and its expanded content carries 
     const n = buildLimitNotices(insufficientCard("pathA", limits), "no_action");
     expect(n.notEvaluableNotice).toBeNull();
     const html = renderToStaticMarkup(
-      createElement(AdviceCardView, { advice: insufficientCard("pathA", limits), lastBarDate: "2026-04-12" }),
+      createElement(AdviceCardView, { advice: insufficientCard("pathA", limits), lastBarDate: "2026-04-12", barsPresentation: null }),
     );
     expect(listRow(html, 5)!).toContain("無法評估");
   });
 
   it("the list holds every cap on the card (AdviceCardView renders the list unconditionally)", () => {
     const html = renderToStaticMarkup(
-      createElement(AdviceCardView, { advice: insufficientCard("pathA", LIMIT_SETS.both!), lastBarDate: "2026-04-12" }),
+      createElement(AdviceCardView, { advice: insufficientCard("pathA", LIMIT_SETS.both!), lastBarDate: "2026-04-12", barsPresentation: null }),
     );
     for (const cap of LIMIT_SETS.both!) expect(listRow(html, cap.index), `cap ${cap.index}`).not.toBeNull();
   });

@@ -164,10 +164,10 @@ function limit(overrides: Partial<LimitCheck>): LimitCheck {
 describe("LimitsCheckList cap 5 line", () => {
   it("follows cap 5's detail and only while cap 5 is passed or violated", () => {
     const cap5 = limit({ index: 5, id: "kelly_fraction", name: "分數 Kelly 部位上限", status: "violated", detail: "CAP5_DETAIL" });
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [limit({}), cap5] }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [limit({}), cap5], barsPresentation: null }));
     expect(html.indexOf(CAP5_SUNSET_UNRELIABLE_NOTE)).toBeGreaterThan(html.indexOf("CAP5_DETAIL"));
     const blocked = renderToStaticMarkup(
-      createElement(LimitsCheckList, { limits: [{ ...cap5, status: "not_evaluable" }] }),
+      createElement(LimitsCheckList, { limits: [{ ...cap5, status: "not_evaluable" }], barsPresentation: null }),
     );
     expect(blocked).not.toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
   });
@@ -178,7 +178,7 @@ describe("LimitsCheckList cap 5 badge (RC-1390 / RC-1391)", () => {
   const others = [1, 2, 3, 4].map((i) => limit({ index: i, id: `cap_${i}`, status: "passed", name: `CAP_${i}` }));
 
   it("passed: badge reads 無法評估, the line, detail and observed/threshold stay; caps 1-4 stay 通過", () => {
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [...others, cap5] }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: [...others, cap5], barsPresentation: null }));
     expect(chipTextOfRow(html, 5)).toBe("無法評估");
     expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
     expect(html).toContain("CAP5_DETAIL");
@@ -188,7 +188,7 @@ describe("LimitsCheckList cap 5 badge (RC-1390 / RC-1391)", () => {
 
   it("violated: badge stays 已違反 and the line stays", () => {
     const html = renderToStaticMarkup(
-      createElement(LimitsCheckList, { limits: [...others, { ...cap5, status: "violated" }] }),
+      createElement(LimitsCheckList, { limits: [...others, { ...cap5, status: "violated" }], barsPresentation: null }),
     );
     expect(chipTextOfRow(html, 5)).toBe("已違反");
     expect(html).toContain(CAP5_SUNSET_UNRELIABLE_NOTE);
@@ -235,7 +235,7 @@ describe("RC-1424: cap 4 F-1 not-evaluable takes precedence; the cap 5 sunset ba
       l.id === "per_trade_loss" ? { ...l, status: cap4 } : l.id === "kelly_fraction" ? { ...l, status: cap5 } : l,
     );
   const render = (limits: LimitCheck[], barsUnusable: boolean) =>
-    renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable }));
+    renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: barsUnusable ? "unusable" : null}));
 
   it("unusable bars, all passed: cap 4 and cap 5 both read 無法評估, each with only its own note; caps 1-3 read 通過", () => {
     const html = render(build("passed", "passed"), true);

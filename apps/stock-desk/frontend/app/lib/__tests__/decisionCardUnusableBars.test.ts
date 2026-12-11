@@ -164,7 +164,7 @@ function renderBody(
   anchorSource: "cost" | "close-not-held" | "close-unknown" = "cost",
 ): string {
   return renderToStaticMarkup(
-    createElement(DecisionCardBody, { response, bars, anchorSource, avgCost: 900, market: "TW", barsUsability }),
+    createElement(DecisionCardBody, { response, bars, anchorSource, avgCost: 900, market: "TW", barsUsability: barsUsability ?? null }),
   );
 }
 
@@ -354,8 +354,8 @@ describe("RC-801 whole page wiring (shared verdict from page.tsx)", () => {
   });
 
   it("the card's verdict is the shared function's own result", () => {
-    expect(evaluateDailyBarsUsability(badBars())).toEqual(UNUSABLE);
-    expect(evaluateDailyBarsUsability(goodBars())).toEqual({ status: "usable" });
+    expect(evaluateDailyBarsUsability(badBars(), "TW")).toEqual(UNUSABLE);
+    expect(evaluateDailyBarsUsability(goodBars(), "TW")).toEqual({ status: "usable" });
   });
 
   it("bad bars: the cells show 「—」 for close and stop, the quantity cell shows W-5a (ADR-delta F-1), never the range", () => {

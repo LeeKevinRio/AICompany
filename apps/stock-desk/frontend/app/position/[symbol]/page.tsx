@@ -11,15 +11,25 @@ import { useAdvice, useBars, useDirectoryResolve, useLeverageChapter, usePositio
 import type { Market } from "../../lib/types";
 import { SkeletonBlock } from "../../components/SkeletonBlock";
 import { DataMetaStatusBadge } from "../../components/DataMetaStatusBadge";
-import { KEY_LEVELS_PANEL_TITLE, KeyLevelsPanel, buildKeyLevelsFooterItems } from "./KeyLevelsPanel";
+import { KEY_LEVELS_PANEL_TITLE, KeyLevelsPanel, buildKeyLevelsFooterItems, fmtPct } from "./KeyLevelsPanel";
 import { EntryObservationPanel } from "./EntryObservationPanel";
 import { evaluateEntryObservation, isEntryObservationPending } from "../../lib/entryObservation";
 import { computeKeyLevels } from "../../lib/keyLevels";
-import { TECHNICAL_SECTION_NO_DATA_STATEMENT, evaluateDailyBarsUsability } from "../../lib/dailyBarsUsability";
+import {
+  TECHNICAL_SECTION_NO_DATA_STATEMENT,
+  evaluateDailyBarsUsability,
+  isGapRuleApplicable,
+  summarizeSuspectedGaps,
+} from "../../lib/dailyBarsUsability";
+import type { BarsPresentation } from "../../lib/dailyBarsUsability";
 import { ENTRY_PANEL_TITLE, buildEntryFooterItems } from "../../lib/entryObservationWording";
 import { PageFooterDisclosures } from "../../components/PageFooterDisclosures";
 import type { FooterGroup } from "../../components/PageFooterDisclosures";
-import { NON_REALTIME_NOTICE, pickAdviceCardXrefInsufficientLayer } from "../../lib/adviceWording";
+import {
+  NON_REALTIME_NOTICE,
+  pickAdviceCardXrefInsufficientLayer,
+  pickAdviceCardXrefVerdictLayer,
+} from "../../lib/adviceWording";
 import { buildSummaryFooterItems, isInsufficientDataCard, isNoPriceResponse } from "../../lib/operationSummary";
 import { buildFooterGuidance } from "../../lib/footerDisclosureWording";
 import { ADVICE_CARD_XREF_TO_SUMMARY, PAGE_LEVEL_DISCLOSURE_SECTION_TITLE } from "../../lib/sectionTaglines";
@@ -27,9 +37,11 @@ import { ADVICE_CARD_TITLE, LEVERAGE_CHAPTER_TITLE, OPERATION_SUMMARY_TITLE, TEC
 import {
   buildDataAsOfBadge,
   DETAILS_SUMMARY_TECHNICAL,
+  ADVICE_HIT_COUNT_GAP,
   ADVICE_HIT_COUNT_UNUSABLE_BARS,
   buildAdviceHitCount,
   buildTechOneLiner,
+  buildTechnicalSectionGapStatement,
 } from "../../lib/oneLinerWording";
 import { resolveKeyLevelsAnchor } from "../../lib/keyLevelsAnchor";
 import { isLeverageQueryEnabled } from "../../lib/leverageHolding";
@@ -53,6 +65,26 @@ const TradingViewChartPanel = dynamic(
   () => import("./TradingViewChartPanel").then((mod) => mod.TradingViewChartPanel),
   { ssr: false, loading: () => <SkeletonBlock className="h-[480px] w-full" /> },
 );
+
+/**
+ * W-7: the advice card summary's hit count, by the page's presentation variant (an exhaustive switch; the
+ * variant is already the single derived value, so no verdict is read here).
+ */
+function pickAdviceHitCount(presentation: BarsPresentation, matchedRules: number): string {
+  switch (presentation) {
+    case null:
+      return buildAdviceHitCount(matchedRules);
+    case "unusable":
+      return ADVICE_HIT_COUNT_UNUSABLE_BARS;
+    case "gap":
+      return ADVICE_HIT_COUNT_GAP;
+    default: {
+      const unknownPresentation: never = presentation;
+      void unknownPresentation;
+      return ADVICE_HIT_COUNT_UNUSABLE_BARS;
+    }
+  }
+}
 
 function isMarket(value: string | null): value is Market {
   return value === "TW" || value === "US";
@@ -144,16 +176,20 @@ export default function PositionDetailPage() {
   // stale bad data (`isError` with `data`) must not collapse only the details.
   // RC-801: the SAME result is handed to the decision card (same `ok` gate as
   // the card's `bars` prop), so the card holds no second bad-value judgement.
+  // ADR-0045 X-2 (F-3): the ONLY call of `evaluateDailyBarsUsability` in non-test code. The one object is handed
+  // to `entryLevels`, `DecisionCard`, `KeyLevelsPanel` and `buildKeyLevelsFooterItems` (same reference).
   const dailyBarsUsability =
     bars.data && bars.data.status === "ok"
-      ? evaluateDailyBarsUsability(bars.data.bars)
+      ? evaluateDailyBarsUsability(bars.data.bars, market)
       : null;
-  // ADR-0045 (F-2): exhaustive switch on the verdict; an unknown value is treated like "unusable".
+  // ADR-0045 (F-2, F-3, K-12): exhaustive switch on the verdict; an unknown value is treated like "unusable".
   let technicalCollapsed = false;
-  // ADR-delta F-1: the SAME verdict drives the replaced advice presentation (operation summary, advice card,
-  // limits list, candidate footer). "unusable" and unknown values count; "empty" does not (it only collapses
-  // the technical section).
-  let barsUnusable = false;
+  // ADR-0045 T-7: "gap" keeps the K-line and collapses the rest; W-1 (from the ONE suspect list) goes in the main view.
+  let technicalGapSummary: ReturnType<typeof summarizeSuspectedGaps> | null = null;
+  // ADR-delta F-1 / ADR-0045 F-3 (T-3): the SAME verdict drives the replaced advice presentation (operation summary,
+  // advice card, limits list, candidate footer, W-7, W-3). "unusable" and unknown values count as "unusable"; "gap"
+  // is its own value; "empty" does not (it only collapses the technical section).
+  let barsPresentation: BarsPresentation = null;
   if (dailyBarsUsability !== null) {
     switch (dailyBarsUsability.status) {
       case "usable":
@@ -163,21 +199,30 @@ export default function PositionDetailPage() {
         break;
       case "unusable":
         technicalCollapsed = bars.isSuccess;
-        barsUnusable = true;
+        barsPresentation = "unusable";
+        break;
+      case "gap":
+        technicalGapSummary = bars.isSuccess ? summarizeSuspectedGaps(dailyBarsUsability.suspects) : null;
+        barsPresentation = "gap";
         break;
       default: {
         const unknownStatus: never = dailyBarsUsability;
         void unknownStatus;
         technicalCollapsed = bars.isSuccess;
-        barsUnusable = true;
+        barsPresentation = "unusable";
       }
     }
   }
+  // ADR-0045 T-4: the G-rule applicability for presentation (W-22), evaluated once and handed to the panel.
+  const gapRuleApplicable = isGapRuleApplicable(market);
   // W-21: first-line layer for the advice card; `null` = not an insufficient-data card (next layer).
   const xrefInsufficientLayer = pickAdviceCardXrefInsufficientLayer(
     advice.data !== undefined && isInsufficientDataCard(advice.data),
     dailyBarsUsability?.status ?? null,
   );
+  // W-19 (RC-1010, RC-1015): second layer, only for a card that is not an insufficient-data card. Its only input is
+  // the verdict; "usable", "empty" and a missing verdict give `null` = fall through to the unchanged sentence.
+  const xrefVerdictLayer = pickAdviceCardXrefVerdictLayer(dailyBarsUsability);
 
   // ADR-0025 supplement 1 (S-3, S-4, T-3): the ONE boolean handed to the key-levels panel and its footer group.
   // Only an advice query in `success` can make it true (loading, first failure and a refetch failure that keeps old
@@ -186,8 +231,8 @@ export default function PositionDetailPage() {
     advice.isSuccess && (isNoPriceResponse(advice.data) || isInsufficientDataCard(advice.data));
 
   const entryLevels =
-    bars.data && bars.data.status === "ok"
-      ? computeKeyLevels(bars.data.bars)
+    bars.data && bars.data.status === "ok" && dailyBarsUsability !== null
+      ? computeKeyLevels(bars.data.bars, dailyBarsUsability)
       : null;
   const entryObservation = evaluateEntryObservation(
     entryLevels,
@@ -220,12 +265,12 @@ export default function PositionDetailPage() {
           ? buildTechnicalFooterItems(signals.data.signals)
           : [],
     },
-    { title: OPERATION_SUMMARY_TITLE, items: advice.data ? buildSummaryFooterItems(advice.data, barsUnusable) : [] },
+    { title: OPERATION_SUMMARY_TITLE, items: advice.data ? buildSummaryFooterItems(advice.data, barsPresentation) : [] },
     {
       title: KEY_LEVELS_PANEL_TITLE,
       items:
-        bars.data && bars.data.status === "ok"
-          ? buildKeyLevelsFooterItems(bars.data.bars, keyLevelsAnchor.anchorSource, adviceInsufficient)
+        bars.data && bars.data.status === "ok" && dailyBarsUsability !== null
+          ? buildKeyLevelsFooterItems(bars.data.bars, dailyBarsUsability, keyLevelsAnchor.anchorSource, adviceInsufficient)
           : [],
     },
     // 風控 REQ-1: the six thresholds are static facts — this group exists whatever the queries do.
@@ -437,6 +482,19 @@ export default function PositionDetailPage() {
               // (Inner block keeps its original indentation to keep the diff small.)
               technicalCollapsed ? (
               <p className="mt-3 text-sm text-neutral-400">{TECHNICAL_SECTION_NO_DATA_STATEMENT}</p>
+              ) : technicalGapSummary !== null ? (
+              // ADR-0045 T-7 (gap): the K-line stays, without the moving-average overlay; the indicator chips, the
+              // signals error / insufficient panels and the one-line conclusion are not shown; W-1 says why, in the
+              // main view. `movingAveragesPending` only withholds the chart's own 「均線資料不足」 note, which would
+              // be a wrong cause beside W-1.
+              <>
+                <div className="mt-3">
+                  <PriceChart bars={bars.data.bars} movingAverages={undefined} movingAveragesPending />
+                </div>
+                <p className="mt-3 text-sm text-neutral-400">
+                  {buildTechnicalSectionGapStatement(technicalGapSummary.date, fmtPct(technicalGapSummary.changePct))}
+                </p>
+              </>
               ) : (
               <>
                 <div className="mt-3">
@@ -507,8 +565,8 @@ export default function PositionDetailPage() {
             )}
             {/* signals 徽章列／Error／Insufficient 已移回主視圖（R-A1）；詳細只留 pending skeleton 與完整指標卡。 */}
             {/* RC-764: the skeleton, indicator cards and bar-count line collapse; the sources and badges above stay (RC-766 item 2). */}
-            {!technicalCollapsed && signals.isPending && <SkeletonBlock className="h-40 w-full" />}
-            {!technicalCollapsed && signals.isSuccess && signals.data.status === "ok" && signals.data.signals && (
+            {!technicalCollapsed && technicalGapSummary === null && signals.isPending && <SkeletonBlock className="h-40 w-full" />}
+            {!technicalCollapsed && technicalGapSummary === null && signals.isSuccess && signals.data.status === "ok" && signals.data.signals && (
               <TechnicalIndicatorsPanel
                 payload={signals.data.signals}
                 lastBarDate={signals.data.data.last_bar_date}
@@ -533,7 +591,7 @@ export default function PositionDetailPage() {
         further down uses; React Query dedupes it into one request.
       */}
       <div className="mt-6">
-        <OperationSummaryPanel advice={advice} barsUnusable={barsUnusable} />
+        <OperationSummaryPanel advice={advice} barsPresentation={barsPresentation} />
       </div>
 
       {/*
@@ -550,14 +608,16 @@ export default function PositionDetailPage() {
         last successfully fetched data) or a lot's cost is unusable — the panel words each state
         differently and never claims 未持有 on "unknown".
       */}
-      {bars.data && bars.data.status === "ok" && (
+      {bars.data && bars.data.status === "ok" && dailyBarsUsability !== null && (
         <KeyLevelsPanel
           bars={bars.data.bars}
+          verdict={dailyBarsUsability}
           anchorSource={keyLevelsAnchor.anchorSource}
           avgCost={keyLevelsAnchor.avgCost}
           observationBand={entryObservation.observationBand}
           market={market}
           adviceInsufficient={adviceInsufficient}
+          gapRuleApplicable={gapRuleApplicable}
         />
       )}
 
@@ -578,13 +638,14 @@ export default function PositionDetailPage() {
         market={market}
         bars={bars.data && bars.data.status === "ok" ? bars.data.bars : null}
         pending={entryObservationPending}
+        barsPresentation={barsPresentation}
       />
 
       {/*
         --- Advice card（一眼一句 §2.6：整卡預設收合）---------------------
         pending／error／insufficient 三態不包 `<details>`，直接渲染在 h2 之下；
-        `ok` 狀態才包進 `<details>`，summary 承載 h2＋命中數＋R9 交叉引用句
-        （`ADVICE_CARD_XREF_TO_SUMMARY`，`AdviceCardView` 本身不再重複渲染）。
+        `ok` 狀態才包進 `<details>`，summary 承載 h2＋命中數；R9 交叉引用句是展開內容的
+        第一行（CEO 2026-09-19，見下方），`AdviceCardView` 本身不再重複渲染。
       */}
       <section className="mt-8">
         {advice.isPending && (
@@ -613,7 +674,7 @@ export default function PositionDetailPage() {
                   ▸
                 </span>
                 <h2 className="text-lg font-semibold text-neutral-100">{ADVICE_CARD_TITLE}</h2>
-                <span className="text-sm text-neutral-400">{barsUnusable ? ADVICE_HIT_COUNT_UNUSABLE_BARS : buildAdviceHitCount(advice.data.advice.matched_rules.length)}</span>
+                <span className="text-sm text-neutral-400">{pickAdviceHitCount(barsPresentation, advice.data.advice.matched_rules.length)}</span>
               </span>
             </summary>
             <div className="space-y-3 border-t border-neutral-800 p-5">
@@ -621,10 +682,13 @@ export default function PositionDetailPage() {
               {/*
                 W-21 (RC-1019): an insufficient-data card gets its own first line in every verdict state; the
                 judgement is the single `isInsufficientDataCard`, the sentence comes only from the picker.
-                Any other card keeps the unchanged sentence below (F-3 plugs W-19 into that layer).
+                Any other card gets the W-19 second layer (picked from the verdict only: the unusable or gap sentence),
+                or the unchanged `ADVICE_CARD_XREF_TO_SUMMARY` when that layer says `null` (usable, empty, no verdict).
               */}
               {xrefInsufficientLayer !== null ? (
                 <p className="text-xs text-neutral-400">{xrefInsufficientLayer}</p>
+              ) : xrefVerdictLayer !== null ? (
+                <p className="text-xs text-neutral-400">{xrefVerdictLayer}</p>
               ) : (
                 <p className="text-xs text-neutral-400">{ADVICE_CARD_XREF_TO_SUMMARY}</p>
               )}
@@ -657,7 +721,7 @@ export default function PositionDetailPage() {
                 lastBarDate={advice.data.data.last_bar_date}
                 cap1MigrationNotice={advice.data.cap1_migration_notice}
                 settingsFallbackNotice={advice.data.settings_fallback_notice}
-                barsUnusable={barsUnusable}
+                barsPresentation={barsPresentation}
                 held={advice.data.held}
               />
             </div>

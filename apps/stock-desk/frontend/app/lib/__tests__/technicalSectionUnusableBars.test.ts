@@ -151,19 +151,19 @@ describe("evaluateDailyBarsUsability (RC-767, RC-770 item 2)", () => {
   for (const field of ["close", "high", "low"] as const) {
     for (const value of badValues) {
       it(`${field} = ${JSON.stringify(value)} makes the whole batch unusable`, () => {
-        expect(evaluateDailyBarsUsability(withBad(field, value))).toEqual({ status: "unusable" });
+        expect(evaluateDailyBarsUsability(withBad(field, value), "TW")).toEqual({ status: "unusable" });
       });
     }
   }
 
   it("a clean batch is usable", () => {
-    expect(evaluateDailyBarsUsability(goodBars())).toEqual({ status: "usable" });
+    expect(evaluateDailyBarsUsability(goodBars(), "TW")).toEqual({ status: "usable" });
   });
 
   // ADR-0045 F-2 (E-1, behaviour change): open is now checked (V-1, V-2, V-3); volume 0 is legal (V-4 only needs >= 0).
   it("a zero open alone is unusable (V-2 and V-3 on open)", () => {
     const bars = goodBars().map((b, i) => (i === 3 ? { ...b, open: "0" } : b));
-    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "unusable" });
+    expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "unusable" });
     expect(listBarsViolations(bars)).toEqual([
       { date: bars[3]!.date, field: "open", code: "V-2" },
       { date: bars[3]!.date, field: "open", code: "V-3" },
@@ -172,15 +172,15 @@ describe("evaluateDailyBarsUsability (RC-767, RC-770 item 2)", () => {
 
   it("a zero volume alone is usable (V-4 allows 0)", () => {
     const bars = goodBars().map((b, i) => (i === 3 ? { ...b, volume: 0 } : b));
-    expect(evaluateDailyBarsUsability(bars)).toEqual({ status: "usable" });
+    expect(evaluateDailyBarsUsability(bars, "TW")).toEqual({ status: "usable" });
     expect(listBarsViolations(bars)).toEqual([]);
   });
 
   it("agrees with the computeKeyLevels refusal on every bad case and on the good batch", () => {
     for (const [, bars] of BAD_CASES) {
-      expect(computeKeyLevels(bars) === null).toBe(evaluateDailyBarsUsability(bars).status === "unusable");
+      expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW")) === null).toBe(evaluateDailyBarsUsability(bars, "TW").status === "unusable");
     }
-    expect(computeKeyLevels(goodBars())).not.toBeNull();
+    expect(computeKeyLevels(goodBars(), evaluateDailyBarsUsability(goodBars(), "TW"))).not.toBeNull();
   });
 });
 
@@ -288,10 +288,13 @@ describe("unchanged branches (RC-764, RC-770 item 5)", () => {
 
   it("page.tsx and keyLevels.ts read the shared verdict instead of re-deriving the rule", () => {
     const src = readFileSync(fileURLToPath(new URL("../../position/[symbol]/page.tsx", import.meta.url)), "utf8");
-    expect(src).toContain("evaluateDailyBarsUsability(bars.data.bars)");
+    // ADR-0045 F-3 (X-2): the page is the only caller and now passes the market as well.
+    expect(src).toContain("evaluateDailyBarsUsability(bars.data.bars, market)");
     expect(src).toContain("TECHNICAL_SECTION_NO_DATA_STATEMENT");
     expect(src).not.toContain("Number.isFinite");
     const keyLevelsSrc = readFileSync(fileURLToPath(new URL("../keyLevels.ts", import.meta.url)), "utf8");
-    expect(keyLevelsSrc).toContain("evaluateDailyBarsUsability(bars)");
+    // ADR-0045 5.3 (K-27): keyLevels.ts takes the verdict as a parameter and never evaluates it itself.
+    expect(keyLevelsSrc).toContain("verdict: DailyBarsUsability");
+    expect(keyLevelsSrc).not.toContain("evaluateDailyBarsUsability(");
   });
 });

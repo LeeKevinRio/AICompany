@@ -28,6 +28,7 @@ import { KEY_LEVELS_PANEL_DISCLAIMER, buildFooterSample } from "../../position/[
 import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import type { AdviceCard, AdviceResponse } from "../types";
 import { assertNoForbiddenTerms, findBareRealtimeClaims, stripComments } from "./wordingScanHelpers";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
@@ -222,7 +223,7 @@ describe("DecisionCard 的 3-S 呈現（C-7）", () => {
     },
   });
   const render = (r: AdviceResponse): string =>
-    renderToStaticMarkup(createElement(DecisionCardBody, { response: r, bars: null, anchorSource: "close-unknown", avgCost: null }));
+    renderToStaticMarkup(createElement(DecisionCardBody, { response: r, bars: null, anchorSource: "close-unknown", avgCost: null, barsUsability: null }));
 
   const KINDS: ReadonlyArray<[string, AdviceResponse]> = [
     ["held", response(card(), true)],

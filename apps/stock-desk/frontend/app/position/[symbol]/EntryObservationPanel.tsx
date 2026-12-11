@@ -1,5 +1,6 @@
 import type { ConditionId, ConditionResult, EntryObservation } from "../../lib/entryObservation";
 import type { Bar } from "../../lib/types";
+import type { BarsPresentation } from "../../lib/dailyBarsUsability";
 import { PriceUnitBadge } from "./PriceUnitBadge";
 import { SkeletonBlock } from "../../components/SkeletonBlock";
 import {
@@ -8,6 +9,7 @@ import {
   ENTRY_E1_QUALIFIER,
   ENTRY_E2_XREF,
   ENTRY_E3_DASH_NOTE,
+  ENTRY_NO_DATA_GAP_STATEMENT,
   ENTRY_NO_DATA_STATEMENT,
   ENTRY_PANEL_TITLE,
   ENTRY_STATUS_LABELS,
@@ -103,8 +105,15 @@ export function EntryObservationPanel({
   market,
   bars,
   pending = false,
+  barsPresentation,
 }: {
   observation: EntryObservation;
+  /**
+   * ADR-0045 F-3 (W-3, RC-1493): how the page's ONE shared daily-bar verdict is presented. Only "gap" changes
+   * this panel: when every condition is unavailable it says W-3 in place of `ENTRY_NO_DATA_STATEMENT`.
+   * Required, no default.
+   */
+  barsPresentation: BarsPresentation;
   /** `KeyLevels.rangeBarCount` when bars are loaded (R-14: the row prints the real bar count). */
   rangeBarCount: number | null;
   /** E-4: each query's own `data.last_bar_date` (bars / signals / advice), null when not loaded. Passed through untouched; the wording layer validates and formats. */
@@ -144,7 +153,11 @@ export function EntryObservationPanel({
         )}
       </div>
       {/* 風控 REQ-1: the six rows are always listed (all 「—」 when nothing is loaded) so E-1's 「以上六條門檻」 always has its referent; only the count is withheld. */}
-      {observation.allUnavailable && <p className="mt-3 text-sm text-neutral-300">{ENTRY_NO_DATA_STATEMENT}</p>}
+      {observation.allUnavailable && (
+        <p className="mt-3 text-sm text-neutral-300">
+          {barsPresentation === "gap" ? ENTRY_NO_DATA_GAP_STATEMENT : ENTRY_NO_DATA_STATEMENT}
+        </p>
+      )}
       {/* R-07: six dots, 1:1 with the rows below, same order, same size. Decorative here (S-4): a screen reader gets the full readable text from the detailed list in `<details>`. */}
       <ul className="mt-3 flex gap-2" aria-hidden="true">
         {observation.conditions.map((c) => (

@@ -4,12 +4,15 @@ import type { ReactNode } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { AdviceResponse, Bar } from "../../lib/types";
 import type { AnchorSource } from "../../lib/keyLevels";
+import { summarizeSuspectedGaps } from "../../lib/dailyBarsUsability";
 import type { DailyBarsUsability } from "../../lib/dailyBarsUsability";
 import { computeCostPnlPct, computeKeyLevels } from "../../lib/keyLevels";
 import { buildOperationSummary, resolveUnusableBarsBranch } from "../../lib/operationSummary";
 import type { OperationSummaryModel, UnusableBarsBranch } from "../../lib/operationSummary";
 import {
+  CANDIDATE_GAP_COMPOSITION,
   CANDIDATE_UNUSABLE_BARS_COMPOSITION,
+  HELD_GAP_HEADLINE,
   HELD_UNUSABLE_BARS_HEADLINE,
   INSUFFICIENT_DATA_NO_EVALUATION,
   NOT_HELD_BADGE,
@@ -24,10 +27,14 @@ import {
   DECISION_CARD_ARIA_LABEL,
   DECISION_CARD_COST_PNL_UNAVAILABLE,
   DECISION_CARD_QUANTITY_LABEL,
+  DECISION_CARD_GAP_SECOND_LINE,
+  DECISION_CARD_GAP_SECOND_LINE_HIDDEN,
   DECISION_CARD_UNUSABLE_BARS_SECOND_LINE,
   DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN,
+  QUANTITY_GAP_CELL,
   QUANTITY_UNUSABLE_BARS_CELL,
   buildCostPnlRow,
+  buildDecisionCardGapLine1,
   buildDecisionCardUnusableBarsLine1,
   buildDecisionCardDistance,
   pickInvalidationPrefix,
@@ -50,6 +57,7 @@ import {
   buildStopBasisConfirmedNotHeld,
   buildStopBasisConfirmedNotHeldInsufficient,
   buildStopBasisHeld,
+  fmtPct,
 } from "./KeyLevelsPanel";
 
 /**
@@ -199,10 +207,13 @@ function NumberCell({
 function MainSlot({
   model,
   unusableBranch,
+  isGap,
 }: {
   model: OperationSummaryModel;
   /** ADR-delta F-1: `null` = unchanged presentation. */
   unusableBranch: UnusableBarsBranch | null;
+  /** ADR-0045 F-3: the replaced presentation uses the gap wording (W-4, W-10) instead of the unusable wording. */
+  isGap: boolean;
 }) {
   if (model.kind === "no_price") {
     return <InsufficientPanel reason={model.reason} />;
@@ -229,7 +240,9 @@ function MainSlot({
         </span>
         {unusableBranch === "candidate" ? (
           // ADR-delta F-1 W-10: replaces the composition, the supportive disclaimer and the not-supportive sentence.
-          <span className="text-sm text-neutral-200">{CANDIDATE_UNUSABLE_BARS_COMPOSITION}</span>
+          <span className="text-sm text-neutral-200">
+            {isGap ? CANDIDATE_GAP_COMPOSITION : CANDIDATE_UNUSABLE_BARS_COMPOSITION}
+          </span>
         ) : model.supportive ? (
           <span className="text-sm text-neutral-200">
             {model.compositionText}
@@ -257,7 +270,7 @@ function MainSlot({
       <span
         className={`inline-block rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-2xl font-bold text-neutral-100${headlineReplaced ? " max-w-full break-words [overflow-wrap:anywhere]" : ""}`}
       >
-        {headlineReplaced ? HELD_UNUSABLE_BARS_HEADLINE : model.attributedHeadline}
+        {headlineReplaced ? (isGap ? HELD_GAP_HEADLINE : HELD_UNUSABLE_BARS_HEADLINE) : model.attributedHeadline}
       </span>
       {!headlineReplaced && (
         <span className="rounded-md border border-neutral-700 bg-neutral-900 px-2 py-0.5 text-xs text-neutral-400">
@@ -329,14 +342,14 @@ export function DecisionCardBody({
   anchorSource,
   avgCost,
   market,
-  barsUsability = null,
+  barsUsability,
 }: {
   response: AdviceResponse;
   bars: Bar[] | null;
   anchorSource: AnchorSource;
   avgCost: number | null;
-  /** RC-801: the page's ONE shared verdict (`evaluateDailyBarsUsability`); never re-derived in this file. */
-  barsUsability?: DailyBarsUsability | null;
+  /** RC-801: the page's ONE shared verdict (`evaluateDailyBarsUsability`); never re-derived in this file. Required (X-4): no default. */
+  barsUsability: DailyBarsUsability | null;
   /** Page market; the price-unit chip (F-7) prints only for a known market whose bars agree. Absent = no chip. */
   market?: string;
 }) {
@@ -366,8 +379,10 @@ export function DecisionCardBody({
 
   // R-6: the stop/target anchor is the latest close in every holding state;
   // the average cost is not an input here (it only feeds the cost P&L row).
+  // ADR-0045 5.3: the page's ONE shared verdict is handed through; a missing verdict (bars not an `ok`
+  // envelope) means there is nothing to compute from.
   const levels =
-    barsForLevels !== null ? computeKeyLevels(barsForLevels) : null;
+    barsForLevels !== null && barsUsability !== null ? computeKeyLevels(barsForLevels, barsUsability) : null;
   // 風控 required 條件 7：持倉狀態未知時，停損／停利兩格「—」、不畫距離、不印
   // 基準標籤——即使 bars 足夠算出試算值，也不得暗示任何一種持有狀態。
   const suppressAnchor = effectiveAnchorSource === "close-unknown";
@@ -431,7 +446,10 @@ export function DecisionCardBody({
   // caller requires a non-null, non-empty `bars` (null = envelope not `ok`), so an empty array or a non-ok
   // envelope shows neither line. `no_price` shows neither line; `no_action` shows line 1 only.
   // ADR-0045 (F-2): exhaustive switch; "empty" does not trigger, an unknown value does (like "unusable").
+  // ADR-0045 F-3 (K-12): "gap" hides exactly what "unusable" hides, with the gap wording; the suspect summary
+  // (`{k}`, `{d}`, `{x}`) comes from the ONE suspect list and is never computed here (X-14).
   let verdictIsUnusable = false;
+  let gapSummary: ReturnType<typeof summarizeSuspectedGaps> | null = null;
   if (barsUsability !== null) {
     switch (barsUsability.status) {
       case "usable":
@@ -440,6 +458,10 @@ export function DecisionCardBody({
       case "unusable":
         verdictIsUnusable = true;
         break;
+      case "gap":
+        verdictIsUnusable = true;
+        gapSummary = summarizeSuspectedGaps(barsUsability.suspects);
+        break;
       default: {
         const unknownStatus: never = barsUsability;
         void unknownStatus;
@@ -447,6 +469,10 @@ export function DecisionCardBody({
       }
     }
   }
+  const isGap = gapSummary !== null;
+  // RC-1496: line 1 (RC-763), W-11 and the line-2 choice all hang on this ONE boolean; `buildLimitNotices`
+  // receives the same boolean (RC-960, supplement 4.4, K-26), so the number hiding and the cap-4 classification
+  // can never come apart.
   const showUnusableBarsNotice =
     verdictIsUnusable &&
     bars !== null &&
@@ -459,7 +485,8 @@ export function DecisionCardBody({
   const unusableBranch = resolveUnusableBarsBranch(model, response.advice, showUnusableBarsNotice);
   // The quantity range and `restoresComplianceWarning` are never shown while the verdict is unusable, whatever
   // the direction (W-5a); the violation itself stays in `LimitNoticeBlock`.
-  const quantityCellText = unusableBranch !== null ? QUANTITY_UNUSABLE_BARS_CELL : quantityText;
+  const quantityCellText =
+    unusableBranch !== null ? (isGap ? QUANTITY_GAP_CELL : QUANTITY_UNUSABLE_BARS_CELL) : quantityText;
   const restoresWarning =
     model.kind === "held" && unusableBranch === null ? model.restoresComplianceWarning : null;
   // The basis line and the invalidation line belong to the headline: shown only while it is kept as is.
@@ -568,7 +595,7 @@ export function DecisionCardBody({
 
       <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex min-h-[3.5rem] flex-wrap items-center gap-3">
-          <MainSlot model={model} unusableBranch={unusableBranch} />
+          <MainSlot model={model} unusableBranch={unusableBranch} isGap={isGap} />
         </div>
 
         {/*
@@ -603,14 +630,24 @@ export function DecisionCardBody({
       */}
       {showUnusableBarsNotice && (
         <p className="mt-2 text-xs text-neutral-400">
-          {buildDecisionCardUnusableBarsLine1(KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE)}
+          {gapSummary !== null
+            ? buildDecisionCardGapLine1(KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE, {
+                count: gapSummary.count,
+                date: gapSummary.date,
+                change: fmtPct(gapSummary.changePct),
+              })
+            : buildDecisionCardUnusableBarsLine1(KEY_LEVELS_LADDER_RUNG_CLOSE, KEY_LEVELS_STOP_CARD_TITLE)}
         </p>
       )}
       {showUnusableBarsLine2 && (
         <p className="mt-1 text-xs text-neutral-400">
           {unusableBranch === "held_replaced" || unusableBranch === "candidate"
-            ? DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN
-            : DECISION_CARD_UNUSABLE_BARS_SECOND_LINE}
+            ? isGap
+              ? DECISION_CARD_GAP_SECOND_LINE_HIDDEN
+              : DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN
+            : isGap
+              ? DECISION_CARD_GAP_SECOND_LINE
+              : DECISION_CARD_UNUSABLE_BARS_SECOND_LINE}
         </p>
       )}
 

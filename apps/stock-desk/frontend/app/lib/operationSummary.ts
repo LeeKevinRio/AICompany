@@ -20,6 +20,7 @@
  */
 import { pickRuleForAction } from "./ruleSelection";
 import { ruleDirection } from "./ruleDirection";
+import type { BarsPresentation } from "./dailyBarsUsability";
 import type { AdviceCard, AdviceResponse, CardAction } from "./types";
 import {
   AS_OF_CALENDAR_UNCONFIRMED_STATEMENT,
@@ -30,6 +31,7 @@ import {
   buildCandidateSupportiveComposition,
   buildRulesStatement,
   buildStaleDataProminentNotice,
+  CANDIDATE_COVERAGE_GAP,
   CANDIDATE_COVERAGE_UNUSABLE_BARS,
   CANDIDATE_CONFIDENCE_NOT_COMPARABLE_NOTE,
   CANDIDATE_EVIDENCE_NOTICE,
@@ -487,6 +489,22 @@ export function buildOperationSummary(
   };
 }
 
+function pickCandidateCoverage(barsPresentation: BarsPresentation, normal: string): string {
+  switch (barsPresentation) {
+    case null:
+      return normal;
+    case "unusable":
+      return CANDIDATE_COVERAGE_UNUSABLE_BARS;
+    case "gap":
+      return CANDIDATE_COVERAGE_GAP;
+    default: {
+      const unknownPresentation: never = barsPresentation;
+      void unknownPresentation;
+      return CANDIDATE_COVERAGE_UNUSABLE_BARS;
+    }
+  }
+}
+
 /**
  * 揭露下沉頁尾（CEO 裁定 2026-09-06，含第二次裁定推翻風控 A+1～A+3）：the summary
  * sentences the footer takes over, verbatim, in the panel's original reading
@@ -498,7 +516,7 @@ export function buildOperationSummary(
  * `operationSummary.test.ts` pin both branches so a sunk sentence can never
  * silently become a deleted one.
  */
-export function buildSummaryFooterItems(response: AdviceResponse, barsUnusable = false): string[] {
+export function buildSummaryFooterItems(response: AdviceResponse, barsPresentation: BarsPresentation): string[] {
   const model = buildOperationSummary(response);
   // CEO 第二次裁定 2026-09-06（推翻風控 A+1～A+3）：notComparableNote、
   // asOfStatement 亦下沉；順序沿用面板原本的呈現順序。
@@ -508,8 +526,9 @@ export function buildSummaryFooterItems(response: AdviceResponse, barsUnusable =
   // neutral-400) — the panel now renders it itself, exactly once, so it is
   // deliberately dropped from this list rather than rendered twice.
   if (model.kind === "candidate") {
-    // ADR-delta F-1 W-15: the coverage percentage is not shown while the shared daily-bar verdict is "unusable".
-    const coverage = barsUnusable ? CANDIDATE_COVERAGE_UNUSABLE_BARS : model.coverageStatement;
+    // ADR-delta F-1 W-15: the coverage percentage is not shown while the shared daily-bar verdict is "unusable";
+    // ADR-0045 F-3: the same hiding with the gap wording while it is "gap". The variant is required (X-4).
+    const coverage = pickCandidateCoverage(barsPresentation, model.coverageStatement);
     return [model.notComparableNote, coverage, model.required.asOfStatement, model.required.rulesStatement];
   }
   if (model.kind === "held") return [model.required.asOfStatement, model.required.rulesStatement];

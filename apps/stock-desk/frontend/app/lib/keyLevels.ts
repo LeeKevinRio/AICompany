@@ -1,5 +1,5 @@
 import type { Bar } from "./types";
-import { evaluateDailyBarsUsability } from "./dailyBarsUsability";
+import type { DailyBarsUsability } from "./dailyBarsUsability";
 
 /**
  * Key reference levels derived from the verified bars chain — price position
@@ -93,24 +93,24 @@ function mean(values: number[]): number {
 
 /**
  * Compute every reference level from a chronologically ascending bar series.
- * Returns null when there is no usable bar at all. If ANY bar has a
- * non-finite or non-positive (<= 0) close, high or low, the WHOLE series is
- * refused: we never drop the bad bars and compute on the remainder, because
- * a partly-garbage series gives numbers that look legitimate but are not
- * (same posture as the repository layer).
+ * ADR-0045 5.3 (K-27): the whole-batch refusal lives in the shared verdict the
+ * caller hands in (the page evaluates it exactly once); this function never
+ * re-derives it and keeps no second V-rule or G-rule check. It returns null
+ * when there is no bar at all, and for every verdict other than "usable"
+ * (unknown values are treated like "unusable"). Bad bars are never dropped to
+ * compute on the remainder.
  */
-export function computeKeyLevels(bars: Bar[]): KeyLevels | null {
+export function computeKeyLevels(bars: Bar[], verdict: DailyBarsUsability): KeyLevels | null {
   if (bars.length === 0) return null;
   const closes = bars.map((b) => toNum(b.close));
   const highs = bars.map((b) => toNum(b.high));
   const lows = bars.map((b) => toNum(b.low));
-  // RC-767: the whole-batch refusal lives in the shared verdict (same rule as before).
-  const verdict = evaluateDailyBarsUsability(bars);
   switch (verdict.status) {
     case "usable":
       break;
     case "unusable":
     case "empty":
+    case "gap":
       return null;
     default: {
       const unknownStatus: never = verdict;

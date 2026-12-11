@@ -50,6 +50,7 @@ import {
   makeCard,
   makeResponse,
 } from "./unusableBarsFixtures";
+import { evaluateDailyBarsUsability } from "../../../lib/dailyBarsUsability";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ symbol: "2330" }),
@@ -63,7 +64,7 @@ const { default: PositionDetailPage } = await import("../page");
 
 const BARS = goodBars();
 const LEVELS = (() => {
-  const l = computeKeyLevels(BARS);
+  const l = computeKeyLevels(BARS, evaluateDailyBarsUsability(BARS, "TW"));
   if (l === null) throw new Error("fixture bars must produce key levels");
   return l;
 })();
@@ -94,7 +95,7 @@ function withHeld(base: AdviceResponse, held: null | undefined): AdviceResponse 
 
 function panelHtml(anchorSource: AnchorSource, adviceInsufficient: boolean, bars: Bar[] = BARS): string {
   return renderToStaticMarkup(
-    createElement(KeyLevelsPanel, { bars, avgCost: anchorSource === "cost" ? 900 : null, anchorSource, market: "TW", adviceInsufficient }),
+    createElement(KeyLevelsPanel, { bars, avgCost: anchorSource === "cost" ? 900 : null, anchorSource, market: "TW", adviceInsufficient, verdict: evaluateDailyBarsUsability(bars, "TW"), gapRuleApplicable: false }),
   );
 }
 
@@ -112,7 +113,7 @@ function cardHtml(response: AdviceResponse, anchorSource: AnchorSource, bars: Ba
 }
 
 function footerJson(anchorSource: AnchorSource | undefined, adviceInsufficient: boolean): string {
-  return JSON.stringify(buildKeyLevelsFooterItems(BARS, anchorSource, adviceInsufficient));
+  return JSON.stringify(buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW"), anchorSource, adviceInsufficient));
 }
 
 /** The page's own boolean, recomputed the way page.tsx does, for the panel-level fixtures. */
@@ -215,7 +216,7 @@ describe("SC-2 not-held panel: no +20% / 2R anywhere", () => {
 describe("footer group for a not-held page", () => {
   it("N (not insufficient): not-held variants of notice, target basis and distance basis; stop formula kept", () => {
     const json = footerJson("close-not-held", false);
-    const items = buildKeyLevelsFooterItems(BARS, "close-not-held", false);
+    const items = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW"), "close-not-held", false);
     expect(items).toContain(KEY_LEVELS_TARGET_STANDING_NOTICE_NOT_HELD);
     expect(items).toContain(KEY_LEVELS_BASIS_TARGET_NOT_HELD);
     expect(items).toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD);
@@ -227,7 +228,7 @@ describe("footer group for a not-held page", () => {
   });
 
   it("N and insufficient: the stop formula and the distance basis are not shown either; the protective anchor line stays", () => {
-    const items = buildKeyLevelsFooterItems(BARS, "close-not-held", true);
+    const items = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW"), "close-not-held", true);
     expect(items).not.toContain(KEY_LEVELS_BASIS_STOP);
     expect(items).not.toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE);
     expect(items).not.toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE_NOT_HELD);
@@ -237,13 +238,13 @@ describe("footer group for a not-held page", () => {
   });
 
   it("held / unknown anchors: the footer is identical whatever the insufficient flag says (SC-4: held footer zero diff)", () => {
-    const original = JSON.stringify(buildKeyLevelsFooterItems(BARS));
+    const original = JSON.stringify(buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW")));
     for (const a of ["cost", "close-unknown", "holding-unknown"] as const) {
       expect(footerJson(a, true), a).toBe(original);
       expect(footerJson(a, false), a).toBe(original);
     }
     expect(footerJson(undefined, true)).toBe(original);
-    const items = buildKeyLevelsFooterItems(BARS, "cost", true);
+    const items = buildKeyLevelsFooterItems(BARS, evaluateDailyBarsUsability(BARS, "TW"), "cost", true);
     expect(items).toContain(KEY_LEVELS_TARGET_STANDING_NOTICE);
     expect(items).toContain(KEY_LEVELS_BASIS_TARGET);
     expect(items).toContain(KEY_LEVELS_BASIS_CLOSE_DISTANCE);

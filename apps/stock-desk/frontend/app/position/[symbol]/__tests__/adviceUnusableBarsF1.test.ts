@@ -169,7 +169,7 @@ function decisionCard(response: AdviceResponse, anchor: "cost" | "close-not-held
 }
 
 function summary(response: AdviceResponse, unusable: boolean): string {
-  return renderToStaticMarkup(createElement(SummaryBody, { response, barsUnusable: unusable }));
+  return renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: unusable ? "unusable" : null}));
 }
 
 function adviceCard(response: AdviceResponse, unusable: boolean): string {
@@ -181,7 +181,7 @@ function adviceCard(response: AdviceResponse, unusable: boolean): string {
       lastBarDate: response.data.last_bar_date,
       cap1MigrationNotice: null,
       settingsFallbackNotice: response.settings_fallback_notice,
-      barsUnusable: unusable,
+      barsPresentation: unusable ? "unusable" : null,
     }),
   );
 }
@@ -303,10 +303,10 @@ describe("F-T7: 5.1 matrix, unusable column, cell by cell", () => {
         });
 
         it("unusable: footer coverage sentence is W-15 (no percentage); usable: unchanged", () => {
-          expect(buildSummaryFooterItems(response, true)).toContain(CANDIDATE_COVERAGE_UNUSABLE_BARS);
-          expect(buildSummaryFooterItems(response, true).join("")).not.toContain("%");
-          expect(buildSummaryFooterItems(response, false)).toContain(COVERAGE_USABLE);
-          expect(buildSummaryFooterItems(response)).toEqual(buildSummaryFooterItems(response, false));
+          expect(buildSummaryFooterItems(response, "unusable")).toContain(CANDIDATE_COVERAGE_UNUSABLE_BARS);
+          expect(buildSummaryFooterItems(response, "unusable").join("")).not.toContain("%");
+          expect(buildSummaryFooterItems(response, null)).toContain(COVERAGE_USABLE);
+          expect(buildSummaryFooterItems(response, null)).toEqual(buildSummaryFooterItems(response, null));
         });
       }
 
@@ -387,7 +387,7 @@ describe("F-T7: cap 4 on the limits list", () => {
   const limits = makeLimits();
 
   it("unusable: cap 4 and the cap 5 sunset badge read 無法評估, caps 1-3 read 通過; W-14a only on cap 4; no list-level note", () => {
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable: true }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: "unusable"}));
     const rows = html.split("<li ").slice(1);
     expect(rows).toHaveLength(5);
     const cap4 = rows[3] ?? "";
@@ -408,7 +408,7 @@ describe("F-T7: cap 4 on the limits list", () => {
 
   it("cap 4 is found by its fixed id, not by its position or wording", () => {
     const shuffled = [...limits].reverse().map((l) => (l.id === "per_trade_loss" ? { ...l, name: "改名後的上限" } : l));
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: shuffled, barsUnusable: true }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: shuffled, barsPresentation: "unusable"}));
     const rows = html.split("<li ").slice(1);
     const cap4 = rows.find((row) => row.includes("改名後的上限")) ?? "";
     expect(cap4).toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
@@ -417,17 +417,17 @@ describe("F-T7: cap 4 on the limits list", () => {
 
   it("cap 4 cannot be identified: the whole list carries W-14b (fail-closed) and no row carries W-14a", () => {
     const withoutCap4 = limits.filter((l) => l.id !== "per_trade_loss");
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: withoutCap4, barsUnusable: true }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: withoutCap4, barsPresentation: "unusable"}));
     expect(count(html, VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE)).toBe(1);
     expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     const renamedId = limits.map((l) => (l.index === 4 ? { ...l, id: "something_else" } : l));
-    const html2 = renderToStaticMarkup(createElement(LimitsCheckList, { limits: renamedId, barsUnusable: true }));
+    const html2 = renderToStaticMarkup(createElement(LimitsCheckList, { limits: renamedId, barsPresentation: "unusable"}));
     expect(count(html2, VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE)).toBe(1);
   });
 
   it("usable (or flag absent): output is identical with and without the prop and carries neither note", () => {
-    const absent = renderToStaticMarkup(createElement(LimitsCheckList, { limits }));
-    const off = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable: false }));
+    const absent = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null }));
+    const off = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: null}));
     expect(off).toBe(absent);
     expect(absent).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     expect(absent).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE);
@@ -514,7 +514,7 @@ describe("RC-948 / RC-949: cap 4 row", () => {
 
   it("violated: keeps the violated chip and its class, carries W-14c and not W-14a, hides detail and observed; name stays", () => {
     const html = renderToStaticMarkup(
-      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4", observed: 0.31 }), barsUnusable: true }),
+      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4", observed: 0.31 }), barsPresentation: "unusable"}),
     );
     const row = cap4Row(html);
     expect(row).toContain("第 4 條・單筆最大可承受虧損");
@@ -536,7 +536,7 @@ describe("RC-948 / RC-949: cap 4 row", () => {
   it("passed and not_evaluable: 無法評估 with W-14a, no W-14c; name stays, detail and observed hidden", () => {
     for (const status of ["passed", "not_evaluable"] as const) {
       const html = renderToStaticMarkup(
-        createElement(LimitsCheckList, { limits: withCap4({ status, detail: "DETAIL-4" }), barsUnusable: true }),
+        createElement(LimitsCheckList, { limits: withCap4({ status, detail: "DETAIL-4" }), barsPresentation: "unusable"}),
       );
       const row = cap4Row(html);
       expect(row).toContain("單筆最大可承受虧損");
@@ -550,7 +550,7 @@ describe("RC-948 / RC-949: cap 4 row", () => {
 
   it("cap 4 unidentifiable: W-14b only; neither W-14a nor W-14c; a violated row elsewhere is untouched", () => {
     const rest = limits.filter((l) => l.id !== "per_trade_loss").map((l) => (l.index === 1 ? { ...l, status: "violated" as const } : l));
-    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: rest, barsUnusable: true }));
+    const html = renderToStaticMarkup(createElement(LimitsCheckList, { limits: rest, barsPresentation: "unusable"}));
     expect(count(html, VOLATILITY_CAP_UNUSABLE_BARS_LIST_NOTE)).toBe(1);
     expect(html).not.toContain(VOLATILITY_CAP_UNUSABLE_BARS_NOTE);
     expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
@@ -559,7 +559,7 @@ describe("RC-948 / RC-949: cap 4 row", () => {
 
   it("usable: a violated cap 4 shows its detail and observed and no F-1 note", () => {
     const html = renderToStaticMarkup(
-      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4" }), barsUnusable: false }),
+      createElement(LimitsCheckList, { limits: withCap4({ status: "violated", detail: "DETAIL-4" }), barsPresentation: null}),
     );
     expect(cap4Row(html)).toContain("DETAIL-4");
     expect(html).not.toContain(VOLATILITY_CAP_VIOLATED_UNUSABLE_BARS_NOTE);
@@ -744,7 +744,7 @@ describe("RC-960 to RC-962: cap 4 figures in the decision card's violation sente
     ] as const) {
       const card = cardWith(patches);
       const limitsForList = name === "cap 4 absent" ? card.limits_check.filter((l) => l.id !== "per_trade_loss") : card.limits_check;
-      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits: limitsForList, barsUnusable: true }));
+      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits: limitsForList, barsPresentation: "unusable"}));
       const dc = decisionCard({ ...base, advice: { ...card, limits_check: limitsForList } }, "cost", true);
       const listShowsCap4Figure = list.includes("第 4 條") && list.includes(`觀察值：${formatPercent(0.31)}`);
       const cardShowsCap4Figure = dc.includes(formatPercent(0.31));
@@ -765,7 +765,7 @@ describe("M-1 / M-2: symmetric and candidate cases", () => {
     const response: AdviceResponse = { ...base, advice: { ...card, limits_check: limits } };
     const figure = formatPercent(0.31);
     for (const unusable of [false, true]) {
-      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsUnusable: unusable }));
+      const list = renderToStaticMarkup(createElement(LimitsCheckList, { limits, barsPresentation: unusable ? "unusable" : null}));
       const dc = decisionCard(response, "cost", unusable);
       const listShows = list.includes(`觀察值：${figure}`);
       const cardShows = dc.includes(figure);

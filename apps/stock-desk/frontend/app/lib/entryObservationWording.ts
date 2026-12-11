@@ -93,6 +93,13 @@ export function buildDataAsOfLine(bars: string | null, signals: string | null, a
 // Keep this name and keep it after buildDataAsOfLine (a test slices up to this declaration).
 export const ENTRY_NO_DATA_STATEMENT = "目前六條條件均無法判定。";
 
+/**
+ * ADR-0045 F-3 W-3 (RC-1490, RC-1493): replaces `ENTRY_NO_DATA_STATEMENT` when the shared daily-bar verdict is
+ * "gap" and all six conditions are unavailable. The parenthesis uses the same words as the RC-803 rewrite and
+ * RC-762 (RC-1457). Locked verbatim in `gapWordingConstants.test.ts`.
+ */
+export const ENTRY_NO_DATA_GAP_STATEMENT = "六條條件均無法判定：日線疑似跳空（相鄰兩根的收盤價變動幅度較大）。";
+
 /* ---------- 價位階梯：MA20 ±3% 標籤（R-18：直接印門檻） ---------- */
 
 export const LADDER_BAND_TAG = "MA20 ±3%";
@@ -106,8 +113,11 @@ export function buildEntryBasisRange(n: number | null): BasisItem {
   const nn = n === null ? "N" : String(n);
   return {
     formula: [`位階(近${nn}根)＝(收盤−近${nn}根最低價)/(近${nn}根最高價−近${nn}根最低價)×100%；門檻 ≤ 70%`],
-    // RC-700..RC-705: re-submitted wording after risk review.
-    qualifier: "沒有可用日線、未滿 60 根或區間最高最低價相同時，本條無法判定。",
+    // RC-700..RC-705 (re-submitted wording after risk review) is the prefix up to the semicolon; the tail is the
+    // RC-803 rewrite (RC-1490, RC-1491), which lands together with the G rule and the RC-860 rewrite (RC-1516).
+    // Always shown (also when usable), so it must not carry any state word such as 疑似, 跳空 or 公司行動.
+    qualifier:
+      "沒有可用日線、未滿 60 根或區間最高最低價相同時，本條無法判定；台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。",
   };
 }
 
@@ -133,8 +143,11 @@ export const ENTRY_BASIS_VOLUME: BasisItem = {
 
 export const ENTRY_BASIS_RULES: BasisItem = {
   formula: ["防禦型規則命中數＝本次規則評估中，方向為防禦型之命中規則筆數；門檻 ＝ 0"],
+  // RC-860 rewrite (RC-1494, RC-1510, risk-final): the old sentence is the prefix up to the semicolon; the tail is
+  // the same words as the RC-803 rewrite (RC-1513 item 5). Always shown; it replaces the old sentence and must
+  // never be hidden when the verdict is "gap" (that would drop the 「不因未命中而視為成立」 disclosure).
   qualifier:
-    "未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定。",
+    "未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定；台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。",
 };
 
 /** R-14: the 位階≠估值 semantic restated for this panel (not verbatim `buildRangeNotValuationNote`). */

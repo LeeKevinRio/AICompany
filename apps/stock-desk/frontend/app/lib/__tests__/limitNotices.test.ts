@@ -117,6 +117,7 @@ function render(card: AdviceCard, held = true): string {
       bars: makeBars(80),
       anchorSource: held ? "cost" : "close-not-held",
       avgCost: held ? 120 : null,
+      barsUsability: null,
     }),
   );
 }

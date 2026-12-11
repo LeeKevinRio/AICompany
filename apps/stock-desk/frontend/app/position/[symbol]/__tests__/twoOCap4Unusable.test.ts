@@ -68,7 +68,7 @@ function decisionCard(response: AdviceResponse, verdict: Verdict): string {
 
 function listHtml(response: AdviceResponse, barsUnusable: boolean): string {
   return renderToStaticMarkup(
-    createElement(LimitsCheckList, { limits: cardOf(response).limits_check, barsUnusable }),
+    createElement(LimitsCheckList, { limits: cardOf(response).limits_check, barsPresentation: barsUnusable ? "unusable" : null}),
   );
 }
 

@@ -30,6 +30,7 @@ import {
   RULE_SOURCE_CHIP,
 } from "../adviceWording";
 import { UNVALIDATED_EXPLANATION, UNVALIDATED_LABEL } from "../riskRemediationWording";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 
 function makeBars(
   n: number,
@@ -125,8 +126,17 @@ function makeResponse(overrides: Partial<AdviceResponse> = {}): AdviceResponse {
   };
 }
 
-function renderCard(props: Parameters<typeof DecisionCardBody>[0]): string {
-  return renderToStaticMarkup(createElement(DecisionCardBody, props));
+// X-4 (ADR-0045 5.3): `barsUsability` is required; the helper hands in the page's one verdict for the same bars.
+function renderCard(
+  props: Omit<Parameters<typeof DecisionCardBody>[0], "barsUsability"> &
+    Partial<Pick<Parameters<typeof DecisionCardBody>[0], "barsUsability">>,
+): string {
+  return renderToStaticMarkup(
+    createElement(DecisionCardBody, {
+      barsUsability: props.bars !== null ? evaluateDailyBarsUsability(props.bars, "TW") : null,
+      ...props,
+    }),
+  );
 }
 
 describe("DecisionCardBody — held（R-6：以最新收盤為基準）", () => {
@@ -529,6 +539,7 @@ describe("DecisionCardBody — 0.0% 邊界與 aria-label", () => {
           bars,
           anchorSource: "cost",
           avgCost: 120,
+          barsUsability: evaluateDailyBarsUsability(bars, "TW"),
         }),
       ),
     );
@@ -1029,7 +1040,7 @@ describe("DecisionCardBody — R-2-a：advice no_price 時不顯示任何 bars �
         // 1. Witness: computeKeyLevels now refuses the whole series when any
         // close/high/low is <= 0, so it returns null. The card-level guard below
         // is still asserted independently (defence in depth).
-        expect(computeKeyLevels(bars)).toBeNull();
+        expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
 
         const props = {
           response: noPriceResponse(s.held),
@@ -1099,7 +1110,7 @@ describe("DecisionCardBody — bars holding a non-positive value (computeKeyLeve
   it("advice ok + a bar with low <= 0: close and stop cells print the dash, no unit chip, no distance sentence", () => {
     const bars = makeBars(80);
     bars[40] = { ...bars[40]!, low: "0" };
-    expect(computeKeyLevels(bars)).toBeNull();
+    expect(computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))).toBeNull();
     const html = renderCard({ response: makeResponse(), anchorSource: "close-not-held", avgCost: null, bars });
     expect(html).toContain(">—<");
     expect(html).not.toContain("價格單位");
