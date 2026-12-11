@@ -17,8 +17,9 @@ if command -v codex >/dev/null 2>&1; then
 else
   echo "未偵測到 Codex CLI，開始安裝 ${CODEX_PACKAGE}..."
 
-  # Retry npm install up to 2 times; on TLS failure, point npm at the
-  # pre-configured proxy CA bundle (see /root/.ccr/README.md) and retry.
+  # Retry npm install up to 2 times. If a proxy CA bundle exists (CODEX_CA_BUNDLE,
+  # defaulting to the cloud sandbox path), trust it for the retry via
+  # NODE_EXTRA_CA_CERTS only: no persistent npm config is written.
   ATTEMPT=1
   MAX_ATTEMPTS=3
   until npm install -g "${CODEX_PACKAGE}"; do
@@ -27,8 +28,9 @@ else
       exit 1
     fi
     echo "npm install 失敗（第 ${ATTEMPT} 次），嘗試設定 CA bundle 後重試..."
-    if [ -f "/root/.ccr/ca-bundle.crt" ]; then
-      npm config set cafile /root/.ccr/ca-bundle.crt
+    CA_BUNDLE="${CODEX_CA_BUNDLE:-/root/.ccr/ca-bundle.crt}"
+    if [ -f "${CA_BUNDLE}" ]; then
+      export NODE_EXTRA_CA_CERTS="${CA_BUNDLE}"
     fi
     ATTEMPT=$((ATTEMPT + 1))
   done

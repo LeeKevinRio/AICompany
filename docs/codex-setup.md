@@ -18,9 +18,10 @@ bash scripts/setup-codex.sh
 
 腳本行為（冪等，可重複執行）：
 - 若 `codex` 指令已存在於 PATH，直接印出目前版本並跳過安裝。
-- 否則執行 `npm install -g @openai/codex`；若因 TLS 憑證問題失敗，會自動
-  設定 `npm config set cafile /root/.ccr/ca-bundle.crt`（本環境的 proxy CA
-  bundle）後重試，最多重試 2 次。
+- 否則執行 `npm install -g @openai/codex`；失敗時若 CA bundle 檔存在，以
+  `NODE_EXTRA_CA_CERTS` 環境變數信任它後重試（只影響這次執行，不寫入 npm 設定），
+  最多重試 2 次。CA bundle 路徑可用 `CODEX_CA_BUNDLE` 指定，預設 `/root/.ccr/ca-bundle.crt`
+  是 Claude Code 雲端沙盒專屬路徑，本機沒有這個檔就直接略過。
 - 安裝完成後印出 `codex --version` 供人工確認。
 - 檢查環境變數 `OPENAI_API_KEY` 是否存在；不存在只印出提醒文字，**不會**
   把任何金鑰寫入檔案。
@@ -60,6 +61,7 @@ bash scripts/setup-codex.sh
    報告中註明「已因 Codex 不可用改採強化人工複查」。
 4. 這個降級**不影響** `PASS` / `NEEDS_CHANGES` 與 `BLOCKING_ISSUES` 的判斷
    邏輯——只影響輸出報告中第二意見段落的內容，Verdict 仍需基於實際審查結果給出。
+   清單中的「唯讀權限判準常數：Verdict 前的強制檢查」在降級時**照樣必跑**，不得因此放寬。
 5. 若 Codex 長期不可用（例如 CEO 尚未提供 API key），這是環境設定缺口，
    `qa-reviewer` 應在報告中提示，由 devops-sre 或 CEO 補齊，而不是自行想辦法
    繞過或在檔案中暫存金鑰。
