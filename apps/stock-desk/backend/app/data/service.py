@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal, get_args
 
-from app.data.admission import SymbolAdmission
+from app.data.admission import AdmissionReason, SymbolAdmission
 from app.data.cache import CacheReadResult, PriceBarCache
 from app.data.freshness import Verdict, expected_session, judge, next_weekday, policy_for
 from app.data.gate_wording import GateWording
@@ -249,7 +249,9 @@ class MarketDataService:
     Ahead of all of it, at both entries, the injected ``admission`` decides
     whether the symbol may be asked about at all (D-4): a refused symbol reads
     no cache, asks no source and writes nothing, and the equity path states
-    W-a (US) or W-b (TW) with ``rejection="symbol_not_admitted"``. ``admission``
+    W-a (US), W-b (TW) or -- for a ``^``-prefixed symbol, chosen by the
+    admission's reason code (ADR-0047 D-2) -- W-e, always with
+    ``rejection="symbol_not_admitted"``. ``admission``
     and ``wording`` are required keyword-only arguments like the two above;
     the index ladder is handed an admission that checks no shape and no
     wording (C-6, 風控 F9W-9).
@@ -491,12 +493,22 @@ class MarketDataService:
         A refused symbol reads no cache, asks no source, spends no quota and
         writes no attempt log (C-4); no currency record is written either -- it
         is not a currency event (TA5 R-60). The equity path states W-a (US) or
-        W-b (TW), the only place either is stated (F9W-7).
+        W-b (TW), or W-e when the admission's reason code says the symbol is
+        ``^``-prefixed (ADR-0047 D-2) -- the only place any of them is stated
+        (F9W-7). The sentence is picked by the reason code alone; the symbol
+        itself is never inspected here (ADR-0047 B-1).
         """
-        if self._admission(symbol, market):
+        verdict = self._admission(symbol, market)
+        if verdict.admitted:
             return None
         logger.info("symbol not admitted for %s daily bars: %s", market, symbol)
-        reason = None if self._wording is None else self._wording.symbol_not_admitted[market]
+        reason: str | None
+        if self._wording is None:
+            reason = None
+        elif verdict.reason is AdmissionReason.EQUITY_PATH_INDEX_SYMBOL:
+            reason = self._wording.equity_path_index_symbol
+        else:
+            reason = self._wording.symbol_not_admitted[market]
         return ProviderResult(
             bars=[],
             status=DataStatus.UNAVAILABLE,

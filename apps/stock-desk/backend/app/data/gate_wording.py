@@ -42,6 +42,17 @@ SYMBOL_NOT_ADMITTED_REASON_TW: Final = (
     "此台股代號是「數字後接英文字母 K」的形式，本系統不處理這種形式，未向任何來源查詢。"
     "這類代號可能是以外幣計價的掛牌商品，價格單位未必是新台幣。"
 )
+#: W-e (TW and US): the equity path refused a ``^``-prefixed symbol, the prefix
+#: of an index series (ADR-0047 D-1, D-3; ``AdmissionReason.EQUITY_PATH_INDEX_SYMBOL``).
+#: Only the service's admission, before layer 0, states it (as F9W-7). One
+#: sentence for every market, by structure (RC-1545).
+#: 風控核可文案,修改須重新送審(2026-12-09)
+#: ``work/reviews/2026-12-09-W-e原因句逐字審-RC1540至RC1550-風控.md``
+#: (RC-1540, RC-1545, RC-1546)
+EQUITY_PATH_INDEX_SYMBOL_REASON: Final = (
+    "此代號以「^」開頭，本系統的個股日線不處理這種形式，未向任何來源查詢。"
+    "這種寫法通常是指數，系統無法逐一分辨。"
+)
 #: W-c (US): a live rung's bars declare a unit that is not the US dollar.
 #: 風控核可文案,修改須重新送審(2026-10-12)
 #: ``work/reviews/2026-10-12-F-9-原因句逐字審-F9W-1至F9W-16-風控.md``
@@ -90,8 +101,11 @@ class GateWording:
     Keyed by the market of the call (the sentence names the market's unit).
     """
 
-    #: W-a (US) / W-b (TW): the admission refused the symbol.
+    #: W-a (US) / W-b (TW): the admission refused the symbol by a market rule.
     symbol_not_admitted: Mapping[Market, str]
+    #: W-e, the same for every market: the admission refused a ``^``-prefixed
+    #: symbol (ADR-0047 D-2, D-3).
+    equity_path_index_symbol: str
     #: W-c, by market; ``{provider}`` is the refusing rung's ``source_id``.
     unit_mismatch: Mapping[Market, str]
     #: W-c', by market; ``{provider}`` likewise.
@@ -105,6 +119,7 @@ EQUITY_GATE_WORDING: Final = GateWording(
     symbol_not_admitted=MappingProxyType(
         {"US": SYMBOL_NOT_ADMITTED_REASON_US, "TW": SYMBOL_NOT_ADMITTED_REASON_TW}
     ),
+    equity_path_index_symbol=EQUITY_PATH_INDEX_SYMBOL_REASON,
     unit_mismatch=MappingProxyType({"US": UNIT_MISMATCH_REASON_US, "TW": UNIT_MISMATCH_REASON_TW}),
     unit_missing=MappingProxyType({"US": UNIT_MISSING_REASON_US, "TW": UNIT_MISSING_REASON_TW}),
     cache_unit_rejected=CACHE_UNIT_REJECTED_REASON,

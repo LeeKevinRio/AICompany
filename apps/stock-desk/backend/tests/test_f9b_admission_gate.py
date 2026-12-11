@@ -226,7 +226,8 @@ REFUSED = [
     ("US", "TSCO.LON"),
     ("US", "RY.TO"),
     ("US", "7203.T"),
-    ("US", "^GSPC"),
+    # ``^GSPC`` moved out (ADR-0047 D-1): a ``^``-prefixed symbol is refused
+    # with W-e, not W-a -- pinned in tests/test_p_idx_equity_path_index_symbol.py.
     ("TW", "00679K"),
     ("TW", "00680K"),
     ("TW", "1234K"),

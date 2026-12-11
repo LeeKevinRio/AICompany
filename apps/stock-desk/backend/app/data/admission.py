@@ -45,6 +45,16 @@ too; the rule is otherwise exact and refuses nothing it was not written for.
 Neither rule has been checked against a live response (no outbound network in
 the environment that wrote it): each carries ``verified=False`` until F-9d
 records the evidence and the date.
+
+Index symbols on the equity path (ADR-0047 D-1, partial revision of ADR-0024
+D-4): a ``^``-prefixed symbol names an index series (ADR-0005 ticker decision
+5), which the equity ladders must never serve. :func:`admit_equity_daily_bars`
+refuses one -- for every market, ahead of US canonicalisation and of either
+market rule -- with :attr:`AdmissionReason.EQUITY_PATH_INDEX_SYMBOL`. It is a
+shape refusal on the equity path only: it never sends the symbol anywhere else
+(D-5), and :func:`admit_symbol`, both market rules and :func:`admit_any_shape`
+judge exactly as before (D-4). The full-width caret (U+FF3E) is not checked: a
+known residual, as no source or directory writes it.
 """
 
 from __future__ import annotations
@@ -72,6 +82,10 @@ class AdmissionReason(StrEnum):
     TW_FOREIGN_CURRENCY_UNIT = "tw_foreign_currency_unit"
     #: A market no rule exists for; refused rather than waved through.
     UNKNOWN_MARKET = "unknown_market"
+    #: Equity path, any market: the stripped symbol starts with ``^``, the
+    #: prefix of an index series (ADR-0047 D-1). Only
+    #: :func:`admit_equity_daily_bars` returns it; :func:`admit_symbol` never does.
+    EQUITY_PATH_INDEX_SYMBOL = "equity_path_index_symbol"
 
 
 @dataclass(frozen=True)
@@ -135,6 +149,12 @@ TW_SYMBOL_RULE: Final = AdmissionRule(
     ),
 )
 
+#: The first character of an index series symbol (ADR-0005 ticker decision 5),
+#: as the equity path's admission checks it (ADR-0047 D-1). Defined here on
+#: purpose: ``app.data`` does not import ``app.positions`` (KX-A1), so the
+#: positions model's own constant is not reused. Half-width only.
+INDEX_SERIES_PREFIX: Final = "^"
+
 #: market -> its rule. A market absent here is refused (fail-closed).
 ADMISSION_RULES: Final[dict[str, AdmissionRule]] = {
     US_SYMBOL_RULE.market: US_SYMBOL_RULE,
@@ -167,32 +187,52 @@ def admit_symbol(symbol: str, market: str) -> AdmissionResult:
 
 
 #: How a daily-bar service decides whether a symbol may be asked about at all
-#: (ADR-0024 D-4): ``(symbol, market) -> admitted``. Injected by the assembly
-#: layer as a required argument; never defaulted.
-SymbolAdmission = Callable[[str, str], bool]
+#: (ADR-0024 D-4, revised by ADR-0047 D-2): ``(symbol, market) -> result``. The
+#: reason code lets the service pick the sentence it states; the result itself
+#: still carries none. Injected by the assembly layer as a required argument;
+#: never defaulted.
+SymbolAdmission = Callable[[str, str], AdmissionResult]
 
 
-def admit_equity_daily_bars(symbol: str, market: str) -> bool:
+def admit_equity_daily_bars(symbol: str, market: str) -> AdmissionResult:
     """The equity ladders' admission: :func:`admit_symbol` on the canonical form.
 
-    A US symbol is judged in its :func:`canonical_us_symbol` form (stripped,
-    upper-case, ``.US`` dropped) -- the form every source is asked with -- and
-    one that cannot be canonicalised is refused. The symbol handed on to the
-    sources is never rewritten here (ADR-0024 D-4, verification note).
+    First, for every market (ADR-0047 D-1): a symbol whose first character
+    after stripping surrounding whitespace is ``^`` is refused with
+    :attr:`AdmissionReason.EQUITY_PATH_INDEX_SYMBOL` -- before US
+    canonicalisation and before either market rule is consulted.
+
+    A US symbol is then judged in its :func:`canonical_us_symbol` form
+    (stripped, upper-case, ``.US`` dropped) -- the form every source is asked
+    with -- and one that cannot be canonicalised is refused as a shape outside
+    the whitelist. The symbol handed on to the sources is never rewritten here
+    (ADR-0024 D-4, verification note).
     """
+    if symbol.strip().startswith(INDEX_SERIES_PREFIX):
+        # No live response decides this, so there is nothing to have verified.
+        return AdmissionResult(
+            admitted=False,
+            reason=AdmissionReason.EQUITY_PATH_INDEX_SYMBOL,
+            rule_verified=False,
+        )
     candidate = symbol
     if market == "US":
         try:
             candidate = canonical_us_symbol(symbol)
         except InvalidUsSymbolError:
-            return False
-    return admit_symbol(candidate, market).admitted
+            return AdmissionResult(
+                admitted=False,
+                reason=AdmissionReason.US_SHAPE_NOT_ADMITTED,
+                rule_verified=US_SYMBOL_RULE.verified,
+            )
+    return admit_symbol(candidate, market)
 
 
-def admit_any_shape(symbol: str, market: str) -> bool:
+def admit_any_shape(symbol: str, market: str) -> AdmissionResult:
     """The index ladder's admission: no shape is checked, only the currency is (D-4).
 
     Passed explicitly by the index construction point -- never a default -- and
-    never inferred from a ``^`` prefix (TA5 R-59).
+    never inferred from a ``^`` prefix (TA5 R-59). Always admits; no rule
+    decided, so ``rule_verified`` is ``False``.
     """
-    return True
+    return AdmissionResult(admitted=True, reason=AdmissionReason.ADMITTED, rule_verified=False)
