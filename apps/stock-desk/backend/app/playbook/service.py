@@ -1151,12 +1151,10 @@ def with_earlier_sell_notes(
         earlier = line.directive
         if not _is_sp_sell(earlier):
             continue
-        series = loaded.get(earlier.symbol, NOTHING_LOADED)
-        no_open_price = wording.SETTLEMENT_NO_OPEN_PRICE.format(
+        no_open_price = wording.settlement_no_open_price(
             symbol=earlier.symbol,
-            execution_date=earlier.execution_date.isoformat(),
-            status=series.status,
-            source=series.source,
+            execution_date=earlier.execution_date,
+            series=loaded.get(earlier.symbol, NOTHING_LOADED),
         )
         later = _later_sells(earlier, logged)
         if not later or not line.reason.startswith(no_open_price):
@@ -1574,8 +1572,9 @@ class PlaybookService:
           calling this twice -- which ``GET /today`` does by design -- settles
           nothing the second time and deducts nothing twice.
         * **Honest about gaps.** A symbol with no bar on its 預定執行日 is listed
-          in ``unsettled`` with the status and source that were seen. It is never
-          settled at the reference price, and never quietly dropped (風控 R5).
+          in ``unsettled`` with the status that was seen, as its label, and the
+          source when bars came back (RC-1700-S1). It is never settled at the
+          reference price, and never quietly dropped (風控 R5).
         * **Silent about opinions.** Nothing here re-decides an outcome; the
           engine function does that from the band the line already carries.
 
@@ -1628,11 +1627,10 @@ class PlaybookService:
                     UnsettledLine(
                         directive_id=item.directive_id,
                         directive=directive,
-                        reason=wording.SETTLEMENT_NO_OPEN_PRICE.format(
+                        reason=wording.settlement_no_open_price(
                             symbol=directive.symbol,
-                            execution_date=directive.execution_date.isoformat(),
-                            status=series.status,
-                            source=series.source,
+                            execution_date=directive.execution_date,
+                            series=series,
                         ),
                     )
                 )

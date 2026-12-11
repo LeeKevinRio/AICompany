@@ -8,7 +8,10 @@ Sources (ADR-0040 標頭「來源簡稱」):
   first ruled (the file itself is unchanged);
 * [風控-1211] ``work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md``
   -- RC-1660-T5 / T6, B-4 and B-2 with their status and source parts rewritten
-  (RC-1656′ 第 1 點), which supersede the 1105 wording.
+  (RC-1656′ 第 1 點), which supersede the 1105 wording;
+* [風控-1211b] ``work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md``
+  -- RC-1700-S1 ``SETTLEMENT_NO_OPEN_PRICE`` and RC-1700-C ``SETTLEMENT_SOURCE_CLAUSE``,
+  the sentence N190-I is appended to (RC-1704 第 1 點).
 
 B-1's three sentences are not implemented (ADR-0040 Decision 10, QB-13).
 """
@@ -25,6 +28,7 @@ from app.playbook import wording
 REPO = Path(__file__).resolve().parents[4]
 RULING_1104 = REPO / "work/reviews/2026-11-04-N190重裁-風控.md"
 RULING_1211 = REPO / "work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md"
+RULING_1211B = REPO / "work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
 
@@ -62,6 +66,16 @@ RULED: dict[str, tuple[Path, str, bool]] = {
     "SAME_DAY_EARLIER_M1_EVALUATED_NOTE": (
         RULING_1211,
         "RC-1660-T6 SAME_DAY_EARLIER_M1_EVALUATED_NOTE 逐字定稿",
+        True,
+    ),
+    "SETTLEMENT_NO_OPEN_PRICE": (
+        RULING_1211B,
+        "RC-1700-S1 SETTLEMENT_NO_OPEN_PRICE 逐字定稿",
+        True,
+    ),
+    "SETTLEMENT_SOURCE_CLAUSE": (
+        RULING_1211B,
+        "RC-1700-C SETTLEMENT_SOURCE_CLAUSE 逐字定稿",
         True,
     ),
 }

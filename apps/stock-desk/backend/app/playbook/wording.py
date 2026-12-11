@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from app.playbook.models import (
     Action,
@@ -38,6 +38,10 @@ from app.playbook.models import (
     RuleParams,
     RuleSetAuthorship,
 )
+
+if TYPE_CHECKING:
+    # Type-only: ``service`` imports this module at runtime, never the reverse.
+    from app.playbook.service import LoadedSeries
 
 #: 風控 R2 常駐歸屬語, 覆審 VETO-2 A 版逐字. ``{RULE_SET_DATE}`` may only be bound
 #: to the effective date of the rule version in force -- never to "today", and
@@ -275,6 +279,23 @@ def data_source_clause(source: str | None) -> str:
     if source is None:
         return ""
     return f"（來源 {source}）"
+
+
+def settlement_no_open_price(symbol: str, execution_date: date, series: LoadedSeries) -> str:
+    """RC-1700-S1 for a line without its 預定執行日 opening price (RC-1656″ 第 3-1 點).
+
+    The one place :data:`SETTLEMENT_NO_OPEN_PRICE` is formatted, so the settlement
+    and the N190-I anchor that re-renders it cannot drift apart (RC-1704 第 4 點).
+    The label is :func:`data_status_label`'s; the source clause exists exactly when
+    ``series.bars`` is non-empty -- the source string itself is never inspected.
+    """
+    source_clause = SETTLEMENT_SOURCE_CLAUSE.format(source=series.source) if series.bars else ""
+    return SETTLEMENT_NO_OPEN_PRICE.format(
+        symbol=symbol,
+        execution_date=execution_date.isoformat(),
+        status_label=data_status_label(series.status),
+        source_clause=source_clause,
+    )
 
 
 #: 資料缺漏 (鐵律⑤ / 風控 R6): the symbol produces no line at all that day.
@@ -918,10 +939,18 @@ PENDING_EXIT_SHARES_REDUCED_NOTE = (
     "實際持股以你的券商回報為準。"
 )
 
+#: RC-1700-C: :data:`SETTLEMENT_NO_OPEN_PRICE`'s ``{source_clause}`` when the
+#: series has bars; empty otherwise. Not :func:`data_source_clause` (RC-1702).
+SETTLEMENT_SOURCE_CLAUSE = "／來源 {source}"
+
 #: T+1 結算 (CEO 裁決七). A line is settled against the 預定執行日's opening
 #: price; without that price the line stays pending and is named, never guessed.
+#: RC-1700-S1 (風控 2026-12-11, RC-1700～RC-1706): the old ``{status}／來源
+#: {source}`` part is now the status label and :data:`SETTLEMENT_SOURCE_CLAUSE`.
+#: Rendered by :func:`settlement_no_open_price` only (RC-1656″ 第 3-1 點).
 SETTLEMENT_NO_OPEN_PRICE = (
-    "{symbol} 預定執行日 {execution_date} 尚無日線開盤價（資料狀態 {status}／來源 {source}），"
+    "{symbol} 預定執行日 {execution_date} 尚無日線開盤價"
+    "（資料狀態「{status_label}」{source_clause}），"
     "本筆未結算，維持待結算狀態。"
 )
 SETTLEMENT_SUMMARY = (
