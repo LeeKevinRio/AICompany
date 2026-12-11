@@ -227,3 +227,126 @@ tech-architect 依補充四釐清二 E-6 第 4 點、E-7 第 3 點，以及本�
 - /home/user/AICompany/work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md
 - /home/user/AICompany/work/reviews/2026-12-11-RC1716-1712另案裁示-RC1720至RC1728-風控.md
 - /home/user/AICompany/docs/adr/0035-stock-desk-排程台同一預定執行日重複評估的決策冪等.md（:8）
+
+
+---
+
+# 修訂一（同日，納入風控 RC-1780～RC-1786；取代上方 B 節 JSON、E-35、C-1／C-7／C-10／C-11，新增 C-12～C-14）
+
+
+# PR-E golden 登記裁定修訂一：納入風控 RC-1780～RC-1786
+
+本修訂取代前一份回報中的以下部分：B 節的 JSON 片段、C 節釐清八中的 E-35，以及 D 節的 C-1、C-7、C-10、C-11（另新增 C-12～C-14）。前一份回報其餘內容不變：方案比較、E-34、E-36、Consequences、ADR-0035 檔頭的註記文字。
+
+## 一、本次結論
+
+- **RC-1783 已滿足，登記機制不改。** 照原裁定，RC1716-D1 追加在 `n168.json` 中 N168-D5 之後。我讀 `seam_helpers.expected_bodies`（`:280-328`）確認過，兩種套用順序都會得到同一個最終 list：
+  - 先 D5 再 RC1716-D1：`[S]` → insert `[1]` → `[S, D5]` → replace `[0]`（`before` 吻合）→ `[A, D5]`。
+  - 先 RC1716-D1 再 D5：`[S]` → `[A]` → insert `[1]`（`1 <= len 1`）→ `[A, D5]`。
+
+  兩種順序的結果都恰好是 `[RC-1730-A 渲染句, N168-D5 after]` 兩個元素。D5 的 `after`、`source`、`approval`，以及 `id`、`path`、`op`，全部零 diff。所以不需要送風控。
+- **`source` 改為同時指向 RC-1730 裁定檔和實際的風控確認檔。** 修訂後的 JSON 見 B′ 節。`approval` 路徑不變。
+- **RC-1783 改用測試機械證明，不靠人工推演。** 新增 C-12：在 PR-E 自己的新測試檔加一支測試，斷言套用登記後這個 list 等於上述兩個元素。另外在 C-7 加一項變異：把 RC1716-D1 移到 D5 之前，T2 要維持綠燈。
+- **其他條件併進同一個 commit。** RC-1781（點名回報 T2 與 I1）、RC-1784（docstring）、RC-1786（`service.py` hunk 的範圍）都已併入 C 條件。
+
+## 二、各部門回報
+
+### tech-architect（本人，唯讀）
+
+#### B′. 修訂後可逐字落檔的 JSON（取代前份 B 節的片段）
+
+插在 `n168.json` 中 N168-D5 物件之後。D5 結尾那一行 `  }` 改成 `  },`，再接上下面這段。
+
+```json
+  {
+   "id": "RC1716-D1",
+   "source": "風控 RC-1730-A SETTLEMENT_SUMMARY 逐字定稿（work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md）；既有揭露改變確認與並列條件：work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md RC-1780～RC-1783；方向與 golden 另行登記：work/reviews/2026-12-11-RC1716-1712另案裁示-RC1720至RC1728-風控.md RC-1723（b、g）；渲染條件：_settle_pending 中 settled 非空時輸出；登記於保管者檔依 ADR-0035 補充四釐清八 E-34",
+   "approval": "work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md",
+   "scenario": "after_exit",
+   "body": "today_next_day",
+   "path": [
+    "settlement",
+    "warnings",
+    0
+   ],
+   "op": "replace",
+   "before": "T+1 結算：依 2026-08-12 開盤價判定，成交 3 筆、未成交（MISSED）0 筆、未結算 0 筆；實際成交結果以你的券商回報為準。",
+   "after": "T+1 結算：各筆指令依其預定執行日的開盤價判定，成交 3 筆、未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。"
+  }
+```
+
+- `approval` 指向本裁定的轉存檔。這份修訂一要和前一份回報轉存在同一個檔案裡（附在檔末）。
+- `before`、`after` 和 RC-1780 列出的兩句逐字相同；byte 層級由 C-13 把關。
+
+#### C′. 釐清八 E-35 修訂全文（取代前份 E-35）
+
+```
+### E-35 RC1716-D1
+| id | 檔 | scenario | body | path | op | 同 list 既有差異 |
+|---|---|---|---|---|---|---|
+| RC1716-D1 | approved/n168.json | after_exit | today_next_day | ["settlement","warnings",0] | replace | N168-D5（insert [1]） |
+1. `before` 為 golden `pre_seam_responses.json:365` 原值；`after` 為 RC-1730-A 以 executed=3、missed=0、pending=0 渲染的結果（風控 RC-1781）。
+2. 最終值（風控 RC-1783，required）：套用全部登記後，`after_exit.today_next_day.settlement.warnings` 恰好是 [RC-1730-A 渲染句, N168-D5 after] 兩個元素，順序固定。golden 該 list 長度為 1，D5 插在 [1] 不位移 [0]，所以本筆放在 D5 之前或之後結果都相同；仍以「本筆在 D5 之後」為準。
+3. N168-D5 的 `id`、`source`、`approval`、`scenario`、`body`、`path`、`op`、`after` 零 diff。任何會改動 D5 的登記方式都不在本核准內，要送風控（RC-1783）。
+4. 風控已依 E-7 第 3 點書面確認本處既有揭露的改變：`work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md` RC-1780～RC-1782。
+5. 實際 diff 若多出或少掉任何一處，PR 停住。
+```
+
+#### D′. 對實作的約束（修訂與新增；未列出的 C-2～C-6、C-8、C-9 不變）
+
+- **C-1（修訂）｜一個 commit，恰好 12 個檔。** 內容是現有 11 個 staged 檔，加上 `approved/n168.json`。RC-1784 的 docstring 修正落在已經在清單內的 `wording.py`，所以檔數不變。`git show --stat HEAD` 恰好 12 個檔。
+- **C-7（修訂）｜變異測試。** commit 前做，每項還原後用 `cmp` 確認和原檔相同，並列在 PR 說明：
+  - (i) 拿掉 RC1716-D1 → T2 紅；
+  - (ii) 把 RC1716-D1 搬到新檔 `rc1716.json`（`owner` 為 rc1716）→ T2 紅，訊息含 `shares`；
+  - (iii) 把 `after` 改一個字 → T2 紅；
+  - (iv)（新增，證明順序無關）把 RC1716-D1 移到 N168-D5 之前 → T2 與 C-12 的測試都維持綠。
+- **C-10（修訂）｜依據檔存在才 commit。**
+  - 風控確認檔已存在：`/home/user/AICompany/work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md`。
+  - commit 前，本裁定檔 `/home/user/AICompany/work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md` 必須已經存在。
+  - JSON 中的路徑字串必須和實際路徑相同。
+- **C-11（修訂）｜PR 說明與合併方式。** PR 說明要列出：
+  - RC1716-D1；
+  - 「T2 在登記前為紅，差異只在 RC1716-D1，登記後轉綠」；
+  - 依據為釐清八 E-34、E-35；
+  - RC-1784 第 5 點指定的句子：「兩段 docstring 只是更正敘述，常數值 diff 為 0（RC-1784）」。
+
+  不 rebase、不 force push，以 merge commit 合併。
+- **C-12（新增，RC-1783 的機械證明）｜新增一支測試。**
+  - 位置：`tests/test_playbook_rc1716_settlement_summary.py`（PR-E 自己的新檔）。
+  - 內容：用 `seam_helpers` 的 `load_registrations()`、`expected_bodies(golden, registrations)`，斷言 `["after_exit"]["today_next_day"]["settlement"]["warnings"] == [wording.SETTLEMENT_SUMMARY.format(executed=3, missed=0, pending=0), <n168.json 中 id 為 N168-D5 那筆的 after>]`，用 `==` 全等比較。
+  - 同一支測試另外斷言：N168-D5 那筆的 `source`、`approval` 等於測試內寫死的字串，取自 `n168.json:82-83` 的現值。
+  - 不得修改 `seam_helpers.py` 或 `test_playbook_today_seam.py`。
+- **C-13（新增，RC-1781）｜點名回報綠燈。** 在這個 commit 上跑全套測試，並在交件中點名回報以下三支都是綠燈：
+  - `test_playbook_today_seam.py::test_t2_without_the_new_keys_every_body_is_the_pre_seam_one`；
+  - `test_both_are_the_ruling_verbatim`；
+  - `test_every_n190_sentence_is_the_ruling_verbatim[SETTLEMENT_SUMMARY]`。
+
+  T2 加上 I1 兩支都綠，就遞移證明了 `after` 逐 byte 等於從裁定檔重讀出來的定稿。
+- **C-14（新增，RC-1784、RC-1786）｜`wording.py` 與 `service.py` 的 hunk 範圍。**
+  - `wording.py` 中 `SETTLEMENT_NOTHING_PENDING`、`SETTLEMENT_UNAUTHORED_NOTE` 的 hunk 只能有 `#:` 行，值逐 byte 不變。
+  - 定稿出處路徑、golden D1～D3 出處、UNAUTHORED 的回審觸發句，都還在 diff 後的檔案裡。
+  - `SETTLEMENT_NO_OPEN_PRICE` 零 diff。
+  - `service.py` 的 hunk 只在 `_settle_pending` 的摘要分支（約 `:1686-1694`），`plan_emergency_exit` 零 hunk。
+
+  上述範圍由 qa-reviewer 用 `git diff` 核對，任何超出都送風控。
+
+## 三、驗證
+
+- 讀過風控確認檔 `:1-109`，含 RC-1780～RC-1786 全文與第 137-145 行的下一步。
+- 對照前一份回報中我已讀過的 `seam_helpers.py:280-328`、`n168.json:80-93`、golden `:364-366`，逐步推演兩種套用順序，結果都是 `[A, D5 after]`。推演依據的是 `parent.insert(last, ...)` 加上 `_require(parent[last] == delta["before"])` 這段邏輯。
+- 沒有執行測試。RC-1783 在實際 commit 上的證明交給 C-7 (iv) 和 C-12。
+- 限制：只用 Read、Glob、Grep；沒有改任何檔案；沒有讀 `.env*`；沒有遞迴搜尋 `apps/`。
+
+## 四、下一步
+
+1. **coordinator：** 把前一份回報和這份修訂一依序轉存到 `/home/user/AICompany/work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`；把釐清八（E-35 用本修訂版）交給 tech-writer 落檔。
+2. **dev-lead：** 依 B′ 的 JSON，以及 C-1～C-14（含 RC-1784 的 docstring 修正），做一個原子 commit，並依 C-13 點名回報。
+3. **qa-reviewer（含 Codex）：** 用 QB-12 加上 E-36 檢查，逐條核對 C-1～C-14 與 RC-1786 的 hunk 範圍。
+4. **risk-compliance-officer：** 本機制沒有改動 D5 的任何欄位，依 RC-1783 不需要再送審。
+5. **CEO：** 不需要裁示。
+
+### 相關檔案
+- /home/user/AICompany/work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md（RC-1780～RC-1786）
+- /home/user/AICompany/.claude/worktrees/pr-e-summary/apps/stock-desk/backend/tests/golden/seam/approved/n168.json（:80-93）
+- /home/user/AICompany/.claude/worktrees/pr-e-summary/apps/stock-desk/backend/tests/seam_helpers.py（:280-328）
+- /home/user/AICompany/.claude/worktrees/pr-e-summary/apps/stock-desk/backend/tests/test_playbook_rc1716_settlement_summary.py（C-12 的新增位置）

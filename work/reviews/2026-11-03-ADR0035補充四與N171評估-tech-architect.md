@@ -1262,3 +1262,16 @@ golden 中只有 `after_exit` 情境會被 N-168 改到。這個情境的設定�
 - E-34 第 6 點的上限未觸發。
 
 > 出處：`work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`（tech-architect 裁示，coordinator 逐字附加）。風控對本筆既有揭露改變之書面確認實際轉存於 `work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md`（RC-1780～RC-1783）。
+
+### 釐清八 E-35 修訂一（tech-architect 2026-12-11，納入風控 RC-1780～RC-1786；取代上方 E-35）
+
+| id | 檔 | scenario | body | path | op | 同 list 既有差異 |
+|---|---|---|---|---|---|---|
+| RC1716-D1 | approved/n168.json | after_exit | today_next_day | ["settlement","warnings",0] | replace | N168-D5（insert [1]） |
+1. `before` 為 golden `pre_seam_responses.json:365` 原值；`after` 為 RC-1730-A 以 executed=3、missed=0、pending=0 渲染的結果（風控 RC-1781）。
+2. 最終值（風控 RC-1783，required）：套用全部登記後，`after_exit.today_next_day.settlement.warnings` 恰好是 [RC-1730-A 渲染句, N168-D5 after] 兩個元素，順序固定。golden 該 list 長度為 1，D5 插在 [1] 不位移 [0]，所以本筆放在 D5 之前或之後結果都相同；仍以「本筆在 D5 之後」為準。
+3. N168-D5 的 `id`、`source`、`approval`、`scenario`、`body`、`path`、`op`、`after` 零 diff。任何會改動 D5 的登記方式都不在本核准內，要送風控（RC-1783）。
+4. 風控已依 E-7 第 3 點書面確認本處既有揭露的改變：`work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md` RC-1780～RC-1782。
+5. 實際 diff 若多出或少掉任何一處，PR 停住。
+
+> 出處：`work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md` 修訂一節（coordinator 逐字附加）。
