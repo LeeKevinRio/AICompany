@@ -45,7 +45,7 @@ PRODUCT_LOCAL_OVERRIDES = {".claude/settings.json", ".claude/launch.json"}
 
 def git(*args: str) -> str:
     result = subprocess.run(
-        ["git", *args], capture_output=True, text=True, encoding="utf-8"
+        ["git", "-c", "core.quotepath=false", *args], capture_output=True, text=True, encoding="utf-8"
     )
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {result.stderr.strip()}")
@@ -81,7 +81,7 @@ def pending_files(branch: str) -> tuple[list[str], set[str]]:
     form, so it needs a human look rather than an automatic verdict.
     """
     result = subprocess.run(
-        ["git", "merge-tree", "--write-tree", "--name-only", MAIN, branch],
+        ["git", "-c", "core.quotepath=false", "merge-tree", "--write-tree", "--name-only", MAIN, branch],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -166,7 +166,7 @@ def main() -> int:
         for f in files:
             note = "（衝突：可能已以其他形式合入，需人工確認）" if f in conflicted else ""
             print(f"    {f}{note}")
-    return 1
+    return 2 if skipped else 1
 
 
 if __name__ == "__main__":
