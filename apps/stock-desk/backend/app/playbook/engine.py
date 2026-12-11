@@ -800,7 +800,9 @@ def _defer_for_index_gap(
             rule_id="R3" if skipping else "M1",
             rule_summary=_measured(
                 "R3" if skipping else "M1",
-                wording.R3_SKIP_AFTER_LIMIT_NOTE.format(detail=detail, limit=params.r3_max_defers)
+                wording.R3_SKIP_AFTER_LIMIT_NOTE.format(
+                    detail=detail.removesuffix("。"), limit=params.r3_max_defers
+                )
                 if skipping
                 else detail,
                 params,
