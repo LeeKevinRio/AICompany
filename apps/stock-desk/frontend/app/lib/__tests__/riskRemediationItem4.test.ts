@@ -147,9 +147,9 @@ describe("computeKeyLevels：4-E 所述算式的行為釘（C-3）", () => {
   it("基準是最新一根收盤（不是均價、也不是成本）", () => {
     const bars = steadyBars(20);
     // I-1 (ADR-0045 F-3): 100 -> 120 is a 20% close-to-close move, which the G rule now calls a gap. The series is
-    // levelled with one intermediate bar (100 -> 111 is exactly the limit, 111 -> 120 is 8.1%); expectations are unchanged.
-    bars[18] = bar(18, 100, 112, 98, 111);
-    bars[19] = bar(19, 111, 122, 98, 120);
+    // levelled with one intermediate bar (100 -> 110 is 10%, 110 -> 120 is 9.1%, both clear of the 11% limit); expectations are unchanged.
+    bars[18] = bar(18, 100, 112, 98, 110);
+    bars[19] = bar(19, 110, 122, 98, 120);
     const levels = computeKeyLevels(bars, evaluateDailyBarsUsability(bars, "TW"))!;
     expect(levels.stopFixedPct).toBeCloseTo(120 * 0.92, 10);
     expect(levels.anchorPrice).toBe(120);
