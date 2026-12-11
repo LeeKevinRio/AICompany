@@ -13,7 +13,8 @@ function bars(n: number): Bar[] {
   return Array.from({ length: n }, (_, i) => ({
     date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: "100",
-    high: "105",
+    // high must stay >= every close (up to 106) so the baseline passes V-3 and each case isolates its own mutation.
+    high: "110",
     low: "95",
     close: String(100 + (i % 7)),
     volume: 1000,
@@ -28,6 +29,9 @@ describe("KeyLevelsPanel — null branch when a bar holds a non-positive value",
     ["high -1 in the middle", (b) => b.map((x, i) => (i === 40 ? { ...x, high: "-1" } : x))],
     ["low 0 in the middle", (b) => b.map((x, i) => (i === 40 ? { ...x, low: "0" } : x))],
   ];
+  it("the unmutated baseline fixture is usable, so each case below is judged unusable by its own mutation only", () => {
+    expect(evaluateDailyBarsUsability(bars(80), "TW")).toEqual({ status: "usable" });
+  });
   for (const [name, mutate] of cases) {
     it(`${name}: renders only the title and the existing no-data sentence`, () => {
       const html = renderToStaticMarkup(
