@@ -23,7 +23,11 @@ from app.data.interface import (
     PriceBar,
     ProviderResult,
 )
-from app.data.service import RECENT_ATTEMPT_FAILED_REASON, MarketDataService
+from app.data.service import (
+    NO_CACHE_FETCH_FAILED_REASON,
+    RECENT_ATTEMPT_FAILED_REASON,
+    MarketDataService,
+)
 from app.services.market import load_bars
 from tests.api_helpers import recent_bars, trending_closes
 from tests.market_service_helpers import equity_service
@@ -197,18 +201,26 @@ def test_a_provider_that_raises_is_reported_not_hidden(tmp_path: Path) -> None:
     assert "非預期錯誤" in result.reason
 
 
-def test_a_silent_provider_produces_no_invented_reason(tmp_path: Path) -> None:
+def test_a_silent_provider_states_only_the_failed_attempt(tmp_path: Path) -> None:
     """A provider that degrades without a word is that provider's gap.
 
-    The service states what it was told and nothing more -- it must not fill
-    the silence with a guess about why.
+    The service must not fill the silence with a guess about why. Per RC-1640
+    (風控 2026-12-11; assertion change accepted in RC-1695) it does state what it
+    knows itself once the ladder has run with nothing cached -- no local series,
+    and this attempt did not succeed -- the empty-answer counterpart of
+    F11-W-38 below. It still names no cause (仍然不寫出原因): the reason is the
+    approved sentence in full, so any added word, a guessed cause included,
+    fails this test.
     """
     service = _us_service(
         tmp_path,
         primary=FakeProvider("alpha_vantage"),
         backup=FakeProvider("yfinance"),
     )
-    assert service.get_daily_bars("AAPL", "US", _START, _END).reason is None
+    result = service.get_daily_bars("AAPL", "US", _START, _END)
+    assert result.status is DataStatus.UNAVAILABLE
+    assert result.rejection is None
+    assert result.reason == NO_CACHE_FETCH_FAILED_REASON
 
 
 def test_a_silent_ladder_falling_back_to_the_cache_states_the_failed_attempt(
