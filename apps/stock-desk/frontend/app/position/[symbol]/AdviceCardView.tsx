@@ -245,10 +245,10 @@ export function AdviceCardView({
 
       {/*
         D2 item 3 (限制清單 #10 / 機會清單 D2): the backend returns `direction_weights` and `has_conflict`
-        with every card (`app/advice/engine.py`, verified), and this section shows them as returned, with no
+        with every card (`app/advice/engine.py`; not re-checked in this change), and this section shows them as returned, with no
         client-side re-derivation. `direction_weights` is the per-direction breakdown of the matched rules.
         `has_conflict` means that more than one action type matched, which is not necessarily a different
-        *direction* (see the backend's own `_direction_weights`), so it is shown as its own factual note and
+        *direction* (see the backend's own `_direction_weights`), so, on the held card only (`isHeldCard && advice.has_conflict`), it is shown as its own factual note and
         not folded into a claim of conflict.
       */}
       {advice.direction_weights.length > 0 && (
