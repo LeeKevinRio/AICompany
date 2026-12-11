@@ -6,6 +6,10 @@
 !dispatch/**
 !reviews/
 !reviews/**
+# Research reports and the opportunity backlog are deliverables, not scratch.
+!research/
+!research/**
+!機會清單.md
 !mahjong-app-架構.md
 !mahjong-app-v2-企劃.md
 !mahjong-app-v2-視覺規範.md
