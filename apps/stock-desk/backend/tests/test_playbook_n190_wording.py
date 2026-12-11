@@ -19,6 +19,9 @@ Sources (ADR-0040 標頭「來源簡稱」):
   ``work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md``
   -- RC-1730-A ``SETTLEMENT_SUMMARY`` and RC-1730-B ``SETTLEMENT_SUMMARY_NONE_JUDGED``,
   the settlement summary (PR-E, RC-1734 I1). Its 第二節 (PR-F) has no ruled heading.
+* [風控-1211f] ``work/reviews/2026-12-11-PR-F出清版HOLDING_NOTE複核-RC1747至RC1749-風控.md``
+  -- RC-1747 ``DATA_GAP_HOLDING_EXIT_COVERED_NOTE`` (RC-1712, PR-F). Re-read from this
+  file's heading only, never from the draft or the earlier ruling (RC-1746 J1, RC-1749).
 
 B-1's three sentences are not implemented (ADR-0040 Decision 10, QB-13).
 """
@@ -41,6 +44,7 @@ RULING_1211D = (
     REPO
     / "work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md"
 )
+RULING_1211F = REPO / "work/reviews/2026-12-11-PR-F出清版HOLDING_NOTE複核-RC1747至RC1749-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
 
@@ -104,6 +108,12 @@ RULED: dict[str, tuple[Path, str, bool]] = {
     "SETTLEMENT_SUMMARY_NONE_JUDGED": (
         RULING_1211D,
         "RC-1730-B 結算摘要句判定0筆變體 逐字定稿",
+        True,
+    ),
+    # RC-1747 nests 「」 too, so the bold heading only (RC-1749).
+    "DATA_GAP_HOLDING_EXIT_COVERED_NOTE": (
+        RULING_1211F,
+        "RC-1747 DATA_GAP_HOLDING_EXIT_COVERED_NOTE 逐字定稿",
         True,
     ),
 }
@@ -202,6 +212,36 @@ def test_rc1710_b_carries_no_forbidden_word() -> None:
     sentence = wording.EMERGENCY_EXIT_NO_DATA_NOTE
     for banned in (*B_FORBIDDEN, *RC1710_B_FORBIDDEN):
         assert banned not in sentence, banned
+
+
+#: RC-1746 J3: what RC-1747 may not say on top of :data:`B_FORBIDDEN`; RC-1726 第 8 點
+#: adds the freshness words.
+RC1747_FORBIDDEN = (
+    "不產生指令",
+    "未產生",
+    "沒有指令",
+    "保護",
+    "已賣出",
+    "將於",
+    "即時",
+    "最新",
+    "已更新",
+)
+
+
+def test_rc1747_keeps_the_protective_disclosure_and_no_forbidden_word() -> None:
+    """RC-1746 J3 / RC-1725 第 7 點 / RC-1726 第 1、8 點."""
+    sentence = wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE
+    assert sentence.startswith("【停損今日無法評估】")
+    assert "停損/停利（S/P 系列）今日無法依規則評估" in sentence
+    assert "本次未評估這檔" in sentence  # RC-1741／RC-1749
+    for banned in (*B_FORBIDDEN, *RC1747_FORBIDDEN):
+        assert banned not in sentence, banned
+    # 「今日」 only where DATA_GAP_HOLDING_NOTE has it: the label and the S/P clause.
+    assert sentence.count("今日") == 2
+    assert sentence.endswith(
+        wording.DATA_GAP_HOLDING_NOTE[-len("停損/停利（S/P 系列）今日無法依規則評估。") :]
+    )
 
 
 def test_b2_and_b4_take_structured_values_only() -> None:
