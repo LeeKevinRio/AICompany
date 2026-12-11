@@ -813,7 +813,7 @@ def test_t_b4_the_fill_labels_the_batch_and_the_label_survives(tmp_path: Path) -
     )
     # W-B3, right after SETTLEMENT_SUMMARY (D5).
     assert run.settlement is not None
-    summary = next(w for w in run.settlement.warnings if w.startswith("T+1 結算：依"))
+    summary = wording.SETTLEMENT_SUMMARY.format(executed=2, missed=0, pending=0)
     position = run.settlement.warnings.index(summary)
     assert run.settlement.warnings[position + 1] == (
         wording.SETTLEMENT_ENTRY_BEFORE_EXIT_NOTE.format(count=1, entry_items=_item(buy))
@@ -1687,7 +1687,7 @@ def test_w_b3_comes_right_after_the_summary_and_before_n2(tmp_path: Path) -> Non
 
     assert run.settlement is not None
     warnings = run.settlement.warnings
-    summary = next(index for index, w in enumerate(warnings) if w.startswith("T+1 結算：依"))
+    summary = warnings.index(wording.SETTLEMENT_SUMMARY.format(executed=3, missed=0, pending=0))
     assert warnings[summary + 1] == wording.SETTLEMENT_ENTRY_BEFORE_EXIT_NOTE.format(
         count=1, entry_items=_item(buy)
     )

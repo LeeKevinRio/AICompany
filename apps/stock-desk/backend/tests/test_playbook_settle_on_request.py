@@ -110,7 +110,9 @@ def test_unauthored_settle_answers_200_with_the_note_alone(
     assert body["warnings"] == [wording.SETTLEMENT_UNAUTHORED_NOTE]
     for other in (wording.SETTLEMENT_NOTHING_PENDING, wording.SETTLEMENT_SUMMARY[:6]):
         assert other not in body["warnings"]
-    assert not any(text.startswith("T+1 結算：依") for text in body["warnings"])
+    for summary in (wording.SETTLEMENT_SUMMARY, wording.SETTLEMENT_SUMMARY_NONE_JUDGED):
+        head = summary.split("{", 1)[0]
+        assert not any(text.startswith(head) for text in body["warnings"])
     # Zero writes, zero loads, nothing claimed: the exit line is still pending.
     assert _writes(traced) == []
     assert all(

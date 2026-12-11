@@ -964,15 +964,38 @@ SETTLEMENT_NO_OPEN_PRICE = (
     "（資料狀態「{status_label}」{source_clause}），"
     "本筆未結算，維持待結算狀態。"
 )
+#: (A) The summary of a settlement that judged at least one line (RC-1716 and
+#: N-185, RC-1721): the rule each line is judged by, never a date (RC-1733).
+#: ``{executed}`` and ``{missed}`` count ``settled``; ``{pending}`` is
+#: ``len(unsettled)`` after the G1 and N1／N1b passes (RC-1734 I3). Rendered by
+#: :meth:`app.playbook.service.PlaybookService._settle_pending` only, when
+#: ``settled`` is non-empty; otherwise :data:`SETTLEMENT_SUMMARY_NONE_JUDGED`.
+#: 風控 2026-12-11 逐字定稿 RC-1730-A
+#: (work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md).
 SETTLEMENT_SUMMARY = (
-    "T+1 結算：依 {settled_on} 開盤價判定，成交 {executed} 筆、"
-    "未成交（MISSED）{missed} 筆、未結算 {pending} 筆；"
-    "實際成交結果以你的券商回報為準。"
+    "T+1 結算：各筆指令依其預定執行日的開盤價判定，成交 {executed} 筆、"
+    "未成交（MISSED）{missed} 筆；本次結算範圍內另有未結算 {pending} 筆，"
+    "預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。"
 )
-#: The only warning of a settlement that judged nothing: rendered by
+#: (B) The summary of a settlement that had lines in range but judged none of
+#: them (all without an opening price, refused by G1, or claimed by another run;
+#: RC-1721): ``settled`` is empty. ``{pending}`` as in (A), and may be 0 when
+#: another run claimed every line (RC-1732 第 4 點). Shares its opening clause
+#: with :data:`SETTLEMENT_NOTHING_PENDING` but never stands for it: tell the two
+#: apart by equality, never by prefix (RC-1734 I6). 風控 2026-12-11 逐字定稿
+#: RC-1730-B
+#: (work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md).
+SETTLEMENT_SUMMARY_NONE_JUDGED = (
+    "T+1 結算：本次結算沒有判定任何指令；本次結算範圍內維持待結算的指令有 {pending} 筆，"
+    "預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。"
+)
+#: The only warning of a settlement with no line in range: rendered by
 #: :meth:`app.playbook.service.PlaybookService._settle_pending` only when
-#: ``pending_directives(on_or_before=as_of)`` is empty, so nothing in range was
-#: judged and every line outside it (預定執行日 after ``as_of``) is still pending.
+#: ``pending_directives(on_or_before=as_of)`` is empty, so there was nothing in
+#: range to judge and every line outside it (預定執行日 after ``as_of``) is still
+#: pending. A run with lines in range that judged none of them ends with
+#: :data:`SETTLEMENT_SUMMARY_NONE_JUDGED` instead; the two share their opening
+#: clause and are told apart by equality, never by prefix (RC-1734 I6, RC-1784).
 #: Static, one element of ``settlement.warnings``, no placeholder. 風控 2026-11-04
 #: 逐字定稿 (work/reviews/2026-11-04-結算句逐字定稿-風控.md; golden D1～D3 confirmed
 #: in work/reviews/2026-11-04-結算句golden差異確認-風控.md).
@@ -983,8 +1006,9 @@ SETTLEMENT_NOTHING_PENDING = (
 #: N171-C17′ (ADR-0039 補充一 S-3; 風控 2026-11-04 第 2 點, 逐字定稿): the one
 #: warning of ``POST /api/playbook/settle`` while no user rule set exists. Only
 #: :meth:`app.playbook.service.PlaybookService.settle_on_request` returns it, and
-#: alone -- never with :data:`SETTLEMENT_NOTHING_PENDING` or
-#: :data:`SETTLEMENT_SUMMARY`. ``/today`` never carries it: its unauthored path
+#: alone -- never with :data:`SETTLEMENT_NOTHING_PENDING`,
+#: :data:`SETTLEMENT_SUMMARY` or :data:`SETTLEMENT_SUMMARY_NONE_JUDGED` (RC-1785:
+#: it returns before ``_settle_pending``). ``/today`` never carries it: its unauthored path
 #: keeps ``settlement=None``. Re-reviewed with A-13 if N-175 ever settles while
 #: unauthored, or authorship gains a true→false path (補充一 S-6).
 SETTLEMENT_UNAUTHORED_NOTE = (
