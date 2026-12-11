@@ -41,7 +41,7 @@ describe("DirectiveLedger data_reason — 風控 2026-09-15 R3", () => {
     const html = renderToStaticMarkup(
       createElement(DirectiveLedger, { directives: [line(spliced)], dataDate: "2026-08-11", noDirectiveNote: null }),
     );
-    expect(html).toContain("資料狀態 fresh・來源 twse");
+    expect(html).toContain("資料狀態 主要源・來源 twse");
     expect(html).toContain(`<span class="ml-1.5 text-sm text-neutral-400">${spliced}</span>`);
     expect(html).not.toContain("title=");
   });
@@ -50,7 +50,7 @@ describe("DirectiveLedger data_reason — 風控 2026-09-15 R3", () => {
     const html = renderToStaticMarkup(
       createElement(DirectiveLedger, { directives: [line(null)], dataDate: "2026-08-11", noDirectiveNote: null }),
     );
-    expect(html).toContain("資料狀態 fresh・來源 twse");
+    expect(html).toContain("資料狀態 主要源・來源 twse");
     expect(html).not.toContain('class="ml-1.5 text-sm text-neutral-400"');
   });
 });
