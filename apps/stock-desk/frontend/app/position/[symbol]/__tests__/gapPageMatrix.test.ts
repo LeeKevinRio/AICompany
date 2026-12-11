@@ -58,7 +58,6 @@ import { buildLimitNotices } from "../../../lib/limitNotices";
 import { ADVICE_OPPOSING_DIRECTIONS_NOTE } from "../../../lib/adviceWording";
 import { buildNotEvaluableLimitsNotice } from "../../../lib/riskRemediationWording";
 import { ADVICE_HIT_COUNT_GAP, ADVICE_HIT_COUNT_UNUSABLE_BARS, buildTechOneLiner, buildTechnicalSectionGapStatement } from "../../../lib/oneLinerWording";
-import { OPERATION_REFERENCE_DISCLAIMER } from "../../../lib/riskRemediationWording";
 import { ADVICE_CARD_XREF_TO_SUMMARY } from "../../../lib/sectionTaglines";
 import { TECHNICAL_SECTION_NO_DATA_STATEMENT, evaluateDailyBarsUsability } from "../../../lib/dailyBarsUsability";
 import type { DailyBarsUsability } from "../../../lib/dailyBarsUsability";
@@ -74,6 +73,8 @@ import {
   fmtPct,
 } from "../KeyLevelsPanel";
 import { DecisionCardBody } from "../DecisionCard";
+import { SummaryBody } from "../OperationSummaryPanel";
+import { buildOperationSummary } from "../../../lib/operationSummary";
 import { KeyLevelsPanel } from "../KeyLevelsPanel";
 import { calmBars, changeText, gapBars } from "./gapFixtures";
 import {
@@ -405,12 +406,19 @@ describe("gap page: operation summary, advice card, limits list, footer (F-T21 p
     expect(count(renderPage(BARS_K1, heldHold()), CANDIDATE_COVERAGE_GAP)).toBe(0);
   });
 
-  it("the disclaimer sentence of the operation summary is rendered and not empty in gap (RC-1016 item 9, three branches)", () => {
-    for (const branch of BRANCHES) {
-      const response = branch.make();
-      expect(response.advice?.disclaimer.trim().length, branch.name).toBeGreaterThan(0);
-      const html = renderPage(BARS_K1, response);
-      expect(html, branch.name).toContain(OPERATION_REFERENCE_DISCLAIMER);
+  it("W-19 premise (RC-1016 item 9, supplement 2.6): unusable and gap, all three branches: the summary's details render the card's own disclaimer, not empty after trim", () => {
+    for (const presentation of ["unusable", "gap"] as const) {
+      for (const branch of BRANCHES) {
+        const response = branch.make();
+        const card = response.advice!;
+        const model = buildOperationSummary(response);
+        expect(model.kind, `${presentation} / ${branch.name}`).not.toBe("no_action");
+        if (model.kind !== "held" && model.kind !== "candidate") throw new Error("held or candidate expected");
+        expect(model.required.disclaimer, `${presentation} / ${branch.name}`).toBe(card.disclaimer);
+        expect(model.required.disclaimer.trim(), `${presentation} / ${branch.name}`).not.toBe("");
+        const html = renderToStaticMarkup(createElement(SummaryBody, { response, barsPresentation: presentation }));
+        expect(html, `${presentation} / ${branch.name}`).toContain(card.disclaimer);
+      }
     }
   });
 });
