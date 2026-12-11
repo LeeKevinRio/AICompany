@@ -211,6 +211,73 @@ def build_index_snapshot(
     )
 
 
+#: ADR-0048 Decision 1: the statuses a REBALANCE line can sum, by how pessimistic
+#: their disclosure is (ADR-0005 I-3; ADR-0015 C1/C-4 put the cache above BACKUP).
+#: ``is_usable`` admits nothing else; any other value raises, never maps.
+REBALANCE_STATUS_ORDER: Mapping[str, int] = {"fresh": 0, "backup": 1, "cached_stale": 2}
+
+#: Decision 5: the status of a REBALANCE line no holding's close was summed into.
+REBALANCE_EMPTY_INPUT_STATUS = "unavailable"
+
+
+class RebalanceProvenance(NamedTuple):
+    """What a REBALANCE line states about the closes it summed (ADR-0048 Z-1)."""
+
+    data_status: str
+    data_date: date
+    #: One entry per symbol, in symbol order -- what :func:`wording.rebalance_data_reason` reads.
+    inputs: tuple[wording.RebalanceInput, ...]
+
+
+def rebalance_provenance(
+    snapshots: Sequence[MarketSnapshot], *, as_of: date
+) -> RebalanceProvenance:
+    """The REBALANCE line's status, 依據資料日 and per-symbol inputs (ADR-0048, 修訂一).
+
+    ``snapshots`` are the ones actually summed into the deployed value, one per
+    summed batch; a symbol held in several batches counts once. Its status is
+    the most pessimistic input status (Decision 1), its date the earliest input
+    bar date (Decision 3). With nothing summed: ``unavailable`` on ``as_of``
+    (Decision 5), never an error -- an empty book is an ordinary quarter end
+    (RC-1884).
+
+    Raises ``ValueError`` -- before anything is written, since the caller runs
+    this ahead of every store write (修訂一 M-2) -- on a status outside
+    :data:`REBALANCE_STATUS_ORDER`, on a bar dated after ``as_of`` (M-3), and on
+    two snapshots of one symbol that disagree.
+
+    Only :meth:`PlaybookService.rebalance` calls this (Z-1, Z-16): the rule is
+    the REBALANCE line's own and is not shared with any other line (Decision 10).
+    """
+    by_symbol: dict[str, wording.RebalanceInput] = {}
+    for snapshot in snapshots:
+        if snapshot.data_status not in REBALANCE_STATUS_ORDER:
+            raise ValueError(
+                f"rebalance_provenance: {snapshot.symbol} has status "
+                f"{snapshot.data_status!r}, outside {sorted(REBALANCE_STATUS_ORDER)!r}"
+            )
+        if snapshot.data_date > as_of:
+            raise ValueError(
+                f"rebalance_provenance: {snapshot.symbol} has a bar dated "
+                f"{snapshot.data_date.isoformat()}, after as_of {as_of.isoformat()}"
+            )
+        item = wording.RebalanceInput(
+            symbol=snapshot.symbol,
+            status=snapshot.data_status,
+            reason=snapshot.data_reason,
+            data_date=snapshot.data_date,
+        )
+        seen = by_symbol.setdefault(snapshot.symbol, item)
+        if seen != item:
+            raise ValueError(f"rebalance_provenance: two different snapshots of {snapshot.symbol}")
+    if not by_symbol:
+        return RebalanceProvenance(REBALANCE_EMPTY_INPUT_STATUS, as_of, ())
+    inputs = tuple(by_symbol[symbol] for symbol in sorted(by_symbol))
+    worst = max(inputs, key=lambda item: REBALANCE_STATUS_ORDER[item.status])
+    earliest = min(item.data_date for item in inputs)
+    return RebalanceProvenance(worst.status, earliest, inputs)
+
+
 def effective_freeze_until(*, stored: date | None, computed: date) -> date:
     """The 恢復日 an exit leaves in force: the later of the two (CEO #77, C-5).
 
@@ -1846,6 +1913,7 @@ class PlaybookService:
 
         deployed = Decimal("0")
         missing: list[str] = []
+        summed: list[MarketSnapshot] = []
         for batch in batches:
             if batch.status != "open" or batch.remaining_shares <= 0:
                 continue
@@ -1864,6 +1932,7 @@ class PlaybookService:
                 missing.append(batch.symbol)
                 continue
             deployed += snapshot.close * Decimal(batch.remaining_shares)
+            summed.append(snapshot)
 
         if missing:
             message = wording.REBALANCE_BLOCKED.format(symbols="、".join(sorted(set(missing))))
@@ -1879,6 +1948,12 @@ class PlaybookService:
                 message=message,
                 warnings=[message],
             )
+
+        # ADR-0048 修訂一 M-2: the line's provenance and its data_reason are
+        # worked out on every run, overshoot or not, and before any store write,
+        # so an error here leaves TOTAL_DEPLOY and the directive log untouched.
+        provenance = rebalance_provenance(summed, as_of=as_of)
+        data_reason = wording.rebalance_data_reason(provenance.inputs)
 
         total_assets = portfolio.cash + deployed
         new_total_deploy = total_assets * params.deploy_ratio
@@ -1907,14 +1982,15 @@ class PlaybookService:
                     shares=0,
                     rule_id="REBALANCE",
                     rule_summary=f"{wording.rule_text('REBALANCE', params)}｜{warning}",
-                    data_date=as_of,
+                    data_date=provenance.data_date,
                     execution_date=as_of,
                     reference_price=None,
                     limit_low=None,
                     limit_high=None,
                     limit_note=wording.REBALANCE_NO_ORDER_NOTE,
-                    data_status="fresh",
+                    data_status=provenance.data_status,
                     source="playbook_rebalance",
+                    data_reason=data_reason,
                 )
             )
 

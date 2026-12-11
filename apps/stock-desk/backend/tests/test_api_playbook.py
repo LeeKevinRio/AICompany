@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -418,7 +418,10 @@ def test_rebalance_recomputes_the_locked_capital_and_states_an_overshoot(
 ) -> None:
     """D-1/D-2：季末重算雙向，超額落 directives，鎖定值帶來源與時間戳."""
     harness.store.ensure_batches(["2330"], batches_per_target=3)
-    _seed_symbol(harness, "2330", [100.0] * HISTORY)
+    # The endpoint runs on today's UTC date and refuses a bar after it (ADR-0048
+    # 修訂一 M-3), so the series ends on that date, not on the local one.
+    utc_today = datetime.now(UTC).date()
+    harness.prices.seed("2330", recent_bars([100.0] * HISTORY, symbol="2330", end=utc_today))
     batch = harness.store.get_batch("2330", 1)
     assert batch is not None
     harness.store.save_batch(
@@ -441,7 +444,15 @@ def test_rebalance_recomputes_the_locked_capital_and_states_an_overshoot(
     assert Decimal(body["new_total_deploy"]) == Decimal("77000")
     assert Decimal(body["overshoot"]) == Decimal("23000")
     assert any("【超額】" in warning for warning in body["warnings"])
-    assert body["directives"][0]["directive"]["rule_id"] == "REBALANCE"
+    line = body["directives"][0]["directive"]
+    assert line["rule_id"] == "REBALANCE"
+    # ADR-0048 Z-8: what the summed series was, as the directive log holds it.
+    (row,) = [row for row in harness.store.directive_log() if row["rule_id"] == "REBALANCE"]
+    for record in (line, row):
+        assert record["data_status"] == "fresh"
+        assert record["data_reason"] is None
+        assert record["data_date"] == utc_today.isoformat()
+        assert record["source"] == "playbook_rebalance"
     state = harness.store.portfolio_state()
     assert state.total_deploy_source == "quarterly_rebalance"
     assert state.total_deploy_set_at is not None

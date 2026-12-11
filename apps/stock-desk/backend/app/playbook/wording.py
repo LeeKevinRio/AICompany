@@ -25,7 +25,7 @@ approved sentence may be re-worded, shortened or moved behind a tooltip.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, NamedTuple
@@ -1132,6 +1132,104 @@ REBALANCE_BLOCKED = (
     "季末 REBALANCE 未執行：{symbols} 沒有可用收盤價，總資產無法核算；"
     "依鐵律⑤不以缺漏資料重算 TOTAL_DEPLOY。"
 )
+
+#: ADR-0048 Decision 4 / 修訂一 M-4: the REBALANCE line's ``data_reason`` is built
+#: here and nowhere else, from the snapshots its deployed value summed. Wording
+#: fixed verbatim by risk-compliance-officer (RC-1857 第二部分,
+#: ``work/reviews/2026-12-11-REBALANCE揭露句逐字審-RC1850至RC1857-風控.md``);
+#: any change goes back to them. Sections join A -> B -> C with nothing in
+#: between and only the sections with content are written.
+#:
+#: Section A: every non-fresh holding, ``{status_items}`` of
+#: :data:`REBALANCE_STATUS_ITEM`; the label comes from :func:`data_status_label` only.
+REBALANCE_STATUS_SECTION = "收盤價資料狀態：{status_items}。"
+REBALANCE_STATUS_ITEM = "{symbol}「{status_label}」"
+#: Section B: one group per distinct full reason string, quoted verbatim.
+REBALANCE_REASON_SECTION = "{symbols}的資料說明：{reason}"
+#: Section C: only when the summed snapshots' bar dates differ; every symbol is listed.
+REBALANCE_DATES_SECTION = "各檔收盤價日期：{date_items}；本列依據資料日為其中最早的一天。"
+REBALANCE_DATE_ITEM = "{symbol} {date}"
+#: Decision 5: the whole ``data_reason`` of a line written with no holding summed.
+REBALANCE_EMPTY_INPUT_REASON = (
+    "本列計算時沒有計入任何持倉，沒有使用任何收盤價，因此沒有收盤價資料可揭露；"
+    "關於持倉收盤價推算的說明不適用於本列。"
+)
+#: Joins symbols, status items and date items inside one section.
+REBALANCE_LIST_SEPARATOR = "、"
+#: The full stop a quoted reason is closed with when it does not end in one.
+_FULL_STOP = "。"
+
+
+class RebalanceInput(NamedTuple):
+    """One symbol a REBALANCE line summed, as :func:`rebalance_data_reason` reads it.
+
+    Built by ``service.rebalance_provenance`` from the snapshot of that symbol;
+    ``status`` / ``reason`` / ``data_date`` are the snapshot's own, untouched.
+    """
+
+    symbol: str
+    status: str
+    reason: str | None
+    data_date: date
+
+
+def rebalance_data_reason(inputs: Sequence[RebalanceInput]) -> str | None:
+    """The REBALANCE line's ``data_reason`` (ADR-0048 Decision 4, 5; RC-1857 第二部分).
+
+    ``inputs`` holds one entry per symbol (a repeated symbol raises: the caller
+    de-duplicates). With no input at all the answer is the empty-input sentence
+    alone. Otherwise ``None`` exactly when every input is ``fresh``, carries no
+    reason (``None`` or empty) and shares one bar date (修訂一 M-4, RC-1853) -- any other input is
+    named by symbol in at least one section.
+    """
+    symbols = [item.symbol for item in inputs]
+    if len(set(symbols)) != len(symbols):
+        raise ValueError(f"rebalance_data_reason: duplicate symbol in {sorted(symbols)!r}")
+    if not inputs:
+        return REBALANCE_EMPTY_INPUT_REASON
+    ordered = sorted(inputs, key=lambda item: item.symbol)
+    sections: list[str] = []
+
+    status_items = [
+        REBALANCE_STATUS_ITEM.format(
+            symbol=item.symbol, status_label=data_status_label(item.status)
+        )
+        for item in ordered
+        if item.status != "fresh"
+    ]
+    if status_items:
+        sections.append(
+            REBALANCE_STATUS_SECTION.format(
+                status_items=REBALANCE_LIST_SEPARATOR.join(status_items)
+            )
+        )
+
+    # Grouped by the complete original string; groups ordered by their smallest
+    # symbol, which is the first one met since ``ordered`` is sorted.
+    groups: dict[str, list[str]] = {}
+    # An empty string carries nothing to quote and counts as no reason.
+    for item in ordered:
+        if item.reason:
+            groups.setdefault(item.reason, []).append(item.symbol)
+    for reason, group in groups.items():
+        quoted = reason if reason.endswith(_FULL_STOP) else reason + _FULL_STOP
+        sections.append(
+            REBALANCE_REASON_SECTION.format(
+                symbols=REBALANCE_LIST_SEPARATOR.join(group), reason=quoted
+            )
+        )
+
+    if len({item.data_date for item in ordered}) > 1:
+        date_items = [
+            REBALANCE_DATE_ITEM.format(symbol=item.symbol, date=item.data_date.isoformat())
+            for item in ordered
+        ]
+        sections.append(
+            REBALANCE_DATES_SECTION.format(date_items=REBALANCE_LIST_SEPARATOR.join(date_items))
+        )
+
+    return "".join(sections) or None
+
 
 MODE_REASON_NORMAL = "正常模式：M1 未觸發，組合未凍結。"
 MODE_REASON_DEFENSE = "防守模式：指數收盤低於月線連續 {days} 日（M1）。"
