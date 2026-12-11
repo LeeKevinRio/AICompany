@@ -41,12 +41,11 @@ from tests.exit_idempotency_helpers import (
 MONDAY = date(2026, 8, 17)
 
 
-def _no_open(execution_date: date, *, source: str = "fake") -> str:
-    return wording.SETTLEMENT_NO_OPEN_PRICE.format(
-        symbol="2330",
-        execution_date=execution_date.isoformat(),
-        status="fresh",
-        source=source,
+def _no_open(execution_date: date, *, symbol: str = "2330", source: str = "fake") -> str:
+    """RC-1700-S1 as the fake ladder leaves it: bars came back, ``fresh``, from ``source``."""
+    return (
+        f"{symbol} 預定執行日 {execution_date.isoformat()} 尚無日線開盤價"
+        f"（資料狀態「主要源」／來源 {source}），本筆未結算，維持待結算狀態。"
     )
 
 
@@ -206,11 +205,4 @@ def test_no_exit_note_when_the_batch_state_supports_neither_sentence(
 
     thursday = book.service.settle_pending(today=THURSDAY)
 
-    assert _reasons(thursday) == [
-        wording.SETTLEMENT_NO_OPEN_PRICE.format(
-            symbol=symbol,
-            execution_date=WEDNESDAY.isoformat(),
-            status="fresh",
-            source="fake",
-        )
-    ]
+    assert _reasons(thursday) == [_no_open(WEDNESDAY, symbol=symbol)]

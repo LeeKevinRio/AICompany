@@ -12,6 +12,9 @@ Sources (ADR-0040 標頭「來源簡稱」):
 * [風控-1211b] ``work/reviews/2026-12-11-RC1670出清揭露句逐字審-RC1710至RC1716-風控.md``
   -- RC-1710-B, the EMERGENCY_EXIT no-data sentence (RC-1713 第 1、3 點). Not one
   of RC-1656′'s nine; listed on its own.
+* [風控-1211c] ``work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md``
+  -- RC-1700-S1 ``SETTLEMENT_NO_OPEN_PRICE`` and RC-1700-C ``SETTLEMENT_SOURCE_CLAUSE``,
+  the sentence N190-I is appended to (RC-1704 第 1 點).
 
 B-1's three sentences are not implemented (ADR-0040 Decision 10, QB-13).
 """
@@ -29,6 +32,7 @@ REPO = Path(__file__).resolve().parents[4]
 RULING_1104 = REPO / "work/reviews/2026-11-04-N190重裁-風控.md"
 RULING_1211 = REPO / "work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md"
 RULING_1211B = REPO / "work/reviews/2026-12-11-RC1670出清揭露句逐字審-RC1710至RC1716-風控.md"
+RULING_1211C = REPO / "work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
 
@@ -72,6 +76,16 @@ RULED: dict[str, tuple[Path, str, bool]] = {
     "EMERGENCY_EXIT_NO_DATA_NOTE": (
         RULING_1211B,
         "RC-1710-B EMERGENCY_EXIT 缺資料揭露句逐字定稿",
+        True,
+    ),
+    "SETTLEMENT_NO_OPEN_PRICE": (
+        RULING_1211C,
+        "RC-1700-S1 SETTLEMENT_NO_OPEN_PRICE 逐字定稿",
+        True,
+    ),
+    "SETTLEMENT_SOURCE_CLAUSE": (
+        RULING_1211C,
+        "RC-1700-C SETTLEMENT_SOURCE_CLAUSE 逐字定稿",
         True,
     ),
 }

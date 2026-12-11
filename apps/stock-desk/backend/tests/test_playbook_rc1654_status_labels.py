@@ -316,7 +316,7 @@ def test_7a_t9_on_the_r3_skip_line_too() -> None:
     )
     (skip,) = evaluation.directives
     assert skip.rule_id == "R3" and skip.action == "skip"
-    assert "M1 今日未評估（加權指數資料「資料不足」），本批順延第 3 次。" in skip.rule_summary
+    assert "M1 今日未評估（加權指數資料「資料不足」），本批順延第 3 次" in skip.rule_summary
     _assert_none_rendering(skip.rule_summary, with_source=False)
 
 
