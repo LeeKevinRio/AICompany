@@ -287,6 +287,22 @@ def test_control_flip_after_t_plus_1_open_is_not_a_contradiction(
 # --- N172-T7: zero new rows, the R1 listed, the disclosure right after FROZEN_NOTE -----
 
 
+#: RC-1660-T3 for an absent index: 「資料不足」 and no source clause (RC-1663).
+_INDEX_GAP = wording.INDEX_DATA_GAP_NOTE.format(status_label="資料不足", source_clause="")
+
+
+def _index_gap_at(warnings: list[str]) -> int:
+    """Where the index gap note is: once, and right before its FM-1 note -- the
+    engine writes M1's sentence, then the fast-market one (RC-1656′ 第 5 點: order)."""
+    assert warnings.count(_INDEX_GAP) == 1
+    at = warnings.index(_INDEX_GAP)
+    fast_market = warnings[at + 1]
+    assert fast_market == wording.FAST_MARKET_NO_HISTORY_NOTE.format(
+        status_label="資料不足"
+    ) or fast_market.startswith("加權指數資料狀態為「資料不足」，快市判定沿用前一次評估結果（")
+    return at
+
+
 def _entry_note(*lines: tuple[str, int, int]) -> str:
     return wording.SAME_DAY_EARLIER_ENTRY_NOTE.format(
         entry_count=len(lines),
@@ -370,9 +386,7 @@ def test_entry_note_on_an_index_gap_comes_first_and_drops_the_untrue_deferral(
 
     assert second.mode == "normal"
     assert second.warnings[0] == _entry_note(("2330", 1, ONE_BUY_SHARES))
-    assert wording.INDEX_DATA_GAP_NOTE.format(status="unavailable", source="none") in (
-        second.warnings
-    )
+    assert _index_gap_at(second.warnings) > 0
     assert wording.INDEX_DATA_GAP_DEFER_NOTE not in second.warnings
     assert rule_rows(desk.store.db_path, "M1", "defer") == []
     batch = desk.store.get_batch("2330", 1)
@@ -512,9 +526,7 @@ def test_the_index_gap_deferral_note_needs_an_m1_deferral_line(desk: Desk) -> No
 
     assert [(line.rule_id, line.action) for line in first.directives] == [("R3", "skip")]
     assert wording.INDEX_DATA_GAP_DEFER_NOTE not in first.warnings
-    assert wording.INDEX_DATA_GAP_NOTE.format(status="unavailable", source="none") in (
-        first.warnings
-    )
+    _index_gap_at(first.warnings)
 
 
 # --- 風控 第 11 點: a data gap next to lines an earlier run logged ---------------------
@@ -532,10 +544,12 @@ def test_a_data_gap_after_a_logged_stop_loss_says_the_line_stands(tmp_path: Path
     desk.prices.seed("2317", [])
     second = desk.service.evaluate_today(today=TUESDAY)
 
-    gap = wording.DATA_GAP_HOLDING_NOTE.format(symbol="2317", status="unavailable", source="none")
+    gap = wording.DATA_GAP_HOLDING_NOTE.format(
+        symbol="2317", status_label="資料不足", source_clause=""
+    )
     position = second.warnings.index(gap)
     assert second.warnings[position + 1] == wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-        symbol="2317", status="unavailable", line_count=1
+        symbol="2317", status_label="資料不足", line_count=1
     )
     assert ("2317", "S1") in {(line.symbol, line.rule_id) for line in second.directives}
 
@@ -547,10 +561,10 @@ def test_a_data_gap_after_a_logged_entry_says_both_sentences(desk: Desk) -> None
     desk.prices.seed("2330", [])
     second = desk.service.evaluate_today(today=TUESDAY)
 
-    gap = wording.DATA_GAP_NOTE.format(symbol="2330", status="unavailable", source="none")
+    gap = wording.DATA_GAP_NOTE.format(symbol="2330", status_label="資料不足", source_clause="")
     position = second.warnings.index(gap)
     assert second.warnings[position + 1] == wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-        symbol="2330", status="unavailable", line_count=1
+        symbol="2330", status_label="資料不足", line_count=1
     )
     assert second.warnings[0] == _entry_note(("2330", 1, ONE_BUY_SHARES))
 

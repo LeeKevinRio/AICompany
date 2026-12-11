@@ -301,11 +301,15 @@ def test_qb13_a_cache_within_ttl_never_gets_a_gap_sentence(seed: int) -> None:
     )
     for symbol, snapshot in markets.items():
         for template in (wording.DATA_GAP_NOTE, wording.DATA_GAP_HOLDING_NOTE):
-            gap = template.format(symbol=symbol, status="cached_stale", source=snapshot.source)
+            gap = template.format(
+                symbol=symbol,
+                status_label="快取資料",
+                source_clause=f"（來源 {snapshot.source}）",
+            )
             assert gap not in evaluation.warnings
-    assert wording.INDEX_DATA_GAP_NOTE.format(status="cached_stale", source="yfinance") not in (
-        evaluation.warnings
-    )
+    assert wording.INDEX_DATA_GAP_NOTE.format(
+        status_label="快取資料", source_clause="（來源 yfinance）"
+    ) not in (evaluation.warnings)
 
 
 # --- QB-21 -----------------------------------------------------------------------------------

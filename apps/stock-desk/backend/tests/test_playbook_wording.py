@@ -377,7 +377,7 @@ def test_a_missing_volatility_is_stated_never_rendered_as_a_dash() -> None:
 
 def test_the_index_gap_note_does_not_claim_a_deferral_by_itself() -> None:
     """定稿: 主句只說 M1 未評估、當日不新開倉；順延是另一句."""
-    main = wording.INDEX_DATA_GAP_NOTE.format(status="unavailable", source="none")
+    main = wording.INDEX_DATA_GAP_NOTE.format(status_label="資料不足", source_clause="")
     assert "當日不新開倉。" in main
     assert "順延" not in main
     assert "順延" in wording.INDEX_DATA_GAP_DEFER_NOTE
@@ -385,7 +385,9 @@ def test_the_index_gap_note_does_not_claim_a_deferral_by_itself() -> None:
 
 def test_a_held_symbol_says_its_stop_loss_could_not_be_evaluated() -> None:
     """S-2: 資料缺漏致停損無法評估須主動顯著揭露，不得靜默."""
-    note = wording.DATA_GAP_HOLDING_NOTE.format(symbol="2330", status="unavailable", source="none")
+    note = wording.DATA_GAP_HOLDING_NOTE.format(
+        symbol="2330", status_label="資料不足", source_clause=""
+    )
     assert note.startswith("【停損今日無法評估】")
     assert "本檔目前持有部位" in note
 
@@ -826,9 +828,9 @@ def test_settlement_batch_already_filled_note_and_its_states_are_verbatim() -> N
 
 
 def test_same_day_earlier_lines_data_gap_notes_are_verbatim() -> None:
-    """二-3 第 4 點 A 句（風控 2026-11-01 (c) 修訂兩處）與新增的 B 句."""
+    """二-3 第 4 點 A 句（風控 2026-11-01 (c) 修訂兩處；狀態段依 RC-1660-T4）與新增的 B 句."""
     assert wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE == (
-        "{symbol} 本次資料狀態為 {status}，本次未重新評估這檔；"
+        "{symbol} 本次資料狀態為「{status_label}」，本次未重新評估這檔；"
         "指令帳冊中這檔的 {line_count} 筆買賣指令，"
         "是同一預定執行日稍早這檔資料可用時的評估已產生的指令，"
         "未因本次資料狀態而取消或修改，仍會照常以預定執行日開盤價在帳冊判定。"

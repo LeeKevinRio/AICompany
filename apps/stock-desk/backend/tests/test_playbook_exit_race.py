@@ -245,7 +245,7 @@ def test_a_batch_that_only_appears_under_the_lock_is_liquidated_without_a_price(
     ]
     assert {item.data_status for item in result.directives} == {"unavailable"}
     assert result.warnings == [
-        wording.DATA_GAP_NOTE.format(symbol=symbol, status="unavailable", source="none")
+        wording.DATA_GAP_NOTE.format(symbol=symbol, status_label="資料不足", source_clause="")
         for symbol in ("2330", "2454")
     ]
     assert unsettled_per_batch(db_path) == _HELD_BATCHES

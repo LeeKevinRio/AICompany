@@ -424,7 +424,10 @@ def plan_emergency_exit(
         if snapshot is None:
             warnings.append(
                 wording.DATA_GAP_NOTE.format(
-                    symbol=batch.symbol, status=series.status, source=series.source
+                    symbol=batch.symbol,
+                    status_label=wording.data_status_label(series.status),
+                    # RC-1663: ``snapshot is None`` here, so no source clause.
+                    source_clause=wording.data_source_clause(None),
                 )
             )
         directives.append(
@@ -730,8 +733,11 @@ def same_day_warnings(
         marks=earlier_marks,
     ):
         # B-2: only the status branch, rendered for this very index (風控 B-2).
+        # The engine's own inputs for a present index (_defense_transition).
+        status_label = wording.data_status_label(index.data_status)
+        source_clause = wording.data_source_clause(index.source)
         status_branch = wording.INDEX_DATA_GAP_NOTE.format(
-            status=index.data_status, source=index.source
+            status_label=status_label, source_clause=source_clause
         )
         if status_branch in warnings:
             _replace(
@@ -739,8 +745,8 @@ def same_day_warnings(
                 status_branch,
                 [
                     wording.SAME_DAY_EARLIER_M1_EVALUATED_NOTE.format(
-                        status=index.data_status,
-                        source=index.source,
+                        status_label=status_label,
+                        source_clause=source_clause,
                         data_date=index.data_date.isoformat(),
                     )
                 ],
@@ -772,17 +778,20 @@ def same_day_warnings(
         )
         if not orders and not decisions and not marked:
             continue
-        status = "unavailable" if snapshot is None else snapshot.data_status
-        source = "none" if snapshot is None else snapshot.source
+        # The engine's own inputs (engine.evaluate's per-symbol gap, RC-1663).
+        status_label = wording.data_status_label(
+            "unavailable" if snapshot is None else snapshot.data_status
+        )
+        source_clause = wording.data_source_clause(None if snapshot is None else snapshot.source)
         gap = wording.DATA_GAP_HOLDING_NOTE if holds else wording.DATA_GAP_NOTE
         # DATA_GAP(_HOLDING)_NOTE -> A -> B; each falls back to the end of the
         # list when the sentence before it is not there (風控 必改 7).
-        anchor = gap.format(symbol=symbol, status=status, source=source)
+        anchor = gap.format(symbol=symbol, status_label=status_label, source_clause=source_clause)
         following: list[str] = []
         if orders:
             following.append(
                 wording.SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE.format(
-                    symbol=symbol, status=status, line_count=orders
+                    symbol=symbol, status_label=status_label, line_count=orders
                 )
             )
         if decisions:
@@ -799,8 +808,8 @@ def same_day_warnings(
                     0,
                     wording.SAME_DAY_EARLIER_SP_EVALUATED_NOTE.format(
                         symbol=symbol,
-                        status=status,
-                        source=source,
+                        status_label=status_label,
+                        source_clause=source_clause,
                         data_date=snapshot.data_date.isoformat(),
                     ),
                 )
