@@ -1353,8 +1353,8 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
 ## 補充五：F-2／F-3 分界與 F-2 判定的落地細節、`computeKeyLevels` 的判定來源、RC-768 常駐揭露，以及 RC-762／RC-763 的事實核對（RC-767、RC-768）
 
 - 狀態：proposed（隨本 ADR；本 ADR 轉 accepted 時一併生效）
-- 日期：2026-12-09（同日依風控 RC-1438 修訂；再依 RC-1452～RC-1459 補修；2026-12-11 依 RC-1550、RC-1568 補修）
-- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權（RC-1430～RC-1438，APPROVE 附 required，沒有 VETO：補 5.1 選甲案、補 5.4 裁定；補 5.2 第 4、7～9 點已知悉，附條件，見 RC-1437；修訂版落檔核對 APPROVE（RC-1450），附 required 補修 RC-1452、RC-1453、RC-1455，五項未決經 RC-1455～RC-1459 確認，見 [RC145x]）；quant-researcher 已確認補 5.5（2026-12-09，一致）；CEO 隨本 ADR 核可。W-22 收在「詳細」內的殘留風險，由 CEO 2026-09-19 的既有責任歸屬涵蓋，不另外升級（RC-1431）。gap 版字面：風控以 RC-1490 逐字定稿 19 項、以 RC-1510 定稿 RC-860 改寫（兩次都是 APPROVE_WITH_CHANGES，沒有 VETO；落地條件 RC-1491～RC-1499、RC-1513～RC-1518，見 [RC149x]、[RC151x]）；RC-1550 補修落檔核對 APPROVE（RC-1560～RC-1569，[RC156x]）
+- 日期：2026-12-09（同日依風控 RC-1438 修訂；再依 RC-1452～RC-1459 補修；2026-12-11 依 RC-1550、RC-1568 補修；同日依 RC-1574、RC-1577 修訂 X-7 (c)、(g)，並依 F-3 任務單合併條件 7 補記補 5.10）
+- 決策者：tech-architect 草案；risk-compliance-officer 審查，有否決權（RC-1430～RC-1438，APPROVE 附 required，沒有 VETO：補 5.1 選甲案、補 5.4 裁定；補 5.2 第 4、7～9 點已知悉，附條件，見 RC-1437；修訂版落檔核對 APPROVE（RC-1450），附 required 補修 RC-1452、RC-1453、RC-1455，五項未決經 RC-1455～RC-1459 確認，見 [RC145x]）；quant-researcher 已確認補 5.5（2026-12-09，一致）；CEO 隨本 ADR 核可。W-22 收在「詳細」內的殘留風險，由 CEO 2026-09-19 的既有責任歸屬涵蓋，不另外升級（RC-1431）。gap 版字面：風控以 RC-1490 逐字定稿 19 項、以 RC-1510 定稿 RC-860 改寫（兩次都是 APPROVE_WITH_CHANGES，沒有 VETO；落地條件 RC-1491～RC-1499、RC-1513～RC-1518，見 [RC149x]、[RC151x]）；RC-1550 補修落檔核對 APPROVE（RC-1560～RC-1569，[RC156x]）；RC-1568 補寫落檔核對 APPROVE（RC-1570～RC-1579，沒有 VETO，[RC157x]）；補 5.10 待風控看 diff（[F3單] 合併條件 7）
 - 來源：
   - [RC76x] `work/reviews/2026-11-26-前端調整字面逐字審RC760至RC772-風控.md` 的 RC-762、RC-763、RC-765 第 4 點、RC-767、RC-768、RC-770 H1
   - [RC80x] `work/reviews/2026-11-26-RC772補起草逐字審RC800至RC809-風控.md` 的 RC-800、RC-802、RC-803、RC-804、RC-806、RC-808、RC-809
@@ -1372,6 +1372,12 @@ W-20 的行為要求（只定行為，不定字面；creative-lead 起草，風�
   - [RC148x] `work/reviews/2026-12-09-ADR-0045補充五補修落檔核對-RC1480至RC1488-風控.md` 的 RC-1480～RC-1488
   - [RC154x] `work/reviews/2026-12-09-W-e原因句逐字審-RC1540至RC1550-風控.md` 的 RC-1540、RC-1550
   - [RC156x] `work/reviews/2026-12-11-RC1550補修落檔核對-RC1560至RC1569-風控.md` 的 RC-1560～RC-1569（RC-1568：本次補寫事項的追蹤）
+  - [RC157x] `work/reviews/2026-12-11-RC1568補寫落檔核對-RC1570至RC1579-風控.md` 的 RC-1570～RC-1579（RC-1574：X-7 (c) 已達成；RC-1577、RC-1579：X-7 (g) 後半句）
+  - [F3單] `work/dispatch/2026-12-11-任務單-F-3-疑似跳空gap.md`（「TA 解讀」T-1～T-8；檔尾「追加（12-11，TA 裁決）」節：T-2 修正版、停止條件 9 修正版、H-9～H-12、對實作的約束）
+  - [TA-T2] `work/reviews/2026-12-11-F-3-T-2價格解析裁定-技術架構.md`
+  - [DL-SER] `work/reviews/2026-12-11-後端價格序列化格式查證-dev-lead.md`
+  - [FE-F3] `work/reviews/2026-12-11-F-3實作交件-frontend.md`
+  - [TA-F3] `work/reviews/2026-12-11-F-3實作交件三點裁定與ADR-0045補記清單-技術架構.md`（T-7 圖下註記、I-1、疑點 3、`ENTRY_RANGE_QUALIFIER` 的裁定）
   - [RC109x] `work/reviews/2026-11-30-ADR-0045補充三落檔核對-RC1090至RC1094-風控.md` 的 RC-1092、RC-1093
   - [RC111x] `work/reviews/2026-11-30-RC-1078評估與補充四草案審查-RC1110至RC1122-風控.md` 的 RC-1115
   - [RC114x] `work/reviews/2026-11-30-ADR-0045補充四落檔核對-RC1140至RC1144-風控.md` 的 RC-1141、RC-1143
@@ -1689,7 +1695,7 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 | 項目 | 呈現面 | 狀態 | 起草者 |
 |---|---|---|---|
 | W-1 | 技術分析區 gap 說明 | 已定稿（[RC149x] RC-1490，2026-12-09；落地條件見 (d) 第 2 點）。原狀態：重新起草（RC-800 作廢，RC-1433）；行為要求見補 5.4 第 3 點 | 不起草 |
-| RC-803 改寫 | 進場觀察 `:110` 位階條件頁尾（`ENTRY_RANGE_QUALIFIER`，依 RC-808 PR-γ 第 1 點） | 已定稿（[RC149x] RC-1490，2026-12-09；落地條件見 (d) 第 1 點）。原狀態：退回改寫（RC-1433）；方向見補 5.4 第 3 點 | 不起草 |
+| RC-803 改寫 | 進場觀察 `:110` 位階條件頁尾（`ENTRY_RANGE_QUALIFIER`，依 RC-808 PR-γ 第 1 點；這是測試內的區域名稱，實際落點是 `buildEntryBasisRange(n).qualifier`，見補 5.10 第 9 點） | 已定稿（[RC149x] RC-1490，2026-12-09；落地條件見 (d) 第 1 點）。原狀態：退回改寫（RC-1433）；方向見補 5.4 第 3 點 | 不起草 |
 | RC-860 改寫 | 進場觀察規則條的常駐頁尾（`ENTRY_BASIS_RULES.qualifier`，`app/lib/entryObservationWording.ts:136-137`，經 `buildFooterGuidance` 進到頁尾「進場觀察」那一組；`usable` 時也顯示；RC-1494） | 已定稿（[RC151x] RC-1510，2026-12-09，主案一字不改），全文：「未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定；台股日線中，有相鄰兩根的收盤價變動幅度較大時，本條也無法判定。」改寫前的原句（本 ADR 稱為 **RC-860 舊全文**）：「未持有此標的，或持有狀態未定時，本條一律無法判定，不因未命中而視為成立；沒有可用日線時，本條也無法判定。」不採備選（RC-1511）；落地條件見 (d) 第 8 點 | 不起草 |
 | W-2 | 關鍵價位 gap 說明 | 已定稿（RC-762 單處版、多處版、偽陰性句）；出現條件依 RC-1432；RC-1438 下一步第 4 點的「W-2」是筆誤，不起草（RC-1456） | 不起草 |
 | W-3 | 進場觀察面板 gap 版 | 已定稿（[RC149x] RC-1490，2026-12-09；落地條件見 (d) 第 3 點）。原狀態：依 5.6 隨 F-3 起草；TA 沒有找到起草紀錄。照 RC-900 的處置，不得說「無法取得」。風控同意列入 X-7 (c) 和起草清單（RC-1457）；附加要求：和進場觀察常駐頁尾在 `gap` 時同時出現時，不得互相矛盾，RC-802 的「無法取得」句、RC-803 改寫都算在內（RC-1457）；不寫門檻數字，變動幅度只用 `{x}`（RC-1453） | 不起草 |
@@ -1791,7 +1797,7 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
     - 第二行，持有防禦型 `toBe` RC-763 A 版，持有非防禦型、候選卡是 W-11 gap 版；
     - `no_action` 沒有第二行；`no_price` 和非台股（含 G-5 例外）不出現 H1 字面（RC-770 H1 第 4 項新條文）；
   - `gap` 時整頁 RC-762 偽陰性句常數剛好出現 1 次；技術分析區顯示 W-1，不含 RC-800 單處版或多處版的任何一版（RC-1433）；
-  - `ENTRY_RANGE_QUALIFIER` `toBe` RC-803 改寫定稿，以 RC-700～RC-705 的原句開頭，不含「公司行動」（RC-808 PR-γ 第 1 點）；
+  - `ENTRY_RANGE_QUALIFIER`（測試內的區域名稱，所指是 `buildEntryBasisRange(n).qualifier`，見補 5.10 第 9 點）`toBe` RC-803 改寫定稿，以 RC-700～RC-705 的原句開頭，不含「公司行動」（RC-808 PR-γ 第 1 點）；
   - e2e（375、1280）：可疑對在 252 根之外的截圖，面板顯示 W-2，技術分析區顯示 W-1（RC-806 第 2 點的新寫法）。
 - **F-T21 擴充：字面常數層（RC-1491、RC-1495～RC-1499、RC-1512～RC-1514、RC-1519；F-3）**：
   - 範圍：「19 項」和「RC-860 改寫」照補 5.7 (d) 的範圍。W-2、RC-763 第一行、W-22 本來就含「公司行動」「偵測」，不適用下列負面清單。
@@ -1843,6 +1849,62 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 - **K-32**：RC-860 改寫（補 5.7 (c)、(d) 第 8 點）：`ENTRY_BASIS_RULES.qualifier` 是 RC-1510 定稿；和 RC-803 改寫一起落地，或一起不落地；和「`gap` 時規則條件 unavailable」的閘門變更放在同一個 commit；`gap` 時頁面不含 RC-860 舊全文，RC-860 改寫照常剛好出現 1 次，不得用隱藏頁尾的方式處理（F-T9 補充、F-T21 擴充）。
 - **K-16 的保護對象擴及** F-T19、F-T20、F-T21（含 F-T21 擴充）、F-T9 補充、K-27～K-32。擴及的部分從各測試進入 `product/stock-desk` 起就適用，不以登記為條件。
 
+**補 5.10 F-3 實作細節（TA 解讀，2026-12-11）**（[F3單] 合併條件 7；出處 [F3單]「TA 解讀」T-1～T-8 與檔尾追加節、[TA-T2]、[DL-SER]；第 7 點的圖下註記、第 9 點、第 11 點是 [TA-F3] 對 [FE-F3] 的裁定）
+- 本點補記 ADR 沒寫明、F-3 照任務單落地的細節，不改 1.1～1.6、G-1～G-5、5.1 和補 5.1～5.9 的決策。本點和上述條文看起來衝突時，先回報 tech-architect，不得自行擇一。
+1. **T-1 可疑對列表**（補 5.2 第 4 點授權 F-3 自定）：
+   - `DailyBarsUsability` 的 `gap` 成員是 `{ status: "gap"; readonly suspects: readonly SuspectedGap[] }`，列表唯讀、非空，依本根日期遞增；每筆含前一根日期、本根日期、觀測變動（百分比數值）。
+   - G-3 沒有事件資料，不帶「是否有已知事件」欄位，也不得寫死 false 充數。
+   - `usable`、`unusable`、`empty` 照舊只帶 `status`（補 5.2 第 4 點、X-9 只約束這三種成員）；既有 `toEqual({status:"usable"})` 這類斷言不改。
+   - `{d}`、`{x}`、`{k}` 由 `app/lib/dailyBarsUsability.ts` 匯出的單一摘要函式推出：`k` 是列表長度，`d` 是最近一筆的本根日期、原樣輸出，`x` 是最近一筆的觀測變動。W-1、W-2、RC-763 第一行都呼叫這支函式，不得各自取值（X-14）。
+   - 可疑對列表不得混入 `BarsViolation`；V 規則的 code、field 照舊不進任何 props 或畫面（K-29）。
+2. **T-2 G-1、G-2 的比較方式**（[TA-T2]，取代 [F3單] 原 T-2；依據 [DL-SER]）：
+   1. 常數以「10 + 1」的整數百分點定義在 `app/lib/dailyBarsUsability.ts`，型別是 number，不是字串常數；F-T1 的匯出字串常數清單不變。
+   2. 判定式 |P(d) − P(d₋)| × 100 > 11 × P(d₋)，嚴格大於，逐一比較相鄰兩根的原始 close（G-3，g 一律取 1）。G 掃描只在 `listBarsViolations` 為空時才跑、只有一份，不重做 V-1、V-2。
+   3. 精確語法（模組私有、不匯出）：`/^(\d+)(?:\.(\d+))?(?:[eE]([-+]?\d+))?$/`，涵蓋 `str(Decimal)` 對有限值的全部輸出形狀（plain decimal、尾端零、科學記號）；小寫 e、指數不帶正負號也收；mantissa 不收正負號。
+   4. 精確路徑（同一對兩個 close 都是字串、都符合第 3 項語法、指數是 safe integer）：各拆成 `digits` 和 `e`（指數減小數部長度），對齊到 m = min(e₋, e) 後以 `BigInt(字串)` 比較；全程不經浮點，不設指數或補零長度上限。
+   5. 契約外的值（同一對中任一 close 不是字串、不符合第 3 項語法，或指數不是 safe integer，例如 `"12abc"`、`"+100"`、`"12.5.3"`）：只有該對改用 V-1 同一支 `parsePrice` 的值，以浮點計算同一條判定式；不得因此判 `unusable`、不得略過、不得直接判可疑。依 [DL-SER]，這條路徑對真實 API 回應不可達，只為讓執行期有定義；golden fixture 不收錄這類值。
+   6. 觀測變動 `{x}` 用 `parsePrice` 的值以浮點計算，型別 number；`SuspectedGap` 不得有 bigint 欄位，判定物件必須能 `JSON.stringify`。判定本身不得用浮點（第 5 項除外）。
+   7. BigInt 只准 `BigInt(<string>)`；不得用 BigInt literal、不得對 bigint 用 `**`、不得用 `typeof BigInt` 偵測後退回浮點。
+   8. 前提（已查證）：前端 `Bar.close` 是 `string`（`types.ts:482-491`）；後端以 `str(Decimal)` 序列化（[DL-SER]）；`tsconfig.json` target ES2017、lib 含 esnext；`next.config.ts`、`package.json`、`.browserslistrc` 都沒有瀏覽器目標設定。F-3 開工時在分支 HEAD 重做並寫進 PR 說明（[FE-F3]）。
+   9. 後端序列化不改；正規化輸出列為登記時（B-1）可以考慮的項目，非必要。
+   - **殘留**（風控 risk-gate 時知悉）：(a) 第 5 項的浮點路徑在 11% 邊界附近可能誤判，方向兩邊都有；(b) `"12abc"` 在 G 比較中讀成 12，是補 5.2 第 9 點殘留延伸到 G 規則，登記時一併對齊（補五 6）。
+   - **失效條件**（[F3單] 停止條件 9 修正版）：後端可能給出不符合第 3 項語法的價格字串（例如改成 number、帶千分位、自訂 serializer、放行 NaN／Infinity），或 `Bar` 的 OHLC 不再是 string；建置目標出現不支援 BigInt 的瀏覽器，或無法確認；typecheck 不接受 `BigInt(string)`。任一發生時先回報 tech-architect，不得改用浮點判定，也不得修改 `tsconfig.json`、`next.config.ts`、`package.json` 來繞過。尾端零、長小數、科學記號本身不是觸發條件。
+   - G 測資的寫法、golden fixture 必收案例、變異驗證項目，見 [F3單] 追加節的測試要求第 2、4、13 點增補。
+3. **T-3 呈現值**：`page.tsx` 用一次窮舉 switch，把判定導出成單一呈現值 `null | "unusable" | "gap"`：`unusable` 和未知值 → `"unusable"`；`gap` → `"gap"`；`usable`、`empty`、null → null。它取代 F-1 的布林值 `barsUnusable`，以必填、沒有預設值的 prop 或參數傳給 `OperationSummaryPanel`、`AdviceCardView`（再傳給 `LimitsCheckList`）、`buildSummaryFooterItems`、W-7、`EntryObservationPanel`（W-3）。`DecisionCard`、`KeyLevelsPanel` 要用可疑對，收判定物件本身（補 5.3）。
+4. **T-4 G 規則適用判斷式**（X-6）：`app/lib/dailyBarsUsability.ts` 匯出唯一的 `isGapRuleApplicable(market: Market)`。`evaluateDailyBarsUsability` 內部呼叫它；`page.tsx` 為了呈現另外呼叫一次，結果以必填 prop 傳給 `KeyLevelsPanel`，當作 W-22、W-2 的條件。`KeyLevelsPanel` 既有的選填 `market` 只給 F-7 價格單位徽章用，語意不變。
+5. **T-5 `{x}` 的格式**：一律用 `KeyLevelsPanel.tsx` 既有的 `fmtPct`（RC-762、RC-1492），改成匯出、函式本體零差異；W-1、RC-763 第一行共用，不另寫格式化。
+6. **T-6 常數位置**：W-2 單處版、多處版和 RC-762 偽陰性句常數放 `app/position/[symbol]/KeyLevelsPanel.tsx`，和 R7、`KEY_LEVELS_NO_DATA_STATEMENT` 放在一起，W-22 由偽陰性句常數組字；RC-763 第一行兩版和第二行 A 版放 `app/lib/decisionCardWording.ts`，兩格名稱由 `KEY_LEVELS_LADDER_RUNG_CLOSE`、`KEY_LEVELS_STOP_CARD_TITLE` 組字。
+7. **T-7 技術分析區的 gap 模式**（細化 5.1「K 線保留；指標數值、疊加線、指標卡、一句結論都不顯示；附 W-1」）：
+   - 保留：`PriceChart`（不傳 `movingAverages`，不畫疊加線）；`<details>` 本身；兩行「資料來源：…」和徽章；「共 N 根日線」那一行；頁尾導引句。
+   - 不顯示：`IndicatorOverviewChipsRow`；signals 在 chips 位置的 Error／Insufficient 面板（比照 RC-764）；一句結論；`TechnicalIndicatorsPanel` 和它的骨架。
+   - W-1 放在 local 分頁的主視圖、`<details>` 外。TradingView 分頁和 `DETAILS_SUMMARY_TECHNICAL` 零差異（比照 RC-766 第 2 點的過渡）。
+   - **圖下註記**（2026-12-11 裁定）：`PriceChart` 在沒有均線資料、而且 `movingAveragesPending` 為假時，會自己在圖下印「均線資料不足，未繪製 MA5/20/60 疊圖。」。照字面不傳 `movingAverages`，這行就會出現：它不在上列保留清單內，而且「資料不足」是錯誤歸因（不畫疊加線的原因是疑似跳空，W-1 已經說明）。gap 分支改傳 `PriceChart` 既有的 `movingAveragesPending`（恆為真），它在 `PriceChart` 內唯一的效果就是壓掉這一行；`PriceChart` 零差異，沒有新字面。測試鎖：gap 整頁不含「均線資料不足」（`gapPageMatrix.test.ts`）。
+   - 這是借用：`movingAveragesPending` 的原意是「signals 還在載入」。另加語意明確的新 prop 會牴觸「`PriceChart` 零差異」；照字面讓註記印出，會牴觸本點的元素清單。兩害取輕。
+   - 殘留：`PriceChart` 圖容器的 `aria-label="日K線與均線圖"` 在 gap 時照舊（沒有疊加線也這樣念）。這是 `PriceChart` 的既有行為，signals 載入中、均線資料不足時本來就如此，F-3 不處理；日後改 `PriceChart` 時一併看。
+   - 失效條件：`movingAveragesPending` 日後在 `PriceChart` 內多了壓掉註記以外的效果（例如骨架、載入中字樣），或被改名、移除時，gap 分支的處置要重新評估，先回報 tech-architect；不得讓 gap 時出現「均線資料不足」或任何「載入中」的暗示。
+   - 發現上述以外的元素 → 停止回報 tech-architect。
+8. **T-8 F-T7 的 `usable` 例外**：補 5.2 第 8 點「W-22 是 usable 格唯一的例外」的範圍是 5.1 各列。頁尾「進場觀察」組裡的 RC-803 改寫、RC-860 改寫是常駐字面，`usable` 時也會出現（RC-1514、補五 4）；整頁和 base 逐字比對時，這兩處是核可差異，其他任何 `usable` 差異 → 停止回報。
+9. **`ENTRY_RANGE_QUALIFIER` 的所指**（2026-12-11 確認）：補 5.4 第 3 點（RC-808 PR-γ 第 1 點）、補 5.7 (c)、F-T21 和 [F3單] 寫的 `ENTRY_RANGE_QUALIFIER`，不是正式程式的匯出常數，而是 `app/lib/__tests__/componentWordingScan.test.ts` 裡的測試區域名稱（F-3 前 `:2095`）。實際落點是 `app/lib/entryObservationWording.ts` 內 `buildEntryBasisRange(n)` 回傳的 `qualifier`（F-3 前 `:110`）。F-3 依位置和語意在這裡改成 RC-803 改寫；`n` 是 null 或數值時都回同一句，和 F-T21 擴充 RC-860 改寫第 5 點列的 `buildEntryBasisRange(252).qualifier`、`buildEntryBasisRange(null).qualifier` 一致。不必為此新增匯出常數。
+10. **允許修改的既有斷言 H-9～H-12**（`app/lib/__tests__/dailyBarsVerdict.test.ts`；[F3單] 追加節。H-1～H-8 見 [F3單] 本文的表）：
+    - H-9（行為變更，1.2）：property 中 `unusable`、`empty` 兩行不變；`usable` 那行改成「status 是 `usable` 或 `gap` ⇔ 非空且列表為空」；另加「`gap` ⇒ `isGapRuleApplicable(c.market)` 成立」。
+    - H-10（行為變更，1.1）：codes 那行不變；status 集合改成四種（含 `gap`）。
+    - H-11（原始碼形狀斷言，補 5.2 第 2 點）：11% 浮點守門只跑 F-2 既有案例，斷言本體逐字不變；G 案例改由直接斷言保護。
+    - H-12（原始碼形狀斷言，補 5.2 第 9 點）：格式守門對 F-2 既有案例沿用 `/^-?\d+(\.\d+)?$/`；G 案例改用 `/^\d+(\.\d+)?$/` 或 `/^\d(\.\d+)?E[-+]\d+$/`，四個價格同一字串；「數字後接非數字字元」照樣擋。
+    - H-1～H-12 以外，F-3 不得改任何既有斷言的預期；改寫後的斷言照舊受 K-16 保護。
+11. **輸入修正與補傳的裁定**（2026-12-11）：
+    - (a) I-1，`app/lib/__tests__/keyLevels.test.ts` 錨點性質測試：波動度陣列最後一項 0.6 改 0.2，**接受**。每日收盤變動是 (u − 0.5) × vol、u ∈ [0, 1)，vol = 0.2 時嚴格小於 10%，下限截斷只會縮小變動，所以 400 組都不會被判 `gap`，不靠種子運氣；預期不變，沒有改用 US。代價：台股下的極端波動序列不再覆蓋；這類序列在台股本來就判 `gap`、`computeKeyLevels` 回 null，由 F-T2、F-T19 鎖住。建議（非合併前提）另加一組 `market` 為 `"US"`、vol 0.6 的同一性質測試，補回極端波動下的不等式覆蓋；這是新增案例，不屬於 I-1 禁止的「改用 US 規避」。
+    - (b) I-1，`app/lib/__tests__/riskRemediationItem4.test.ts`「基準是最新一根收盤」：加一根中間棒，**接受，附條件**：中間棒收盤從 111 改成 110（第 19 根 open 同步改成 110），讓兩段變動（10%、約 9.1%）都離開 11% 邊界。目前 100→111 恰好落在門檻上，這支測試會和 G 規則的邊界綁在一起，例如變異 `>` 改 `>=` 時，會為了和本測試無關的原因變紅。預期 120 和 0.92 不變，仍屬 I-1，合併前改。
+    - (c) `quantityAbsenceCause`、`ruleInvalidationDisclosure`、`limitNotices` 三支測試補傳 `barsUsability: null`：**接受**，歸入 X-4「只補傳，不改預期」。三支的 `makeBars(80)` 收盤最高 106、high 固定 105，違反 V-3，F-2 起判 `unusable`；F-3 前 `DecisionCard` 內部重算後 `computeKeyLevels` 本來就回 null，預設判定 null 又讓 unusable 呈現不出現。補傳 null，輸出和 F-3 前逐位元相同；補傳 `evaluateDailyBarsUsability(bars, "TW")` 會多出 unusable 呈現、改到預期，違反 X-4。
+      - 另案（不併入 F-3，不擋合併）：這三支測試鎖住的是「有日線、卻沒有判定」的組合，個股頁不會出現（判定只在日線 envelope 為 ok 時計算，其他情形傳給決策卡的日線是 null）。F-3 合併後由 frontend-engineer 另開測試 PR：把 fixture 修成通過 V 規則和 G 規則（或改成明確的 `unusable` fixture），改傳 `evaluateDailyBarsUsability(bars, "TW")`，再依各測試原意判斷預期要不要改；要改預期，先經 tech-architect 分類。順帶盤點其他用 null 或手寫判定物件、而日線本身違反 V 規則或 G 規則的 fixture。屬 F-2 遺留；不改任何字面時不必送風控。
+12. **qa-reviewer 逐條核對**（[F3單] 追加節「對實作的約束」，加上本點）：
+    - `app/lib/dailyBarsUsability.ts` 沒有 `\b\d+n\b` 形式的 literal，沒有 `BigInt(Number`、`BigInt(parse`、`BigInt(Math`、`BigInt(` 後面直接接數字，沒有 bigint 的 `**`，沒有 `typeof BigInt`；
+    - 精確語法 regex 不匯出，F-T1 的匯出字串常數清單不變；
+    - 第 2 點第 5 項的浮點路徑只用 V-1 那支 `parsePrice`，降級以「對」為單位，沒有整批改用浮點；
+    - G 掃描在 `listBarsViolations` 為空之後才跑，只有一份；`SuspectedGap` 沒有 bigint 欄位；
+    - `tsconfig.json`、`next.config.ts`、`package.json` 零差異；
+    - gap 分支的 `PriceChart` 不收 `movingAverages`、收 `movingAveragesPending`，`PriceChart` 元件零差異（第 7 點）。
+13. **risk-gate 知悉事項**（[F3單] 合併條件 5 (3)）：第 1～8 點；第 2 點殘留 (a)(b)；第 7 點的圖下註記處置和 `aria-label` 殘留；RC-1501 的殘留；台股相鄰收盤大變動的批次會收起技術指標、關鍵價位和進場條件。
+
 ### 補五 3. 對實作的約束（qa-reviewer 逐條核對）
 - X-1：F-2 的 diff 不得含 `market` 參數、G 規則、`gap` 狀態、W-22，也不得改 `computeKeyLevels` 的簽名或 `KeyLevelsPanel.tsx`。
 - X-2：F-3 起，非測試程式碼裡呼叫 `evaluateDailyBarsUsability(` 的地方，只有 `app/position/[symbol]/page.tsx` 一處。新增呼叫點要先經 tech-architect 同意，並列進允許清單。
@@ -1853,13 +1915,14 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 - X-7：F-3 的合併前提（RC-1438 第 6 點擴及）：
   - (a) 補 5.4 經風控裁定：已達成（RC-1432、RC-1434）；
   - (b) 補 5.5 經 quant 確認：已達成（2026-12-09，一致，[Q55]）；
-  - (c) 下列字面經風控逐字審定稿：RC-803 改寫、W-1 重新起草、補 5.7 (b) gap 版清單的每一項（16 項，含 W-14c；RC-1455）、W-3（RC-1457）、RC-860 改寫（RC-1494、RC-1518）。定稿紀錄：前四者合計 19 項，見 [RC149x] RC-1490 定稿表；RC-860 改寫見 [RC151x] RC-1510，全文見補 5.7 (c)。本項是否達成，以風控確認為準（RC-1569 記為尚未達成）；
+  - (c) 下列字面經風控逐字審定稿：RC-803 改寫、W-1 重新起草、補 5.7 (b) gap 版清單的每一項（16 項，含 W-14c；RC-1455）、W-3（RC-1457）、RC-860 改寫（RC-1494、RC-1518）。定稿紀錄：前四者合計 19 項，見 [RC149x] RC-1490 定稿表；RC-860 改寫見 [RC151x] RC-1510，全文見補 5.7 (c)。本項已達成（RC-1490、RC-1510；RC-1574 確認）；
   - (d) W-19 gap 版的落地前提（補 5.7 (b)）成立；
   - (e) ADR-0047 的後端 PR 已合併進 `product/stock-desk`；W-e 經風控逐字審定稿是該 PR 的合併前提（W-e 已定稿：RC-1540，見 ADR-0047 D-3）；
   - (f) 風控已確認 RC-1491、RC-1517 的 ^TWII 失效條件改寫（補五 5）：已達成（RC-1569），自 P-IDX 合併進 `product/stock-desk` 起生效（補 5.2 第 6 點）；
-  - (g) 補 5.7 (d) 的落地條件、F-T9 補充、F-T21 擴充、K-32 都照做；本補充 2026-12-11 依 RC-1568 補寫的部分，已經風控看過 diff（RC-1568）。
+  - (g) 補 5.7 (d) 的落地條件、F-T9 補充、F-T21 擴充、K-32 都照做；本補充 2026-12-11 依 RC-1568 補寫的部分，已經風控看過 diff（RC-1568；RC-1577 確認）。前半句的 F-3 實作細節（TA 解讀）見補 5.10。
+  - (h) 補 5.10 已在 F-3 合併前落檔，風控看過 diff（[F3單] 合併條件 7）；
   - W-2（RC-762）、RC-763 第一行和第二行 A 版、W-19 gap 版、W-22（RC-804）都已定稿，不再起草。
-  - (c)～(g) 任一項沒有達成，F-3 不得合併。
+  - (c)～(h) 任一項沒有達成，F-3 不得合併。
 - X-8：F-3 的 PR 說明附上：
   - 四個呼叫端改動前後的對照，附行號；
   - ADR-0047 後端 PR 的合併 commit，以及該 PR 中 `/api/bars`、`/api/signals`、`/api/advice` 對 `^TWII`（TW）回 `insufficient_data` 的測試名稱；
@@ -1867,7 +1930,7 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
   - 個股頁在 `gap` 狀態下面板一定會渲染的查證（RC-1433「整頁剛好 1 次」以此為前提）。查證結果（[FE-TWII] 第 2 題，2026-12-09）：外層唯一的守門是 `page.tsx:533` 的 `bars.data && bars.data.status === "ok"`，gap 判定也只在同一個條件下才算，所以有 gap 判定時面板一定掛載；但面板內的 `KeyLevelsPanel.tsx:497-506` 在 `computeKeyLevels` 回 null 時會提前返回，只輸出標題和 `KEY_LEVELS_NO_DATA_STATEMENT`。F-3 必須把 W-2 和偽陰性句放進這個 null 分支（`gap` 時取代 `KEY_LEVELS_NO_DATA_STATEMENT`），用 F-T19 的 null 分支測試鎖住；PR 說明附上該分支改動前後的對照和行號；
   - F-T21 的 e2e 截圖。
 - X-9（F-2，補 5.2 第 4 點）：
-  - `DailyBarsUsability` 每一種成員都只有 `status`；
+  - `DailyBarsUsability` 的 `usable`、`unusable`、`empty` 成員都只有 `status`（F-3 起 `gap` 成員另帶唯讀、非空的可疑對列表，見補 5.10 第 1 點）；
   - 非測試檔裡呼叫 `listBarsViolations(` 的只有 `app/lib/dailyBarsUsability.ts`；
   - 該檔只有一份 V 規則掃描，`evaluateDailyBarsUsability` 由 `listBarsViolations` 推出；
   - 原因列表不出現在任何元件 props 裡。
@@ -1941,14 +2004,17 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 - 後端 `Bar.date` 不再保證固定寬度 `YYYY-MM-DD`（例如 `apps/stock-desk/backend/app/api/bars.py` 改了序列化方式，或 `Bar.date` 改型別）：補 5.2 第 7 點的規則失效，改照該點「格式前提失效時」處理。
 - 任何呈現面需要讀 `unusable` 的逐筆原因：補 5.2 第 4 點「判定物件只帶 `status`」和使用限制要重新評估，先經 tech-architect 和風控；第 3 節禁止顯示原始代號照樣適用。
 - 5.1 gap 欄改成顯示任何指標數值：補 5.4 第 3 點「RC-802 在 `gap` 下不觸發回審」的判斷失效，RC-802 兩句退回風控（RC-1459）。
+- 補 5.10 列的失效條件（第 2 點 T-2 的價格格式與建置目標前提、第 7 點 `movingAveragesPending` 的語意）：照該點處理，先回報 tech-architect。
 
 ### 補五 6. 待決事項
 - risk-compliance-officer：
   - 新增：W-e 逐字審，含 US 的 `^` 代號改用 W-e 的知悉（ADR-0047）：已完成，RC-1540 定稿（`work/reviews/2026-12-09-W-e原因句逐字審-RC1540至RC1550-風控.md`）；
   - 新增：確認 RC-1491、RC-1517 的 ^TWII 失效條件改寫（補 5.2 第 6 點、補五 5）：已確認（RC-1569，X-7 (f) 成立，自 P-IDX 合併起生效）；
   - 本補充修訂版的落檔核對：已通過（RC-1450）；RC-1452、RC-1453、RC-1455 三處補修已核對完畢（RC-1480，[RC148x]）；RC-1550 補修已核對完畢（RC-1560，[RC156x]）；
-  - 新增：2026-12-11 依 RC-1568 補寫的部分（正文第 190 行、5.1 進場觀察列、F-T9 的 RC-860 所指；補 5.7 (b) 表前、(c)、(d)；X-7 (c)、(g)；X-8；F-T9 補充、F-T19、F-T21 擴充、K-31、K-32；補五 5），落檔後看 diff 確認；確認之前 F-3 不得合併（RC-1568）；
-  - 逐字審：RC-803 改寫、W-1、W-3、補 5.7 (b) gap 版全表（16 項）：19 項已照主案定稿（RC-1490）；新增的 RC-860 改寫已定稿（RC-1510）。X-7 (c) 是否達成，由風控確認；
+  - 新增：2026-12-11 依 RC-1568 補寫的部分（正文第 190 行、5.1 進場觀察列、F-T9 的 RC-860 所指；補 5.7 (b) 表前、(c)、(d)；X-7 (c)、(g)；X-8；F-T9 補充、F-T19、F-T21 擴充、K-31、K-32；補五 5），落檔後看 diff 確認：已確認（RC-1570～RC-1573 內容核對；coordinator 依 RC-1579 補記 `b9920895` 的 git diff，RC-1577 確認；X-7 (g) 後半句成立）；
+  - 逐字審：RC-803 改寫、W-1、W-3、補 5.7 (b) gap 版全表（16 項）：19 項已照主案定稿（RC-1490）；新增的 RC-860 改寫已定稿（RC-1510）。X-7 (c) 已達成（RC-1490、RC-1510；RC-1574 確認）；
+  - 新增：補 5.10 落檔後看 diff（[F3單] 合併條件 7、X-7 (h)）；risk-gate 時知悉補 5.10 第 13 點各項；
+  - 新增（RC-1578）：F-3 PR 實作出來的字面，經風控 PR 層級逐字審，確認和 RC-1490、RC-1510 逐字一致；這是 risk-gate 階段的事，不屬 X-7 (c)（RC-1574）；
   - W-12a 如果 creative 主張同字，在逐字審全表時一併裁定，前置條件見補 5.7 (b)（RC-1458）：已裁定核准同字（RC-1497），條件見補 5.7 (d) 第 6 點；
   - 已確認、移出待決（2026-12-09）：W-14c 列入補 5.7 (b)，附四項條件（RC-1455）；RC-1438 下一步第 4 點的「W-2」是筆誤，W-2 就是 RC-762 定稿，不起草（RC-1456）；W-3 補進 X-7 (c) 和 creative 起草清單，附不得和常駐頁尾矛盾的要求（RC-1457）；W-12a 預設改字（RC-1458）；RC-802 的回審條件在 `gap` 下不觸發（RC-1459，見補 5.4 第 3 點）。
 - creative-lead：
@@ -1959,8 +2025,9 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 - frontend-engineer：
   - 補 5.2 第 6 點 ^TWII 查證：已完成（[FE-TWII]），移出待決；
   - 個股頁在 `gap` 狀態下面板一定會渲染（X-8）：已查證（[FE-TWII] 第 2 題），外層成立；F-3 要處理 `KeyLevelsPanel.tsx:497-506` 的 null 分支（X-8、F-T19），由 qa-reviewer 核對。
+  - 新增（另案，不擋 F-3）：補 5.10 第 11 點 (c) 的 fixture 修正與盤點，F-3 合併後另開測試 PR；同點 (a) 的 US 極端波動案例可一併補（建議，非必要）。
 - dev-lead（登記時，B-1）：
-  - 補 5.2 第 9 點，後端 `Decimal` 解析和前端 V-1 的對齊方式，最晚在 F-4 之前（RC-1437 (b)）；
+  - 補 5.2 第 9 點，後端 `Decimal` 解析和前端 V-1 的對齊方式，最晚在 F-4 之前（RC-1437 (b)）；範圍延伸到 F-3 G 規則的契約外路徑（補 5.10 第 2 點殘留 (b)：`"12abc"` 在 G 比較中也讀成 12，[TA-T2]）；後端價格正規化輸出（補 5.10 第 2 點第 9 項）可一併評估，非必要；
   - 後端原因列表的 V-3 歸屬和筆數，要和補 5.2 第 4 點一致（見補五 7）；
   - 新增：ADR-0047 後端 PR，照 ADR-0047 的 B-1～B-9 和 T-1～T-7，送 qa-reviewer 審查（含 Codex 第二意見）。
 - product-manager（另案，不阻擋 F-2、F-3）：後端 live 路徑的同日重複，要不要在源頭去重或拒絕（[DL1209] 下一步第 2 點），驗收條件出來後由 CEO 或 tech-architect 決定。
@@ -1969,13 +2036,13 @@ W-22 的行為要求（當作 RC-804 的驗收標準；風控已逐點核對，R
 - CEO 2026-09-19「收進詳細」裁定的原文：風控已讀（RC-1431 引 `work/stock-desk-一眼一句簡化-派工單.md:175-177`），TA 沒有讀。
 - 目錄資料庫實際有沒有收錄 `^` 代號（依程式判斷不會；就算有，候選點進去也一樣被准入拒絕，不影響裁定）。
 - （原列的「個股頁在 `gap` 狀態下，關鍵價位面板是否一定會渲染」已由 [FE-TWII] 第 2 題查證：外層一定掛載，面板內的 null 分支要由 F-3 處理。移到 X-8、F-T19，不再列在本節。）
-- RC-762 偽陰性句常數實際放在哪個檔。（原列的「RC-803 目前在程式裡的落地狀態」「W-3 是否已有起草紀錄」已查清：`app/lib/entryObservationWording.ts:110` 仍是 RC-700～RC-705 原句，RC-803 舊版從來沒有落地（RC-1491）；W-3 已起草並定稿（RC-1490）。）
+- （原列的「RC-762 偽陰性句常數實際放在哪個檔」已查清：F-3（分支 `feat/f3-gap-detection`）照補 5.10 第 6 點放在 `app/position/[symbol]/KeyLevelsPanel.tsx`。）（原列的「RC-803 目前在程式裡的落地狀態」「W-3 是否已有起草紀錄」已查清：`app/lib/entryObservationWording.ts:110` 仍是 RC-700～RC-705 原句，RC-803 舊版從來沒有落地（RC-1491）；W-3 已起草並定稿（RC-1490）。）
 - `/api/bars` 540 個日曆天實際對應幾個交易日（約 370 是推估）。
 - 恢復交易頭幾天的漲跌幅制度（quant δ-3）。
-- 渲染 `DecisionCard`、`KeyLevelsPanel` 時沒有傳判定的既有測試有幾處。
+- （原列的「渲染 `DecisionCard`、`KeyLevelsPanel` 時沒有傳判定的既有測試有幾處」已由 F-3 交件的 X-4 補傳清單回答（[FE-F3]），不再列在本節。）
 - live provider 回傳同日重複 bar 的實際頻率，也就是 V-5 會讓多少批次判為 `unusable`。
 - 後端 `quality._check_ohlc_consistency` 的逐欄歸屬和筆數，跟補 5.2 第 4 點的 V-3 產生規則是否一致。2.1 要求該函式判斷邏輯不變；歸屬或筆數不同時，登記時由後端判定模組包一層對齊，以 golden fixture 為準。TA 沒有讀該函式。
-- 前端 `Bar` 的 OHLC 型別（[TA-F2] 由 `parseFloat(raw: string)` 推定為 string，沒有讀 `types.ts`）。
+- （原列的「前端 `Bar` 的 OHLC 型別」已查證：`string`（`types.ts:482-491`，[DL-SER]；frontend-engineer F-3 開工時在分支 HEAD 重讀），移到補 5.10 第 2 點第 8 項，不再列在本節。）
 - `Number.parseFloat` 和後端 `Decimal` 在其他輸入上的差異，例如前後空白、指數溢位（`"1e400"` 前端解析成 Infinity，判 V-1）。登記時一併盤點。
 - 補 5.7 (b) 的常數行號是 TA 2026-12-09 讀到的現況，F-1 之後有沒有其他分支改動過，沒有核對 git 狀態。
 - （原列的「`Bar.date` 的格式」已由 [DL1209] 查證，移到補 5.2 第 7 點，不再列在本節。）
