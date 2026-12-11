@@ -606,3 +606,71 @@ export function pickAdviceCardXrefInsufficientLayer(
 ): string | null {
   return isInsufficientDataCard ? ADVICE_CARD_XREF_INSUFFICIENT_DATA : null;
 }
+
+/* ==========================================================================
+ * ADR-0045 F-3: wording shown when the shared daily-bar verdict is "gap"
+ * (suspected gap: two adjacent closes differ by more than the G-rule threshold). Risk-final literals
+ * from `work/reviews/2026-12-09-F-3疑似跳空gap版字面逐字審-RC1490至RC1502-風控.md` (RC-1490, the
+ * verbatim table), copied verbatim: any change is wording drift and must go back to risk review.
+ * Every constant is its own string literal and never an alias of its unusable counterpart (X-13).
+ * The structure locks in `gapWordingConstants.test.ts` tie each one to its unusable counterpart.
+ * ========================================================================== */
+
+/** W-4 (gap): held, non-defensive (or direction unknown): replaces the attributed headline. */
+export const HELD_GAP_HEADLINE = "本次不提供操作評估：日線疑似跳空";
+
+/** W-5b (gap): operation summary details, replaces the quantity-absence cause sentence. */
+export const QUANTITY_GAP_STATEMENT = "「股數參考」不顯示：日線疑似跳空。";
+
+/** W-6a (gap): held defensive, one small line right under the operation summary headline. */
+export const OPERATION_GAP_NOTE_DEFENSIVE =
+  "上方標籤與「詳細」裡的反面論點、失效條件，都是依疑似跳空的日線得出的，可能受到影響。";
+
+/** W-6b (gap): held non-defensive and candidate, one small line right under the operation summary headline. */
+export const OPERATION_GAP_NOTE_TRACE_ONLY =
+  "「詳細」裡的反面論點與失效條件，是依疑似跳空的日線得出的，可能受到影響，僅供追溯。";
+
+/** W-8 (gap): advice card, replaces the whole rule-count and completeness line. */
+export const ADVICE_EVALUATION_ROW_GAP = "本次規則評估的條數統計與資料完整度不顯示：日線疑似跳空。";
+
+/** W-10 (gap): candidate card, replaces the composition, supportive disclaimer and not-supportive sentences. */
+export const CANDIDATE_GAP_COMPOSITION = "本次不提供評估結論：日線疑似跳空。";
+
+/**
+ * W-12a (gap): advice card matched-rules block title. Risk-approved as the same characters as the unusable
+ * version (RC-1497); it must stay its own string literal and never become an alias of
+ * `MATCHED_RULES_HEADING_UNUSABLE_BARS`. The cause is carried by W-13 (gap) on the same card.
+ */
+export const MATCHED_RULES_HEADING_GAP = "命中規則（條數不顯示）";
+
+/** W-12b (gap): same block when zero rules matched, replaces 「目前沒有規則命中。」. */
+export const MATCHED_RULES_EMPTY_GAP = "這裡沒有列出命中的規則，不代表規則都沒有命中：日線疑似跳空。";
+
+/** W-13 (gap): top of the advice card body, never inside a details element. */
+export const ADVICE_CARD_GAP_TOP_NOTE = "以下規則明細是依疑似跳空的日線得出的，可能受到影響，僅供追溯。";
+
+/** W-14a (gap): next to cap 4's not-evaluable status chip. */
+export const VOLATILITY_CAP_GAP_NOTE = "依近期波動計算的上限無法評估：日線疑似跳空。";
+
+/** W-14b (gap): under the whole limits list when cap 4 cannot be identified (fail-closed). */
+export const VOLATILITY_CAP_GAP_LIST_NOTE =
+  "這份清單中依近期波動計算的那一項上限無法評估：日線疑似跳空；該項即使顯示通過，也不代表符合上限。";
+
+/**
+ * W-14c (gap, RC-1498): next to cap 4's status chip when the backend says the cap is violated and the shared
+ * daily-bar verdict is "gap". The clause before the comma equals the one inside W-13 (gap) and W-6a/b (gap).
+ */
+export const VOLATILITY_CAP_VIOLATED_GAP_NOTE =
+  "這項違規是依疑似跳空的日線得出的，可能受到影響，但不代表沒有違反。";
+
+/** W-15 (gap): candidate page footer, replaces `buildCandidateCoverageStatement`'s output. */
+export const CANDIDATE_COVERAGE_GAP = "本次規則覆蓋度不顯示：日線疑似跳空。";
+
+/**
+ * W-19 (RC-1010, RC-1015): the advice card's first line when the verdict is "unusable" (and for an unknown
+ * value) or "gap". Drafted by creative-lead, reviewed verbatim by risk-compliance-officer (RC-1010); the
+ * wording, punctuation included, must not change. The two constants are intentionally identical (RC-1011)
+ * and must stay two separate string literals, never aliases of each other.
+ */
+export const ADVICE_CARD_XREF_UNUSABLE_BARS = "免責事項請見上方操作摘要。";
+export const ADVICE_CARD_XREF_GAP = "免責事項請見上方操作摘要。";

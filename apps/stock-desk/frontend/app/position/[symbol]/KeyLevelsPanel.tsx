@@ -353,6 +353,41 @@ export const KEY_LEVELS_BASIS_UNADJUSTED_XREF =
 export const KEY_LEVELS_NO_DATA_STATEMENT =
   "目前沒有可用的日線資料，本面板無法計算任何關鍵價位。";
 
+/* ---------- ADR-0045 F-3: suspected-gap wording (RC-762, RC-804) ---------- */
+
+/**
+ * RC-762 false-negative sentence (risk-final, ADR-0045 5.5 confirmed consistent by quant). It exists as ONE
+ * constant: the W-2 block shows it under the gap statement, and W-22 is assembled from it (RC-804).
+ * Verbatim; any change is wording drift and must go back to risk review.
+ */
+export const KEY_LEVELS_FALSE_NEGATIVE_STATEMENT =
+  "這項偵測只比較相鄰兩根日線的收盤價：比例小的減資、配股可能偵測不到；兩根日線之間隔了好幾個交易日時，隔得越久，連分割這類比例大的事件也可能偵測不到。";
+
+/**
+ * W-2 (RC-762, risk-final): why the panel computes no levels while the verdict is "gap". One suspected pair
+ * uses the single version; two or more use the multiple version (`count` is the length of the ONE suspect
+ * list; `date` and `change` belong to its latest entry, `change` is `fmtPct`'s output; X-14).
+ */
+export function buildKeyLevelsGapStatement(summary: {
+  readonly count: number;
+  readonly date: string;
+  readonly change: string;
+}): string {
+  return summary.count === 1
+    ? `${summary.date} 的收盤價與前一根日線的收盤價相比變動 ${summary.change}，幅度較大，可能是公司行動（如除權息、分割、減資）造成，也可能是價格本身的大幅變動；本面板無法分辨，因此不計算關鍵價位。`
+    : `日線中有 ${summary.count} 處相鄰兩根的收盤價變動幅度較大，最近一處是 ${summary.date}，與前一根日線的收盤價相比變動 ${summary.change}；這些變動可能是公司行動（如除權息、分割、減資）造成，也可能是價格本身的大幅變動，本面板無法分辨，因此不計算關鍵價位。`;
+}
+
+/**
+ * W-22 (RC-804, risk-final; ADR-0045 5.1 and 5.7 (a)): the standing disclosure inside the details element of a
+ * Taiwan-stock panel that has computed levels. Assembled as prefix + `KEY_LEVELS_FALSE_NEGATIVE_STATEMENT` +
+ * suffix so the false-negative sentence has exactly one source. Verbatim; shown only by F-3 and never before.
+ */
+export const KEY_LEVELS_USABLE_DETECTION_NOTICE =
+  "本面板所用的日線中，有相鄰兩根的收盤價變動幅度較大時，不計算關鍵價位；但" +
+  KEY_LEVELS_FALSE_NEGATIVE_STATEMENT +
+  "偵測不到時，這些事件造成的失真會留在本面板的數字裡。";
+
 /* ---------- §8 頁尾樣本句 ---------- */
 
 // 風控 2026-10-26 定稿 K-2；失效條件 T8。第二句「本面板僅供研究與教育用途，不構成投資建議。」已刪除。
@@ -367,7 +402,7 @@ function fmt(n: number | null): string {
   return n.toLocaleString("zh-TW", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function fmtPct(n: number | null): string {
+export function fmtPct(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return "—";
   return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 }

@@ -142,3 +142,39 @@ export const QUANTITY_UNUSABLE_BARS_CELL = `不顯示：${DECISION_CARD_UNUSABLE
  * `DECISION_CARD_UNUSABLE_BARS_SECOND_LINE`. Differs from it only in the tail.
  */
 export const DECISION_CARD_UNUSABLE_BARS_SECOND_LINE_HIDDEN = `本卡依規則得出的結論與「${DECISION_CARD_QUANTITY_LABEL}」也不顯示：它們用到同一批日線資料。`;
+
+/* ==========================================================================
+ * ADR-0045 F-3: wording shown when the shared daily-bar verdict is "gap". RC-1490 (W-5a, W-11) and
+ * RC-763 (the two lines under the three number cells; line 2 is the risk-approved version A, RC-809).
+ * Copied verbatim: any change is wording drift and must go back to risk review.
+ * ========================================================================== */
+
+/** W-5a (gap, RC-1490): the quantity cell's value; the cell label stays `DECISION_CARD_QUANTITY_LABEL`. */
+export const QUANTITY_GAP_CELL = "不顯示：日線疑似跳空";
+
+/**
+ * W-11 (gap, RC-1490, RC-1496): second line for a held non-defensive (or direction-unknown) card and for a
+ * candidate card. "上述變動" points back at line 1 (`buildDecisionCardGapLine1`), so both lines must come
+ * from the same boolean.
+ */
+export const DECISION_CARD_GAP_SECOND_LINE_HIDDEN = `本卡依規則得出的結論與「${DECISION_CARD_QUANTITY_LABEL}」也不顯示：它們用到同一段日線，可能同樣受到上述變動影響。`;
+
+/** RC-763 line 2, version A (held defensive): the same sentence the risk review fixed in RC-763 and RC-809. */
+export const DECISION_CARD_GAP_SECOND_LINE = `本卡依規則得出的結論與「${DECISION_CARD_QUANTITY_LABEL}」也用到同一段日線，可能同樣受到上述變動影響。`;
+
+/**
+ * RC-763 line 1 (single and multiple suspected gaps). `closeLabel` and `stopLabel` are the cell names
+ * (`KEY_LEVELS_LADDER_RUNG_CLOSE`, `KEY_LEVELS_STOP_CARD_TITLE`; passed in because importing them here would
+ * make this module and `KeyLevelsPanel` import each other). `date`, `change` and `count` come from the ONE
+ * suspect summary (`summarizeSuspectedGaps`), never computed per consumer (X-14).
+ */
+export function buildDecisionCardGapLine1(
+  closeLabel: string,
+  stopLabel: string,
+  summary: { readonly count: number; readonly date: string; readonly change: string },
+): string {
+  const head = `「${closeLabel}」與「${stopLabel}」兩格不顯示數字：`;
+  return summary.count === 1
+    ? `${head}${summary.date} 的收盤價與前一根日線的收盤價相比變動 ${summary.change}，可能是公司行動，也可能是價格本身的大幅變動。`
+    : `${head}日線中有 ${summary.count} 處相鄰兩根的收盤價變動幅度較大，最近一處是 ${summary.date}，變動 ${summary.change}，可能是公司行動，也可能是價格本身的大幅變動。`;
+}

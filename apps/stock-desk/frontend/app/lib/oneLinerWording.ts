@@ -141,3 +141,19 @@ export const SUMMARY_BANNER_NO_DATA = "所有部位皆無法估值，總計無�
  * Verbatim; pinned by `componentWordingScan.test.ts`.
  */
 export const ADVICE_HIT_COUNT_UNUSABLE_BARS = "命中數不顯示：目前沒有可用的日線資料";
+
+/**
+ * ADR-0045 F-3 W-7 (gap, RC-1490): advice card summary, replaces `buildAdviceHitCount(n)` when the shared
+ * daily-bar verdict is "gap". Verbatim; pinned by `gapWordingConstants.test.ts`.
+ */
+export const ADVICE_HIT_COUNT_GAP = "命中數不顯示：日線疑似跳空";
+
+/**
+ * ADR-0045 F-3 W-1 (RC-1490, RC-1492): shown once in the technical section's main view when the verdict is
+ * "gap". `date` and `change` are the latest suspect of the ONE suspect list (`summarizeSuspectedGaps`), the
+ * same pair W-2 and RC-763 line 1 print (X-14); `change` is `fmtPct`'s output. It deliberately carries no
+ * false-negative sentence (that one appears once on the page, under W-2).
+ */
+export function buildTechnicalSectionGapStatement(date: string, change: string): string {
+  return `本區的指標不顯示：日線疑似跳空，最近一處是 ${date}，該日收盤價與前一根日線的收盤價相比變動 ${change}。`;
+}

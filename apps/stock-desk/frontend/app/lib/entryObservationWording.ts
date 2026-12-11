@@ -93,6 +93,13 @@ export function buildDataAsOfLine(bars: string | null, signals: string | null, a
 // Keep this name and keep it after buildDataAsOfLine (a test slices up to this declaration).
 export const ENTRY_NO_DATA_STATEMENT = "目前六條條件均無法判定。";
 
+/**
+ * ADR-0045 F-3 W-3 (RC-1490, RC-1493): replaces `ENTRY_NO_DATA_STATEMENT` when the shared daily-bar verdict is
+ * "gap" and all six conditions are unavailable. The parenthesis uses the same words as the RC-803 rewrite and
+ * RC-762 (RC-1457). Locked verbatim in `gapWordingConstants.test.ts`.
+ */
+export const ENTRY_NO_DATA_GAP_STATEMENT = "六條條件均無法判定：日線疑似跳空（相鄰兩根的收盤價變動幅度較大）。";
+
 /* ---------- 價位階梯：MA20 ±3% 標籤（R-18：直接印門檻） ---------- */
 
 export const LADDER_BAND_TAG = "MA20 ±3%";
