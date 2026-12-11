@@ -5,7 +5,8 @@ Run from ``apps/stock-desk/backend`` against a *copy* of the DB, with the servic
     uv run --no-sync python -I -X utf8 scripts/n177_n190_backtrack_probe.py \
         --db-path <copy of stock-desk.db> --out-dir <existing folder>
 
-Spec: ``work/reviews/2026-11-07-N177實作規格與偵測回溯工具-tech-architect.md`` section 6.
+Spec: ``work/reviews/2026-11-07-N177實作規格與偵測回溯工具-tech-architect.md`` section 6
+(and 修訂九: both wordings of the index-gap deferral sentence, RC-1654 T9).
 Two jobs, one tool:
 
 * N-177 detection (deployment gate): an executed S2 line used to mark its schedule and
@@ -64,7 +65,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-SCRIPT_VERSION = "2"
+SCRIPT_VERSION = "3"
 SCHEMA_VERSION = 1
 DB_PATH_ENV_VAR = "STOCK_DESK_DB_PATH"
 PRODUCTION_DB_NAME = "stock-desk.db"
@@ -87,8 +88,23 @@ TRIAL_LEGEND = "可試算：本檔沒有觸發本報告列出的任何一條誤�
 
 # ------------------------------------------------- constant copies (aligned by S11 tests)
 
-#: ``wording.INDEX_GAP_DEFER_NOTE.split("{status}")[0]``.
-INDEX_GAP_MARKER = "M1 今日未評估（加權指數資料 "
+#: 修訂九: rows written before RC-1654 keep the old sentence (RC-1656′ 第 6 點), so
+#: both are read. V1 is the frozen pre-RC-1654 template's text before ``{status}``;
+#: V2 is ``wording.INDEX_GAP_DEFER_NOTE.split("{status_label}")[0]`` (RC-1667-T9).
+INDEX_GAP_MARKER_V1 = "M1 今日未評估（加權指數資料 "
+INDEX_GAP_MARKER_V2 = "M1 今日未評估（加權指數資料「"
+INDEX_GAP_MARKERS = (INDEX_GAP_MARKER_V1, INDEX_GAP_MARKER_V2)
+#: Where the status token ends after each marker.
+INDEX_GAP_END_V1 = "）"
+INDEX_GAP_END_V2 = "」）"
+#: RC-1671 L table reversed (its four rows only, never L2, so the reverse is unique):
+#: a V2 label is reported as the internal value a V1 row would have carried.
+INDEX_STATUS_BY_LABEL = {
+    "主要源": "fresh",
+    "備援源": "backup",
+    "快取資料": "cached_stale",
+    "資料不足": "unavailable",
+}
 INDEX_SYMBOL = "^TWII"
 INDEX_MARKET = "TW"
 #: ``engine.DEMO_SOURCE`` (bars with this source are synthetic).
@@ -254,12 +270,13 @@ SELECT DISTINCT trade_date FROM price_bars_cache
 WHERE market = ? AND source <> ? ORDER BY trade_date
 """
 
-#: N190-B, verbatim from the spec (parameter: INDEX_GAP_MARKER).
+#: N190-B, verbatim from the spec as of 修訂九 (parameters: INDEX_GAP_MARKERS).
 M1_ROWS_SQL = """
 SELECT id, symbol, batch_no, rule_id, action, data_date, execution_date, created_at, rule_summary
 FROM playbook_directives
 WHERE (rule_id = 'M1' AND action = 'defer')
-   OR (rule_id = 'R3' AND action = 'skip' AND instr(rule_summary, ?) > 0)
+   OR (rule_id = 'R3' AND action = 'skip'
+       AND (instr(rule_summary, ?) > 0 OR instr(rule_summary, ?) > 0))
 ORDER BY data_date, id
 """
 
@@ -366,6 +383,11 @@ LIMITATIONS: dict[str, str] = {
     "L14": (
         "N199-B 的秒數是待結算列 created_at 減已成交列 settled_at（都是 UTC ISO），"
         "只是時間差，不表示原因。"
+    ),
+    "L15": (
+        "RC-1654 之後寫入的 M1 順延列與 R3 跳過列，指數狀態以中文標籤記錄；"
+        "本報告依 RC-1671 L 表換回內部值，「資料不足」記為 unavailable。"
+        "標籤不在 L 表內時，照截取結果處理。同一 DB 內新舊兩種寫法並存，舊列不改寫。"
     ),
 }
 
@@ -746,7 +768,7 @@ def load(conn: sqlite3.Connection, *, since: date | None, until: date) -> Snapsh
             created_at=str(r[7]),
             rule_summary=str(r[8]),
         )
-        for r in conn.execute(M1_ROWS_SQL, (INDEX_GAP_MARKER,))
+        for r in conn.execute(M1_ROWS_SQL, INDEX_GAP_MARKERS)
     ]
     defer_rows = [
         DeferRow(int(r[0]), str(r[1]), int(r[2]), str(r[3]), str(r[4]), str(r[5]), str(r[6]))
@@ -1280,11 +1302,20 @@ def classify_n190_stop_loss(snap: Snapshot) -> dict[str, Any]:
 
 
 def _index_status(summary: str) -> str | None:
-    position = summary.find(INDEX_GAP_MARKER)
-    if position < 0:
+    """The index status token after the earliest marker (修訂九 6.5 N190-B).
+
+    V1 is returned as cut; a V2 label in the L table is turned back into its internal
+    value, any other V2 token is returned as cut. No terminator: no status.
+    """
+    found = [(summary.find(marker), marker) for marker in INDEX_GAP_MARKERS if marker in summary]
+    if not found:
         return None
-    tail = summary[position + len(INDEX_GAP_MARKER) :]
-    end = tail.find("）")
+    position, marker = min(found)
+    tail = summary[position + len(marker) :]
+    if marker == INDEX_GAP_MARKER_V2:
+        end = tail.find(INDEX_GAP_END_V2)
+        return INDEX_STATUS_BY_LABEL.get(tail[:end], tail[:end]) if end >= 0 else None
+    end = tail.find(INDEX_GAP_END_V1)
     return tail[:end] if end >= 0 else None
 
 
@@ -1364,7 +1395,7 @@ def classify_n190_defers(snap: Snapshot) -> dict[str, Any]:
         r3 = [r for r in rows if r.rule_id == "R3" and r.action == "skip"]
         if not r3:
             reason = "無 R3 跳過列"
-        elif any(INDEX_GAP_MARKER in r.rule_summary for r in r3):
+        elif any(any(m in r.rule_summary for m in INDEX_GAP_MARKERS) for r in r3):
             reason = "指數缺漏順延累計"
         else:
             reason = "其他（R2 不追價順延或 T+1 未成交累計）"
