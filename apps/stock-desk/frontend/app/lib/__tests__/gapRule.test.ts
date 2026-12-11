@@ -164,10 +164,10 @@ describe("F-T4: a pair outside the contract falls back to floating point for tha
   });
 
   it("only that pair degrades: the neighbouring exact pair is still compared exactly", () => {
-    // pair 1 is out of contract and calm; pair 2 (100 -> 111.01) is an exact gap
-    const verdict = evaluateDailyBarsUsability(series(["100", "100abc", "111.01"]), "TW");
-    expect(verdict.status).toBe("gap");
-    if (verdict.status === "gap") expect(verdict.suspects.map((s) => s.date)).toEqual(["2026-01-04"]);
+    // pair 1 (1.00 -> 1.11) is exact and exactly on the limit, so usable; in floating point 1.11 / 1.00 - 1 is
+    // slightly above 0.11 and would read as a gap. Pair 2 (1.11 -> 1.11abc) is out of contract and calm.
+    // A whole-batch floating point fallback would therefore turn this series into a gap.
+    expect(statusOf(["1.00", "1.11", "1.11abc"])).toBe("usable");
   });
 });
 
