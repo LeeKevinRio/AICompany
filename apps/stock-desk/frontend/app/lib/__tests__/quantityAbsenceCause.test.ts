@@ -21,6 +21,7 @@ import {
   QUANTITY_ABSENT_SHORT_HOLD_BLOCKED_ADD,
   resolveQuantityAbsenceCause,
 } from "../quantityAbsenceWording";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import { SummaryBody } from "../../position/[symbol]/OperationSummaryPanel";
 import { assertNoForbiddenTerms, findBareRealtimeClaims } from "./wordingScanHelpers";
@@ -129,7 +130,8 @@ function makeBars(n: number): Bar[] {
   return Array.from({ length: n }, (_, i) => ({
     date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: "100",
-    high: "105",
+    // high must stay >= every close (up to 106) so the fixture passes V-3; max step 6% stays under the G-2 limit.
+    high: "110",
     low: "95",
     close: String(100 + (i % 7)),
     volume: 1000,
@@ -143,8 +145,15 @@ function quantityCell(text: string): string {
 }
 
 function renderDecisionCard(response: AdviceResponse): string {
+  const bars = makeBars(80);
   return renderToStaticMarkup(
-    createElement(DecisionCardBody, { response, bars: makeBars(80), anchorSource: "cost", avgCost: 120, barsUsability: null }),
+    createElement(DecisionCardBody, {
+      response,
+      bars,
+      anchorSource: "cost",
+      avgCost: 120,
+      barsUsability: evaluateDailyBarsUsability(bars, "TW"),
+    }),
   );
 }
 
