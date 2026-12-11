@@ -15,6 +15,7 @@ import type { AdviceCard, AdviceResponse, Bar, MatchedRule } from "../types";
 import { RULE_INVALIDATION_DISCLOSURES } from "../adviceWording";
 import { invalidationDisclosureForCondition, invalidationDisclosureForRule } from "../ruleSelection";
 import { DECISION_CARD_INVALIDATION_PREFIX, DECISION_CARD_INVALIDATION_PREFIX_ONE_OF } from "../decisionCardWording";
+import { evaluateDailyBarsUsability } from "../dailyBarsUsability";
 import { DecisionCardBody } from "../../position/[symbol]/DecisionCard";
 import { SummaryBody } from "../../position/[symbol]/OperationSummaryPanel";
 import { AdviceCardView } from "../../position/[symbol]/AdviceCardView";
@@ -104,7 +105,8 @@ function makeBars(n: number): Bar[] {
   return Array.from({ length: n }, (_, i) => ({
     date: `2026-0${1 + Math.floor(i / 28)}-${String(1 + (i % 28)).padStart(2, "0")}`,
     open: "100",
-    high: "105",
+    // high must stay >= every close (up to 106) so the fixture passes V-3; max step 6% stays under the G-2 limit.
+    high: "110",
     low: "95",
     close: String(100 + (i % 7)),
     volume: 1000,
@@ -114,13 +116,14 @@ function makeBars(n: number): Bar[] {
 }
 
 function renderDecisionCard(card: AdviceCard, held = true): string {
+  const bars = makeBars(80);
   return renderToStaticMarkup(
     createElement(DecisionCardBody, {
       response: makeResponse(card, held),
-      bars: makeBars(80),
+      bars,
       anchorSource: held ? "cost" : "close-not-held",
       avgCost: held ? 120 : null,
-      barsUsability: null,
+      barsUsability: evaluateDailyBarsUsability(bars, "TW"),
     }),
   );
 }
