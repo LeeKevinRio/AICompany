@@ -300,7 +300,11 @@ def test_qb13_a_cache_within_ttl_never_gets_a_gap_sentence(seed: int) -> None:
         portfolio=helper.portfolio(),
     )
     for symbol, snapshot in markets.items():
-        for template in (wording.DATA_GAP_NOTE, wording.DATA_GAP_HOLDING_NOTE):
+        for template in (
+            wording.DATA_GAP_NOTE,
+            wording.DATA_GAP_HOLDING_NOTE,
+            wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE,  # RC-1725 第 7 點
+        ):
             gap = template.format(
                 symbol=symbol,
                 status_label="快取資料",

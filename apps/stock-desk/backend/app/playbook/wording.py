@@ -329,6 +329,18 @@ DATA_GAP_HOLDING_NOTE = (
     "停損/停利（S/P 系列）今日無法依規則評估。"
 )
 
+#: RC-1712, ruled verbatim as RC-1747 in
+#: ``work/reviews/2026-12-11-PR-F出清版HOLDING_NOTE複核-RC1747至RC1749-風控.md``: takes the
+#: place of a symbol's DATA_GAP_HOLDING_NOTE, where it stands, when every batch the
+#: book still holds has an unsettled EMERGENCY sell that covers it under 判準 Z
+#: (RC-1724 (a)(b)). Same placeholders as DATA_GAP_HOLDING_NOTE, from the same
+#: inputs. Never in place of B-4 (RC-1724 (c)).
+DATA_GAP_HOLDING_EXIT_COVERED_NOTE = (
+    "【停損今日無法評估】{symbol} 資料狀態為「{status_label}」{source_clause}，"
+    "規則集依鐵律⑤本次未評估這檔；因此本檔帳冊仍記為持有的各批，"
+    "停損/停利（S/P 系列）今日無法依規則評估。"
+)
+
 #: 指數缺漏主句. Split from the deferral clause (覆審): the deferral only happens
 #: on a schedule day, so it may not be asserted on a day that had no entry due.
 INDEX_DATA_GAP_NOTE = (

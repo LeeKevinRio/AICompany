@@ -365,6 +365,17 @@ def classify_exit_batches(
     return classes
 
 
+def settled_series_for(loaded: Mapping[str, LoadedSeries]) -> Callable[[str], Sequence[PriceBar]]:
+    """``/today``'s ``series_for`` for :func:`classify_exit_batches`: the settlement's own series.
+
+    ``loaded`` is ``SettlementRun.loaded``; a symbol the settlement did not load
+    counts as nothing loaded, which keeps every line covering (AC-N171-9). The
+    pending-exit block and :func:`exit_covered_holding_notes` both classify
+    through it, so the two cannot disagree on a batch (風控 P-1, RC-1725 第 2 點).
+    """
+    return lambda symbol: loaded.get(symbol, NOTHING_LOADED).bars
+
+
 def plan_emergency_exit(
     state: EmergencyExitState,
     *,
@@ -604,6 +615,32 @@ def _replace(warnings: list[str], original: str, replacement: list[str]) -> None
         warnings.extend(replacement)
 
 
+def _gap_labels(snapshot: MarketSnapshot | None) -> tuple[str, str]:
+    """``{status_label}`` and ``{source_clause}`` of a symbol's gap sentence.
+
+    The engine's own inputs (engine.evaluate's per-symbol gap, RC-1663): the
+    label of ``unavailable`` when the snapshot is absent, and no clause then.
+    """
+    status_label = wording.data_status_label(
+        "unavailable" if snapshot is None else snapshot.data_status
+    )
+    source_clause = wording.data_source_clause(None if snapshot is None else snapshot.source)
+    return status_label, source_clause
+
+
+def _gap_sentence(template: str, symbol: str, snapshot: MarketSnapshot | None) -> str:
+    """``template`` rendered for ``symbol`` with :func:`_gap_labels` of ``snapshot``.
+
+    The one call that renders DATA_GAP_NOTE／DATA_GAP_HOLDING_NOTE in the service,
+    so the anchor :func:`same_day_warnings` places A／B／B-4 by and the one
+    :func:`exit_covered_holding_notes` replaces are the same text (RC-1725 第 4
+    點); DATA_GAP_HOLDING_EXIT_COVERED_NOTE goes through it too, so the
+    replacement takes the anchor's very values.
+    """
+    status_label, source_clause = _gap_labels(snapshot)
+    return template.format(symbol=symbol, status_label=status_label, source_clause=source_clause)
+
+
 def same_day_warnings(
     evaluation: PlaybookEvaluation,
     commit: EvaluationCommit,
@@ -782,14 +819,11 @@ def same_day_warnings(
         if not orders and not decisions and not marked:
             continue
         # The engine's own inputs (engine.evaluate's per-symbol gap, RC-1663).
-        status_label = wording.data_status_label(
-            "unavailable" if snapshot is None else snapshot.data_status
-        )
-        source_clause = wording.data_source_clause(None if snapshot is None else snapshot.source)
+        status_label, source_clause = _gap_labels(snapshot)
         gap = wording.DATA_GAP_HOLDING_NOTE if holds else wording.DATA_GAP_NOTE
         # DATA_GAP(_HOLDING)_NOTE -> A -> B; each falls back to the end of the
         # list when the sentence before it is not there (風控 必改 7).
-        anchor = gap.format(symbol=symbol, status_label=status_label, source_clause=source_clause)
+        anchor = _gap_sentence(gap, symbol, snapshot)
         following: list[str] = []
         if orders:
             following.append(
@@ -862,6 +896,65 @@ def same_day_warnings(
     )
     warnings[position:position] = block
     return warnings
+
+
+def exit_covered_holding_notes(
+    warnings: Sequence[str],
+    *,
+    exits: EmergencyExitState,
+    series_for: Callable[[str], Sequence[PriceBar]],
+    markets: Mapping[str, MarketSnapshot],
+    batches: Sequence[BatchState],
+) -> list[str]:
+    """``warnings`` with RC-1712's exit-covered sentence in place of DATA_GAP_HOLDING_NOTE. Pure.
+
+    A held symbol's DATA_GAP_HOLDING_NOTE becomes
+    :data:`wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE` when **every** batch the
+    book still holds of it has an unsettled EMERGENCY sell that covers it under
+    判準 Z (風控 RC-1724 (a)(b), RC-1725). Called after :func:`same_day_warnings`,
+    so a symbol (甲) gave B-4 or nothing has no DATA_GAP_HOLDING_NOTE left and
+    stays as it is (RC-1724 (c)). The condition is read from structured data
+    only, never from another sentence or from the pending-exit block:
+
+    * ``exits`` is the one in-flight read's EMERGENCY state and ``series_for``
+      :func:`settled_series_for` of the settlement's series -- the very
+      classification the block shows (RC-1725 第 2 點). No other read.
+    * The held batches are ``batches`` -- the book handed to the engine -- open
+      with ``remaining_shares > 0`` (:func:`holds_shares`'s condition), matched
+      by ``(symbol, batch_no)``. Each needs a :func:`classify_exit_batches`
+      entry with a ``live`` line; one that is missing (it changed after the
+      in-flight read) or only ``stale`` keeps the original sentence, and so
+      does a read with no EMERGENCY sell at all (RC-1725 第 3 點).
+
+    The anchor is the text :func:`_gap_sentence` renders -- the very render
+    :func:`same_day_warnings` anchors by -- and it is replaced where it stands
+    when it is there exactly once; otherwise nothing changes and nothing is
+    added (RC-1725 第 5 點: never :func:`_replace`'s fallback). DATA_GAP_NOTE,
+    B-4 and UNAUTHORED_HOLDING_NOTE are never touched.
+    """
+    out = list(warnings)
+    if not exits.covering:
+        return out
+    covered = {
+        (entry.batch.symbol, entry.batch.batch_no)
+        for entry in classify_exit_batches(exits, series_for)
+        if entry.live
+    }
+    held: dict[str, list[int]] = {}
+    for batch in batches:
+        if batch.status == "open" and batch.remaining_shares > 0:
+            held.setdefault(batch.symbol, []).append(batch.batch_no)
+    for symbol in sorted(held):
+        if not all((symbol, batch_no) in covered for batch_no in held[symbol]):
+            continue
+        snapshot = markets.get(symbol)
+        anchor = _gap_sentence(wording.DATA_GAP_HOLDING_NOTE, symbol, snapshot)
+        if out.count(anchor) != 1:
+            continue
+        out[out.index(anchor)] = _gap_sentence(
+            wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE, symbol, snapshot
+        )
+    return out
 
 
 def _pending_entry_frozen_notes(entries: Sequence[Directive]) -> list[str]:
@@ -1326,10 +1419,7 @@ def _pending_exit_lines(
             )
         closing = [wording.PENDING_EXIT_UNAUTHORED_NOTE, wording.PENDING_EXIT_RECEIPT_OVERLAP_NOTE]
     else:
-        series = loaded
-        classes = classify_exit_batches(
-            state, lambda symbol: series.get(symbol, NOTHING_LOADED).bars
-        )
+        classes = classify_exit_batches(state, settled_series_for(loaded))
         covering: list[PendingExitRow] = []
         stale: list[PendingExitRow] = []
         for entry in classes:
@@ -2253,6 +2343,15 @@ class PlaybookService:
             refused_ids={line.directive_id for line in settlement.unsettled if line.refused_by_g1},
             entries=entries,
             index=index,
+        )
+        # RC-1712: after (甲), on the same in-flight read and the settlement's own
+        # series the pending-exit block below classifies on (RC-1725 第 1、2 點).
+        warnings = exit_covered_holding_notes(
+            warnings,
+            exits=in_flight.exits.state,
+            series_for=settled_series_for(run.loaded),
+            markets=markets,
+            batches=book,
         )
         if index_series.reason:
             warnings.append(wording.index_data_reason_note(index_series.reason))

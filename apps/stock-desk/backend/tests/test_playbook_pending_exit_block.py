@@ -440,13 +440,29 @@ def test_f_a_failed_load_keeps_every_row_covering(tmp_path: Path) -> None:
     hold(book.store, "2454", 1, shares=200)
     log_like_before_n166(book.store, [_exit("2330", 1, WEDNESDAY), _exit("2454", 1, THURSDAY)])
 
-    block = _block(book.service.evaluate_today(today=THURSDAY))
+    evaluation = book.service.evaluate_today(today=THURSDAY)
+    block = _block(evaluation)
 
     assert [(kind, symbol) for kind, symbol, *_ in _rows(block)] == [
         ("covering", "2330"),
         ("covering", "2454"),
     ]
     assert len(block.sections) == 1
+    # RC-1725 第 8 點: every held batch of both symbols is covered, so each one's
+    # DATA_GAP_HOLDING_NOTE is the exit-covered sentence (RC-1747), in place.
+    values = {"status_label": "資料不足", "source_clause": ""}
+    for symbol in ("2330", "2454"):
+        holding = wording.DATA_GAP_HOLDING_NOTE.format(symbol=symbol, **values)
+        covered = wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE.format(symbol=symbol, **values)
+        assert holding not in evaluation.warnings
+        assert evaluation.warnings.count(covered) == 1
+    covered_at = [
+        evaluation.warnings.index(
+            wording.DATA_GAP_HOLDING_EXIT_COVERED_NOTE.format(symbol=symbol, **values)
+        )
+        for symbol in ("2330", "2454")
+    ]
+    assert covered_at == sorted(covered_at)  # the engine's symbol order, kept
 
 
 # --- (g): unauthored ----------------------------------------------------------------------
