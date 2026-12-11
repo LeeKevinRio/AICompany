@@ -87,11 +87,21 @@ describe("F-T4: the comparison is exact (floating point would flip these)", () =
     expect(pair("1.00", "1.1101")).toEqual({ usable: false, gap: true });
   });
 
-  it("the four 'floating point would call these a gap' cases are all usable", () => {
+  // Exact result usable, floating-point result gap: one test per class so a float implementation is red in each.
+  it("float-trap, plain: 1.00 -> 1.11 is usable", () => {
     expect(pair("1.00", "1.11").usable).toBe(true);
+  });
+
+  it("float-trap, trailing zeros: 1.000 -> 1.110 is usable", () => {
     expect(pair("1.000", "1.110").usable).toBe(true);
+  });
+
+  it("float-trap, scientific: 1E+0 -> 1.11E+0 and 100E-2 -> 111E-2 are usable", () => {
     expect(pair("1E+0", "1.11E+0").usable).toBe(true);
     expect(pair("100E-2", "111E-2").usable).toBe(true);
+  });
+
+  it("float-trap, long decimal: 1.0000000000000000001 -> 1.11 is usable", () => {
     expect(pair("1.0000000000000000001", "1.11").usable).toBe(true);
   });
 

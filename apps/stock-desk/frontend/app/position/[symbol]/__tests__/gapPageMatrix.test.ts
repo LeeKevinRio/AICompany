@@ -74,6 +74,7 @@ import {
   fmtPct,
 } from "../KeyLevelsPanel";
 import { DecisionCardBody } from "../DecisionCard";
+import { KeyLevelsPanel } from "../KeyLevelsPanel";
 import { calmBars, changeText, gapBars } from "./gapFixtures";
 import {
   META,
@@ -592,6 +593,36 @@ describe("F-T20: W-22 shows exactly when the market applies the G rule, the verd
     expect(html).not.toContain(KEY_LEVELS_NO_DATA_STATEMENT);
     expect(html).toContain(RC860_NEW);
     expect(html).not.toContain(RC860_OLD);
+  });
+
+  it("once for every anchor source (holding-unknown included) and with the stop hidden", () => {
+    const bars = calmBars(100);
+    const verdict = evaluateDailyBarsUsability(bars, "TW");
+    expect(verdict.status).toBe("usable");
+    for (const anchorSource of ["cost", "close-not-held", "close-unknown", "holding-unknown"] as const) {
+      for (const adviceInsufficient of [false, true]) {
+        const html = renderToStaticMarkup(
+          createElement(KeyLevelsPanel, {
+            bars,
+            verdict,
+            gapRuleApplicable: true,
+            avgCost: anchorSource === "cost" ? 900 : null,
+            anchorSource,
+            adviceInsufficient,
+          }),
+        );
+        expect(count(html, KEY_LEVELS_USABLE_DETECTION_NOTICE), `${anchorSource} / insufficient=${adviceInsufficient}`).toBe(1);
+      }
+    }
+  });
+
+  it("not shown by the panel when the page says the G rule does not apply, whatever the verdict", () => {
+    const bars = calmBars(100);
+    const verdict = evaluateDailyBarsUsability(bars, "TW");
+    const html = renderToStaticMarkup(
+      createElement(KeyLevelsPanel, { bars, verdict, gapRuleApplicable: false, avgCost: null, anchorSource: "close-not-held", market: "TW" }),
+    );
+    expect(count(html, KEY_LEVELS_USABLE_DETECTION_NOTICE)).toBe(0);
   });
 
   it("not shown for US, unusable, empty, gap, an old gap, and when bars are missing", () => {
