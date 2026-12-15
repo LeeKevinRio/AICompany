@@ -367,6 +367,24 @@ def _assert_m3(error: RebalanceBarAfterAsOfError, late: Sequence[tuple[str, date
         assert f"{symbol} {day.isoformat()}" in message
 
 
+@pytest.mark.parametrize("unknown_first", [True, False], ids=["unknown-first", "unknown-after"])
+def test_z19_e1_an_unknown_status_outranks_a_late_bar(unknown_first: bool) -> None:
+    """Z-19 補充二 (修訂一補充之二 E-1): Z-2's check comes before M-3, whatever the order.
+
+    One input carries both an unknown status and a bar after ``as_of``; the
+    error is a plain ``ValueError`` and never the M-3 stop.
+    """
+    unknown = _snap("2330", "unavailable")
+    late = _snap("2454", day=AS_OF + timedelta(days=1))
+    snapshots = [unknown, late] if unknown_first else [late, unknown]
+
+    with pytest.raises(ValueError, match="outside") as caught:
+        rebalance_provenance(snapshots, as_of=AS_OF)
+
+    assert type(caught.value) is ValueError
+    assert not isinstance(caught.value, RebalanceBarAfterAsOfError)
+
+
 def test_z1_one_symbol_in_several_batches_counts_once() -> None:
     reason = _mixed("twse", "tpex")
     once = rebalance_provenance([_snap("2330", "backup", reason)], as_of=AS_OF)
@@ -581,6 +599,47 @@ def test_z6_z17_random_books(seed: int) -> None:
 def test_z7_the_empty_input() -> None:
     _assert_invariants([], AS_OF)
     assert rebalance_provenance([], as_of=AS_OF) == RebalanceProvenance("unavailable", AS_OF, ())
+
+
+def _line_reason(snapshots: Sequence[MarketSnapshot]) -> str | None:
+    """The REBALANCE line's ``data_reason`` for ``snapshots``, through both functions."""
+    return wording.rebalance_data_reason(rebalance_provenance(snapshots, as_of=AS_OF).inputs)
+
+
+@pytest.mark.parametrize(
+    ("status", "others"),
+    [
+        ("fresh", ()),
+        ("fresh", (("2454", "fresh", None, DAY),)),
+        ("fresh", (("2454", "fresh", None, EARLIER),)),
+        ("backup", (("2454", "fresh", None, DAY),)),
+        ("cached_stale", (("2454", "backup", "另一句說明。", EARLIER),)),
+        ("fresh", (("2454", "fresh", "另一句說明。", DAY), ("1101", "cached_stale", None, DAY))),
+    ],
+    ids=["alone", "all-fresh", "two-dates", "backup", "with-a-reason", "three-symbols"],
+)
+def test_z17_an_empty_reason_reads_exactly_as_none(
+    status: str, others: tuple[tuple[str, str, str | None, date], ...]
+) -> None:
+    """Z-17 補充 (修訂一補充 M-4 補充): ``""`` and ``None`` give the same ``data_reason``."""
+    rest = [_snap(*other) for other in others]
+    with_none = _line_reason([_snap("2330", status, None), *rest])
+    with_empty = _line_reason([_snap("2330", status, ""), *rest])
+    assert with_empty == with_none
+    # The empty string is never quoted as a section of its own.
+    assert with_empty is None or "2330的資料說明" not in with_empty
+
+
+@pytest.mark.parametrize("blank", [" ", "  ", "\t", "　", " 　 "])
+def test_z17_a_whitespace_only_reason_is_quoted_verbatim(blank: str) -> None:
+    """Z-17 補充 (M-4 補充): whitespace is not ``None``; it is copied into section B as is."""
+    alone = _line_reason([_snap("2330", reason=blank)])
+    assert alone is not None
+    assert alone == f"2330的資料說明：{blank}。"
+
+    beside = _line_reason([_snap("2454", "backup"), _snap("2330", reason=blank)])
+    assert beside is not None
+    assert beside == f"收盤價資料狀態：2454「備援源」。2330的資料說明：{blank}。"
 
 
 # --- Z-1 / Z-16 / Z-18: where the work is done ------------------------------------------------
@@ -830,23 +889,52 @@ def _boom(*_: object, **__: object) -> Any:
     raise RuntimeError("injected")
 
 
+def _remove_the_overshoot(desk: Desk) -> None:
+    """On :func:`_overshooting_book`: 1,000,000 cash puts TOTAL_DEPLOY above the 200,000 held."""
+    desk.store.set_capital(
+        cash=Decimal("1000000"), total_deploy=Decimal("500000"), source="initial"
+    )
+
+
+def test_z18_the_no_overshoot_book_really_does_not_overshoot(desk: Desk) -> None:
+    """Control for the ``*-no-overshoot`` cases below: unpatched, it recomputes and adds no row."""
+    _overshooting_book(desk)
+    _remove_the_overshoot(desk)
+    before_log = desk.store.directive_log()
+
+    result = desk.service.rebalance(today=AS_OF)
+
+    assert result.status == "ok"
+    assert result.directives == []
+    assert result.overshoot is None
+    assert result.deployed_value is not None and result.new_total_deploy is not None
+    assert Decimal("0") < result.deployed_value < result.new_total_deploy
+    assert _state(desk.store)[:2] == (result.new_total_deploy, service_module.REBALANCE_SOURCE)
+    assert desk.store.directive_log() == before_log
+
+
 @pytest.mark.parametrize(
     ("target", "overshoot"),
     [
         ((service_module, "rebalance_provenance"), True),
         ((wording, "rebalance_data_reason"), True),
         ((service_module, "rebalance_provenance"), False),
+        # Z-18 補充 (修訂一補充 M-2 補充): the composer is called without overshoot too.
+        ((wording, "rebalance_data_reason"), False),
     ],
-    ids=["provenance-overshoot", "composer-overshoot", "provenance-no-overshoot"],
+    ids=[
+        "provenance-overshoot",
+        "composer-overshoot",
+        "provenance-no-overshoot",
+        "composer-no-overshoot",
+    ],
 )
 def test_z18_an_error_in_the_work_writes_nothing(
     desk: Desk, monkeypatch: pytest.MonkeyPatch, target: tuple[Any, str], overshoot: bool
 ) -> None:
     _overshooting_book(desk)
     if not overshoot:
-        desk.store.set_capital(
-            cash=Decimal("1000000"), total_deploy=Decimal("500000"), source="initial"
-        )
+        _remove_the_overshoot(desk)
     before_state = _state(desk.store)
     before_log = desk.store.directive_log()
     monkeypatch.setattr(*target, _boom)
