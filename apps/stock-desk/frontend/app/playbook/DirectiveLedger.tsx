@@ -1,6 +1,7 @@
 import { DataMetaStatusBadge } from "../components/DataMetaStatusBadge";
 import { dataStatusLabel } from "../lib/dataStatusLabel";
 import { withNoBreakDates } from "../lib/noBreakDates";
+import { REBALANCE_ROW_DISCLOSURE } from "../lib/rebalanceDisclosureWording";
 import { collectRowNotes } from "../lib/rowNotes";
 import type { PlaybookDirectiveLine } from "../lib/types";
 import {
@@ -9,6 +10,9 @@ import {
   sortDirectiveLines,
   splitDirectiveLine,
 } from "../lib/playbookView";
+
+/** The status line's prefix, one source for every row kind (ADR-0048 M-6, RC-1851). */
+const DATA_STATUS_PREFIX = "資料狀態";
 
 /**
  * One 帳冊列 (視覺規範 §3): `border-l-4 border-y rounded-none` — deliberately
@@ -76,24 +80,40 @@ function DirectiveRow({ item }: { item: PlaybookDirectiveLine }) {
       <p className="mt-2 text-xs text-neutral-400">{directive.limit_note}</p>
 
       {/*
-        R5: 資料新鮮度不採沉默慣例，恆常顯示一行純文字；`DataMetaStatusBadge`
-        only overlays *additionally* on a non-fresh status (returns `null` on
-        `fresh`), matching §3.3's "只有在非 fresh 時額外疊加既有徽章樣式".
+        R5: 資料新鮮度不採沉默慣例，整列狀態行恆常顯示一行純文字（RC-1804）。
+        `DataMetaStatusBadge` only overlays *additionally* on a non-fresh status:
+        it is the badge alone that returns `null` on `fresh`, matching §3.3's
+        "只有在非 fresh 時額外疊加既有徽章樣式"; the status line itself is never hidden.
         `stalenessMinutes`/`isWithinTtl` are `null` because `Directive` carries
         no per-line staleness-minute field — known limitation, noted in the
         hand-off report. `data_reason` (風控 2026-09-15 R3) is the data layer's
         sentence persisted with the line — a spliced series is served as
         `fresh`, so this is the only way the ledger can say so.
+
+        ADR-0048 Decision 8 / M-6: a REBALANCE row (decided by `rule_id` only, Z-12)
+        sums many symbols' closes, so no row-level label or 來源 applies. Same
+        <p>, same prefix, then the generic disclosure, then `data_reason`; never
+        truncated, clamped, tooltipped or collapsed (RC-1851).
       */}
-      <p className="mt-1 flex flex-wrap items-center text-xs text-neutral-400">
-        資料狀態 {dataStatusLabel(directive.data_status)}・來源 {directive.source}
-        <DataMetaStatusBadge
-          status={directive.data_status}
-          stalenessMinutes={null}
-          isWithinTtl={null}
-          reason={directive.data_reason}
-        />
-      </p>
+      {directive.rule_id === "REBALANCE" ? (
+        <p
+          data-testid="rebalance-status-line"
+          className="mt-1 whitespace-pre-line break-words text-xs text-neutral-400"
+        >
+          {DATA_STATUS_PREFIX} {REBALANCE_ROW_DISCLOSURE}
+          {directive.data_reason ? `\n${directive.data_reason}` : null}
+        </p>
+      ) : (
+        <p className="mt-1 flex flex-wrap items-center text-xs text-neutral-400">
+          {DATA_STATUS_PREFIX} {dataStatusLabel(directive.data_status)}・來源 {directive.source}
+          <DataMetaStatusBadge
+            status={directive.data_status}
+            stalenessMinutes={null}
+            isWithinTtl={null}
+            reason={directive.data_reason}
+          />
+        </p>
+      )}
     </li>
   );
 }
