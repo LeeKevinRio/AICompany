@@ -1,0 +1,474 @@
+{
+  "provenance": {
+    "playwrightModule": "/opt/node-tools/node_modules/playwright/index.js",
+    "chromiumExecutable": "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome",
+    "trustedPrefix": "/opt/"
+  },
+  "width": 1280,
+  "browserVersion": "158.0.8127.36",
+  "b5": {
+    "steps": [
+      {
+        "label": "0-initial",
+        "market": "",
+        "marketText": "請選擇",
+        "instrument_type": "",
+        "currency": "",
+        "currencyText": "請選擇",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "a-select-TW",
+        "market": "TW",
+        "marketText": "台股（TW）",
+        "instrument_type": "",
+        "currency": "TWD",
+        "currencyText": "TWD（新台幣）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "b-switch-US",
+        "market": "US",
+        "marketText": "美股（US）（資料來源未經真實環境驗證）",
+        "instrument_type": "",
+        "currency": "USD",
+        "currencyText": "USD（美元）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c1-fresh-select-TW",
+        "market": "TW",
+        "marketText": "台股（TW）",
+        "instrument_type": "",
+        "currency": "TWD",
+        "currencyText": "TWD（新台幣）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c2-user-picks-USD",
+        "market": "TW",
+        "marketText": "台股（TW）",
+        "instrument_type": "",
+        "currency": "USD",
+        "currencyText": "USD（美元）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c3-market-back-US",
+        "market": "US",
+        "marketText": "美股（US）（資料來源未經真實環境驗證）",
+        "instrument_type": "",
+        "currency": "USD",
+        "currencyText": "USD（美元）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c4-market-TW-again",
+        "market": "TW",
+        "marketText": "台股（TW）",
+        "instrument_type": "",
+        "currency": "USD",
+        "currencyText": "USD（美元）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c5-fresh-select-US",
+        "market": "US",
+        "marketText": "美股（US）（資料來源未經真實環境驗證）",
+        "instrument_type": "",
+        "currency": "USD",
+        "currencyText": "USD（美元）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c6-user-picks-TWD",
+        "market": "US",
+        "marketText": "美股（US）（資料來源未經真實環境驗證）",
+        "instrument_type": "",
+        "currency": "TWD",
+        "currencyText": "TWD（新台幣）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c7-market-TW",
+        "market": "TW",
+        "marketText": "台股（TW）",
+        "instrument_type": "",
+        "currency": "TWD",
+        "currencyText": "TWD（新台幣）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      },
+      {
+        "label": "c8-market-US",
+        "market": "US",
+        "marketText": "美股（US）（資料來源未經真實環境驗證）",
+        "instrument_type": "",
+        "currency": "TWD",
+        "currencyText": "TWD（新台幣）",
+        "quantity": "",
+        "price": [
+          [
+            "avg_cost",
+            ""
+          ]
+        ]
+      }
+    ],
+    "formFieldIds": [
+      {
+        "id": "nav-symbol-search",
+        "name": "",
+        "type": "text",
+        "value": ""
+      },
+      {
+        "id": "symbol",
+        "name": "",
+        "type": "text",
+        "value": ""
+      },
+      {
+        "id": "market",
+        "name": "",
+        "type": "select-one",
+        "value": ""
+      },
+      {
+        "id": "instrument_type",
+        "name": "",
+        "type": "select-one",
+        "value": ""
+      },
+      {
+        "id": "currency",
+        "name": "",
+        "type": "select-one",
+        "value": ""
+      },
+      {
+        "id": "quantity",
+        "name": "",
+        "type": "text",
+        "value": ""
+      },
+      {
+        "id": "avg_cost",
+        "name": "",
+        "type": "text",
+        "value": ""
+      },
+      {
+        "id": "opened_at",
+        "name": "",
+        "type": "date",
+        "value": ""
+      },
+      {
+        "id": "sector",
+        "name": "",
+        "type": "select-one",
+        "value": ""
+      },
+      {
+        "id": "note",
+        "name": "",
+        "type": "text",
+        "value": ""
+      },
+      {
+        "id": "",
+        "name": "",
+        "type": "file",
+        "value": ""
+      }
+    ]
+  },
+  "b5Log": {
+    "consoleErrors": [],
+    "apiGE400": [],
+    "failedRequests": [],
+    "blockedAttempts": []
+  },
+  "c4": {
+    "homePath": "/",
+    "inputVisible": true,
+    "onHome_afterEnter": {
+      "path": "/",
+      "pickerVisible": true
+    },
+    "pickerText": "查無此代號對應的市場，請手動選擇。\n台股（TW）\n美股（US）（資料來源未經真實環境驗證）\n取消",
+    "navMethod": "click a[href=/positions]",
+    "onPositions": {
+      "path": "/positions",
+      "pickerVisible": false
+    },
+    "backMethod": "click a[href=/]",
+    "backHome": {
+      "path": "/",
+      "pickerVisible": false
+    },
+    "reopenOnHome": {
+      "pickerVisible": true
+    }
+  },
+  "c4Log": {
+    "consoleErrors": [],
+    "apiGE400": [],
+    "failedRequests": [],
+    "blockedAttempts": []
+  },
+  "regress": {
+    "/": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    },
+    "/position/2330?market=TW": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    },
+    "/playbook": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    },
+    "/positions": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    },
+    "/settings": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    },
+    "/backtest": {
+      "newConsoleErrors": [],
+      "newApiGE400": []
+    }
+  },
+  "regressLog": {
+    "consoleErrors": [],
+    "apiGE400": [],
+    "failedRequests": [],
+    "blockedAttempts": []
+  },
+  "c1": {
+    "states": {
+      "1-rules-no-events": {
+        "links": [],
+        "matchedCopy": [],
+        "pendingLines": [
+          "3 條規則已設定。這裡沒有列出待處理警示，不代表警示檢查已完成。"
+        ],
+        "afterClick": "no link present in this state"
+      },
+      "2-pending-events": {
+        "links": [
+          {
+            "text": "管理警示規則",
+            "href": "/settings#alert-rules"
+          }
+        ],
+        "matchedCopy": [],
+        "pendingLines": [
+          "3 條待處理警示"
+        ],
+        "afterClick": {
+          "found": true,
+          "topRelViewport": 389,
+          "scrollY": 2426,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        },
+        "afterClickLater": {
+          "found": true,
+          "topRelViewport": 389,
+          "scrollY": 2426,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        }
+      },
+      "3-scheduler-disabled": {
+        "links": [
+          {
+            "text": "管理警示規則",
+            "href": "/settings#alert-rules"
+          }
+        ],
+        "matchedCopy": [
+          "排程目前未啟用，警示評估暫不會更新"
+        ],
+        "pendingLines": null,
+        "afterClick": {
+          "found": true,
+          "topRelViewport": 389,
+          "scrollY": 2426,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        },
+        "afterClickLater": {
+          "found": true,
+          "topRelViewport": 389,
+          "scrollY": 2426,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        }
+      },
+      "4-no-rules": {
+        "links": [
+          {
+            "text": "去設定",
+            "href": "/settings#alert-rules"
+          }
+        ],
+        "matchedCopy": [
+          "尚未設定警示規則"
+        ],
+        "pendingLines": null,
+        "afterClick": {
+          "found": true,
+          "topRelViewport": 518,
+          "scrollY": 2297,
+          "innerHeight": 900,
+          "docHeight": 3242,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        },
+        "afterClickLater": {
+          "found": true,
+          "topRelViewport": 518,
+          "scrollY": 2297,
+          "innerHeight": 900,
+          "docHeight": 3242,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings#alert-rules"
+        }
+      }
+    },
+    "evaluateStatus": 200,
+    "directSettingsNoHash": [
+      {
+        "afterExtraWaitMs": 0,
+        "m": {
+          "found": true,
+          "topRelViewport": 2815,
+          "scrollY": 0,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings"
+        }
+      },
+      {
+        "afterExtraWaitMs": 800,
+        "m": {
+          "found": true,
+          "topRelViewport": 2815,
+          "scrollY": 0,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings"
+        }
+      },
+      {
+        "afterExtraWaitMs": 2000,
+        "m": {
+          "found": true,
+          "topRelViewport": 2815,
+          "scrollY": 0,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings"
+        }
+      },
+      {
+        "afterExtraWaitMs": 4000,
+        "m": {
+          "found": true,
+          "topRelViewport": 2815,
+          "scrollY": 0,
+          "innerHeight": 900,
+          "docHeight": 3371,
+          "scrollMarginTop": "16px",
+          "url": "http://localhost:3000/settings"
+        }
+      }
+    ],
+    "putSettingsDisabledStatus": 200,
+    "putSettingsEnabledStatus": 200,
+    "rulesBeforeDelete": 3
+  },
+  "c1Log": {
+    "consoleErrors": [],
+    "apiGE400": [],
+    "failedRequests": [],
+    "blockedAttempts": []
+  }
+}
