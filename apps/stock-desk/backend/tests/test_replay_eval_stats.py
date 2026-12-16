@@ -125,3 +125,19 @@ def test_episodes_merge_gap() -> None:
     ]
     assert len(compare.episodes(a, b, 5)) == 3
     assert compare.episodes(a, a, 20) == []
+
+
+def test_pooled_p1_averages_common_dates_and_sums_episodes() -> None:
+    p = compare.Params(reps=50)
+    days = pd.bdate_range("2024-01-01", periods=200)
+    rng = np.random.default_rng(8)
+    d1 = pd.Series(rng.normal(0.0001, 0.002, 200), index=days)
+    d2 = pd.Series(rng.normal(0.0, 0.002, 150), index=days[50:])
+    per = {s: {f"lag{lag}": {"divergence_episodes": 4} for lag in p.lags} for s in ("0050", "2330")}
+    out = compare.pooled_p1({"0050": {1: d1, 2: d1}, "2330": {1: d2, 2: d2}}, per, p)
+    lag1 = out["P1"]["lag1"]
+    assert lag1["common_days"] == 150 and lag1["divergence_episodes"] == 8
+    expected = ((d1.iloc[50:] + d2) / 2).mean() * compare.PP_PER_YEAR
+    assert lag1["point_pp_per_year"] == pytest.approx(expected)
+    single = compare.pooled_p1({"0050": {1: d1, 2: d1}}, {"0050": {"lag1": 1}}, p)
+    assert single["P1"] == {"lag1": 1}
