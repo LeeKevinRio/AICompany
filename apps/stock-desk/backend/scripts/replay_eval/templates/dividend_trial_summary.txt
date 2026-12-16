@@ -8,7 +8,8 @@
 # RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,
 # 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences), and RC-2120..2123
 # sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,
-# 51, 54-56, 62 and 72 (RC-2123 replaces RC-2108),
+# 51, 54-56 and 72 (RC-2123 replaces RC-2108), and RC-2140 (replacing the withdrawn
+# RC-2122 sentence) sliced from the risk review RC2122改字-RC2140起 (2026-12-16) line 34,
 # plus the R2-1 reading format and the R2-4 pending sentence of the spec.
 # {name} fields are filled by report.py. Changing any character needs a new risk
 # review (RC-2050 / RC-2059); tests pin this file's sha256.
@@ -185,6 +186,6 @@
 @@ all_excluded_separator
 ；
 @@ scope_g3
-有標的因為證交所官方除息資料沒有通過核對而不參與判定，這類標的可能正是除息次數較多、受這次修正影響較大的標的；上面的結果只適用於參與判定的標的。
+有標的因為證交所官方除息資料沒有通過核對而不參與判定。一般而言，除息次數越多的標的，越可能因為這類核對而被排除；這個試驗量的正是除息的影響，所以上面的結果只適用於參與判定的標的，不能套用到被排除的標的，也不能據此推論改用含息價格對被排除標的的影響是大是小、對報酬有利或不利。
 @@ pending
 此分支的摘要句型尚待風控核定，暫不提供摘要。

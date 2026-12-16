@@ -263,7 +263,7 @@ list_g3 = grp(56, "- G3：「")
 list_g1 = must_replace(list_g1, "{標的…}", "{symbols_periods}")
 list_g2 = must_replace(list_g2, "{標的…}", "{symbols_periods}")
 list_g3 = must_replace(list_g3, "{標的…}", "{symbols_periods}")
-scope_g3 = inner(G(62))
+scope_g3_withdrawn = inner(G(62))  # RC-2122, withdrawn by RC-2140: never in the template
 insuff2 = inner(G(72))
 insuff2 = must_replace(insuff2, "{暫定時：【暫定結果】}", "")
 insuff2 = must_replace(insuff2, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
@@ -272,6 +272,11 @@ insuff2 = must_replace(insuff2, "{方向相反且已查過程式時：direction_
 official_clause, whole = cut(insuff2, "{有 G2 或 G3 標的時：")
 insuff2 = must_replace(insuff2, whole, "{official_clause}")
 insuff = insuff2  # RC-2123 replaces RC-2108
+# ---- RC-2140 (argv[8]) replaces RC-2122
+rc14 = Path(sys.argv[8]).read_text(encoding="utf-8").splitlines()
+assert rc14[30 - 1].startswith("**RC-2140")
+scope_g3 = inner(rc14[34 - 1])
+assert scope_g3 != scope_g3_withdrawn
 
 sections = [
     ("provisional_mark", "【暫定結果】"),
@@ -374,7 +379,8 @@ hdr = [
     "# RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,",
     "# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences), and RC-2120..2123",
     "# sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,",
-    "# 51, 54-56, 62 and 72 (RC-2123 replaces RC-2108),",
+    "# 51, 54-56 and 72 (RC-2123 replaces RC-2108), and RC-2140 (replacing the withdrawn",
+    "# RC-2122 sentence) sliced from the risk review RC2122改字-RC2140起 (2026-12-16) line 34,",
     "# plus the R2-1 reading format and the R2-4 pending sentence of the spec.",
     "# {name} fields are filled by report.py. Changing any character needs a new risk",
     "# review (RC-2050 / RC-2059); tests pin this file's sha256.",
@@ -383,5 +389,7 @@ out = hdr[:]
 for k, v in sections:
     assert "\n" not in v
     out += [f"@@ {k}", v]
-Path(sys.argv[3]).write_text("\n".join(out) + "\n", encoding="utf-8")
+text = "\n".join(out) + "\n"
+assert scope_g3_withdrawn not in text, "withdrawn RC-2122 wording must not be in the template"
+Path(sys.argv[3]).write_text(text, encoding="utf-8")
 print("ok", len(sections))

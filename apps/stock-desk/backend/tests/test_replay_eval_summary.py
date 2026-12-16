@@ -31,8 +31,8 @@ from scripts.replay_eval.report import (
 )
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110 and RC-2120..2123).
-TEMPLATE_SHA256 = "43fb9bbef3b4c7ed2b3d8095c9906d7d77705d623ce5661ea1c91e142f4fed0a"
+#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110, RC-2120/2121/2123, RC-2140).
+TEMPLATE_SHA256 = "e731cc920b2c3a3890fe7ed783b1b13dd966384942dd5cc63507322735b473ec"
 MINUS = "−"
 MUST_SAY = (
     "不代表未來",
@@ -921,10 +921,13 @@ G2_TXT = (
     "的核對，不參與判定"
 )
 G3_TXT = "的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻），不參與判定"
-SCOPE = (
-    "有標的因為證交所官方除息資料沒有通過核對而不參與判定，這類標的可能正是除息次數較多、"
-    "受這次修正影響較大的標的；上面的結果只適用於參與判定的標的。"
+SCOPE = (  # RC-2140 (replaces the withdrawn RC-2122 sentence)
+    "有標的因為證交所官方除息資料沒有通過核對而不參與判定。一般而言，除息次數越多的標的，"
+    "越可能因為這類核對而被排除；這個試驗量的正是除息的影響，所以上面的結果只適用於參與判定的"
+    "標的，不能套用到被排除的標的，也不能據此推論改用含息價格對被排除標的的影響是大是小、"
+    "對報酬有利或不利。"
 )
+WITHDRAWN_RC2122 = "受這次修正影響較大"
 APPENDIX = (
     "另外，改變的方向與設計時的預期相反：改後在除息之後一段期間，防禦類卡片反而比改前多。"
     "研究部門已檢查程式，沒有發現錯誤，原因尚未查明。"
@@ -1086,3 +1089,8 @@ def test_pending_ruling_rc2121_rc2123_text_trips_the_banned_list() -> None:
         via_decide(
             [_f("0050"), _f("2330")], [(_f("2882"), G3)], insufficient=True, official=True, phase=1
         )
+
+
+def test_rc2140_withdrawn_rc2122_wording_is_gone() -> None:
+    text = (report.TEMPLATE_PATH).read_text(encoding="utf-8")
+    assert WITHDRAWN_RC2122 not in text and SCOPE in text
