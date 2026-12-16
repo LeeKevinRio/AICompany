@@ -357,3 +357,25 @@ def test_m2_rc130_leak_voids_the_result(
     assert (out / "summary.md").read_text(encoding="utf-8") == (
         report.load_template()["pending"] + "\n"
     )
+
+
+def test_rc2081_inconsistent_summary_stops_after_result_json(tmp_path: Path) -> None:
+    out = tmp_path / "o"
+    out.mkdir()
+    result: dict[str, Any] = {
+        "gates": {"Q1": {"passed": True}, "all_passed": True},
+        # phase 0 that claims not to be provisional: RC-2081 item 1
+        "verdict": {"provisional": False, "phase": 0, "category": None, "withheld": "x"},
+    }
+    run_info = {
+        "reviewed": False, "rerun": False, "reviewers": 0, "fee_verified": False,
+        "factor_official": False, "delta_pp": 1.0, "post_freeze_min": 252, "min_episodes": 10,
+    }  # fmt: skip
+    with (
+        pytest.MonkeyPatch.context() as mp,
+        pytest.raises(report.SummaryInconsistent),
+    ):
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: [])
+        run.finish(_config(tmp_path, out), result, {}, run_info, {}, 0.0, report)
+    assert (out / "result.json").is_file() and (out / "manifest.json").is_file()
+    assert not (out / "summary.md").exists()

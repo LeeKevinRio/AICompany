@@ -133,10 +133,14 @@ def test_pooled_p1_averages_common_dates_and_sums_episodes() -> None:
     rng = np.random.default_rng(8)
     d1 = pd.Series(rng.normal(0.0001, 0.002, 200), index=days)
     d2 = pd.Series(rng.normal(0.0, 0.002, 150), index=days[50:])
-    per = {s: {f"lag{lag}": {"divergence_episodes": 4} for lag in p.lags} for s in ("0050", "2330")}
+    per = {
+        s: {f"lag{lag}": {"divergence_episodes": 4, "divergent_days": 30} for lag in p.lags}
+        for s in ("0050", "2330")
+    }
     out = compare.pooled_p1({"0050": {1: d1, 2: d1}, "2330": {1: d2, 2: d2}}, per, p)
     lag1 = out["P1"]["lag1"]
     assert lag1["common_days"] == 150 and lag1["divergence_episodes"] == 8
+    assert lag1["divergent_days"] == 60
     expected = ((d1.iloc[50:] + d2) / 2).mean() * compare.PP_PER_YEAR
     assert lag1["point_pp_per_year"] == pytest.approx(expected)
     single = compare.pooled_p1({"0050": {1: d1, 2: d1}}, {"0050": {"lag1": 1}}, p)

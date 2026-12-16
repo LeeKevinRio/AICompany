@@ -3,7 +3,11 @@
 Final text 2 (B) of the spec's revision 2 requires the banned-wording check on
 every rendered branch: category x undetermined reasons x provisional/formal x
 single/multi symbol x gate failure x the reversed-direction sentence. The
-must-say markers come from revision 1 R1-4 item 7.
+must-say markers come from revision 1 R1-4 item 7, with "分歧區段" checked only
+for the categories RC-2086 applies it to.
+
+Only *consistent* inputs are rendered: RC-2081 makes the renderer refuse
+contradictory ones, and those combinations are tested as "must stop" instead.
 
 The template file is pinned by sha256 (R4 / RC-2059): changing any character
 of the risk-approved text fails this suite until risk-compliance re-reviews it
@@ -14,16 +18,22 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import replace
+from typing import Any
 
 import pytest
 
 from scripts.replay_eval import report
-from scripts.replay_eval.report import SummaryInputs, render_summary
+from scripts.replay_eval.report import (
+    SummaryInconsistent,
+    SummaryInputs,
+    SymbolFigures,
+    render_summary,
+)
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (RC-2050..2060 final text 3 plus RC-2070..2072).
-TEMPLATE_SHA256 = "d7413488772e63614cbc2377f0a9630111ec9cfdaa8e1a1da54e119581778fc6"
-MINUS = "\u2212"
+#: (RC-2050..2060 final text 3, RC-2070..2072 and RC-2082..2088).
+TEMPLATE_SHA256 = "076cd1b06475ca3d104c5d201e4a67ce5d01f0464dfc0e87f54b8163ef84abb7"
+MINUS = "−"
 MUST_SAY = (
     "不代表未來",
     "不構成買賣建議",
@@ -40,67 +50,122 @@ MUST_SAY = (
     "不論結果是哪一類，都不等於可以改產品；要改產品，另外走審查和風控。",
 )
 PENDING = "此分支的摘要句型尚待風控核定，暫不提供摘要。\n"
+SPARSE = "sparse_divergence_episodes_lt_10"
+R1 = "reason1_interval_spans_0_and_beyond_delta"
+R2 = "reason2_lags_disagree"
+R3 = "reason3_symbol_guard_improve"
+R5 = "guard_worse_symmetric"
+
+_A = {"lag1": (0.237, -0.276), "lag2": (0.248, -0.264)}
+_B = {"lag1": (0.293, -0.235), "lag2": (0.265, -0.292)}
+_BH = {"tr": (0.381, -0.275), "price": (0.345, -0.285)}
+_SLIP_A = {"lag1": 0.217, "lag2": 0.228}
+_SLIP_B = {"lag1": 0.275, "lag2": 0.248}
 
 
-def _inputs(**kw: object) -> SummaryInputs:
-    base = SummaryInputs(
-        provisional=True,
-        phase=0,
-        failed_gates=[],
-        category="equivalent",
-        symbols=[("0050", "2022-12-23", "2026-12-15")],
-        pooled_n=1,
-        unrestorable=1,
-        p1={"lag1": (0.31, -0.42, 0.95), "lag2": (-0.12, -0.83, 0.61)},
-        comparison={
-            "A": {"lag1": (0.237, -0.276), "lag2": (0.248, -0.264)},
-            "B": {"lag1": (0.293, -0.235), "lag2": (0.265, -0.292)},
-            "bh": {"tr": (0.381, -0.275), "price": (0.345, -0.285)},
-        },
-        slip10={"A": {"lag1": 0.217, "lag2": 0.228}, "B": {"lag1": 0.275, "lag2": 0.248}},
-        bh_uncertain=False,
-        days_differ=103,
-        nonoverlap_n=14,
+def fig(
+    symbol: str = "0050",
+    first: str | None = "2022-12-23",
+    last: str | None = "2026-12-15",
+    *,
+    same: bool = False,
+    endpoint: tuple[str | None, float, float] = ("sharp_drop", -0.2, -0.27),
+    days_differ: int = 103,
+    uncertain: bool = False,
+    post_freeze: int = 49,
+) -> SymbolFigures:
+    """One symbol's figures; ``same`` makes A and B identical (the two identical categories)."""
+    a = dict(_A)
+    if uncertain:  # lag 1 above Buy & Hold, lag 2 below: direction differs
+        a = {"lag1": (0.40, -0.25), "lag2": (0.30, -0.26)}
+    b = dict(a) if same else dict(_B)
+    return SymbolFigures(
+        symbol=symbol,
+        first=first,
+        last=last,
+        comparison={"A": a, "B": b, "bh": dict(_BH)},
+        slip10={"A": dict(_SLIP_A), "B": dict(_SLIP_A) if same else dict(_SLIP_B)},
+        days_differ=days_differ,
+        nonoverlap_n=14 if days_differ else 0,
         end="2026-12-15",
-        endpoints=[("0050", "sharp_drop", -0.2, -0.27)],
-        post_freeze_days=49,
-        years=4.0,
+        endpoint=endpoint,
+        post_freeze_days=post_freeze,
     )
-    return replace(base, **kw)  # type: ignore[arg-type]
 
 
-INTERVALS = {
+MULTI_PERIOD = ("2018-12-20", "2026-12-15")
+
+
+def multi(
+    *, same: bool = False, endpoints: str = "mixed", uncertain: str = "", days: int = 40
+) -> list[SymbolFigures]:
+    ends: dict[str, tuple[str | None, float, float]] = {
+        "0050": ("sharp_drop", -0.2, -0.27),
+        "2330": ("sharp_rise", 0.12, -0.03),
+        "2882": (None, 0.01, -0.05),
+    }
+    if endpoints == "none":
+        ends = {k: (None, 0.01, -0.05) for k in ends}
+    return [
+        fig(
+            s,
+            *MULTI_PERIOD,
+            same=same,
+            endpoint=ends[s],
+            days_differ=0 if same and days == 0 else days,
+            uncertain=s in uncertain,
+            post_freeze=300,
+        )
+        for s in ("0050", "2330", "2882")
+    ]
+
+
+INTERVALS: dict[str, dict[str, tuple[float, float, float]]] = {
     "equivalent": {"lag1": (0.31, -0.42, 0.95), "lag2": (-0.12, -0.83, 0.61)},
     "undetermined": {"lag1": (4.48, 0.04, 9.81), "lag2": (1.48, -2.33, 5.71)},
     "improve": {"lag1": (2.0, 0.5, 3.5), "lag2": (1.5, 0.2, 2.9)},
     "improve_small": {"lag1": (0.5, 0.1, 0.9), "lag2": (0.4, 0.05, 0.8)},
     "worse": {"lag1": (-2.0, -3.5, -0.5), "lag2": (-1.5, -2.9, -0.2)},
     "identical_cards": {"lag1": (0.0, 0.0, 0.0), "lag2": (0.0, 0.0, 0.0)},
+    "identical_positions": {"lag1": (0.0, 0.0, 0.0), "lag2": (0.0, 0.0, 0.0)},
 }
-REASON_SETS = [
-    ["reason1_interval_spans_0_and_beyond_delta"],
-    ["reason1_interval_spans_0_and_beyond_delta", "reason2_lags_disagree"],
-    ["reason2_lags_disagree"],
-    ["reason3_symbol_guard_improve"],
-    ["reason1_interval_spans_0_and_beyond_delta", "reason3_symbol_guard_improve"],
-    ["sparse_divergence_episodes_lt_10"],
-    [
-        "reason1_interval_spans_0_and_beyond_delta",
-        "reason2_lags_disagree",
-        "sparse_divergence_episodes_lt_10",
-    ],
-    ["reason3_symbol_guard_improve", "sparse_divergence_episodes_lt_10"],
-]
-MULTI = [
-    ("0050", "2018-12-20", "2026-12-15"),
-    ("2330", "2018-12-20", "2026-12-15"),
-    ("2882", "2018-12-20", "2026-12-15"),
-]
-MULTI_END = [
-    ("0050", "sharp_drop", -0.2, -0.27),
-    ("2330", None, 0.01, -0.05),
-    ("2882", None, 0.0, 0.0),
-]
+
+
+def _inputs(**kw: Any) -> SummaryInputs:
+    cat = kw.get("category", "equivalent")
+    identical = cat in ("identical_cards", "identical_positions")
+    base = SummaryInputs(
+        provisional=True,
+        phase=0,
+        failed_gates=[],
+        category="equivalent",
+        symbols=[fig(same=identical, days_differ=0 if cat == "identical_cards" else 103)],
+        unrestorable=1,
+        p1=INTERVALS.get(cat, INTERVALS["equivalent"]),
+        episodes={"lag1": 0, "lag2": 0} if identical else {"lag1": 12, "lag2": 11},
+        divergent_days={"lag1": 0, "lag2": 0} if identical else {"lag1": 70, "lag2": 72},
+        years=4.0,
+    )
+    return replace(base, **kw)
+
+
+def _formal(**kw: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "provisional": False,
+        "phase": 1,
+        "reviewed": True,
+        "rerun": True,
+        "reviewers": 2,
+        "fee_verified": True,
+        "factor_official": True,
+        "unrestorable": 0,
+    }
+    out.update(kw)
+    return out
+
+
+REASON_SETS_SINGLE = [[R1], [R1, R2], [R2], [SPARSE], [R1, R2, SPARSE]]
+REASON_SETS_MULTI = [*REASON_SETS_SINGLE, [R3], [R5], [R1, R3, SPARSE], [R2, R5], [R5, SPARSE]]
 
 
 def _branches() -> list[tuple[str, SummaryInputs]]:
@@ -113,53 +178,65 @@ def _branches() -> list[tuple[str, SummaryInputs]]:
         "improve_small",
         "worse",
     ]
-    for cat, prov, multi, rev, s1, unc, endp in itertools.product(
-        cats,
-        (True, False),
-        (False, True),
-        (False, True),
-        (False, True),
-        (False, True),
-        ("sharp_drop", "sharp_rise", None),
+    scopes = ["single-phase0", "single-formal", "multi-provisional", "multi-formal"]
+    for cat, scope, rev, s1, unc, endp in itertools.product(
+        cats, scopes, (False, True), (False, True), (False, True), ("a", "b", "c")
     ):
         if s1 and cat not in ("improve", "improve_small"):
             continue
-        kw: dict[str, object] = {
+        if rev and cat == "identical_cards":
+            continue  # RC-2081: cannot happen
+        identical = cat in ("identical_cards", "identical_positions")
+        days = 0 if cat == "identical_cards" else 103
+        kw: dict[str, Any] = {
             "category": cat,
-            "provisional": prov,
-            "phase": 0 if prov else 1,
-            "p1": INTERVALS["identical_cards" if cat == "identical_positions" else cat],
+            "p1": INTERVALS[cat],
             "direction_reversed_checked": rev,
             "s1_negative": s1,
-            "bh_uncertain": unc,
-            "endpoints": [("0050", endp, -0.2 if endp == "sharp_drop" else 0.12, -0.27)],
-            "post_freeze_days": 49 if prov else 300,
-            "reviewed": not prov,
-            "rerun": not prov,
-            "reviewers": 0 if prov else 2,
-            "fee_verified": not prov,
-            "factor_official": not prov,
-            "unrestorable": 1 if prov else 0,
         }
-        if multi:
-            kw.update(symbols=MULTI, pooled_n=3, endpoints=MULTI_END)
-        out.append((f"{cat}-{prov}-{multi}-{rev}-{s1}-{unc}-{endp}", _inputs(**kw)))
-    for reasons, prov, multi in itertools.product(REASON_SETS, (True, False), (False, True)):
+        if scope.startswith("single"):
+            ep = {"a": ("sharp_drop", -0.2, -0.27), "b": ("sharp_rise", 0.12, -0.03)}.get(
+                endp, (None, 0.01, -0.05)
+            )
+            kw["symbols"] = [fig(same=identical, endpoint=ep, days_differ=days, uncertain=unc)]
+            if scope == "single-formal":
+                kw.update(_formal())
+                kw["symbols"] = [replace(kw["symbols"][0], post_freeze_days=300)]
+        else:
+            kw["symbols"] = multi(
+                same=identical,
+                endpoints="none" if endp == "c" else "mixed",
+                uncertain="2330" if unc else "",
+                days=0 if cat == "identical_cards" else 40,
+            )
+            kw.update(_formal() if scope == "multi-formal" else {"phase": None})
+            if endp == "b":  # one symbol below the card-span minimum (RC-2085)
+                kw["excluded"] = [fig("2882", "2025-03-03", "2026-12-15", post_freeze=300)]
+                kw["symbols"] = kw["symbols"][:2]
+        out.append((f"{cat}-{scope}-{rev}-{s1}-{unc}-{endp}", _inputs(**kw)))
+    for reasons, scope in itertools.product(REASON_SETS_MULTI, scopes):
+        is_multi = scope.startswith("multi")
+        if not is_multi and reasons not in REASON_SETS_SINGLE:
+            continue
+        sparse = SPARSE in reasons
         kw = {
             "category": "undetermined",
             "reasons": reasons,
-            "guard_symbols": ["2330"],
-            "episodes": {"lag1": 8, "lag2": 9},
-            "provisional": prov,
+            "guard_symbols": ["2330"] if {R3, R5} & set(reasons) else [],
             "p1": INTERVALS["undetermined"],
+            "episodes": {"lag1": 8, "lag2": 9} if sparse else {"lag1": 12, "lag2": 11},
         }
-        if multi:
-            kw.update(symbols=MULTI, pooled_n=3, endpoints=MULTI_END)
-        out.append((f"undetermined-{reasons}-{prov}-{multi}", _inputs(**kw)))
+        if is_multi:
+            kw["symbols"] = multi()
+            kw.update(_formal() if scope == "multi-formal" else {"phase": None})
+        elif scope == "single-formal":
+            kw.update(_formal())
+        out.append((f"undetermined-{'+'.join(reasons)}-{scope}", _inputs(**kw)))
     return out
 
 
 BRANCHES = _branches()
+DIVERGENCE_CATS = {"equivalent", "undetermined", "improve", "improve_small", "worse"}
 
 
 def test_template_is_the_approved_text() -> None:
@@ -172,15 +249,20 @@ def test_t9_every_branch_is_clean_and_says_what_it_must(name: str, si: SummaryIn
     assert report.banned_hits(text) == []
     for marker in MUST_SAY:
         assert marker in text, (name, marker)
-    assert text.startswith("【暫定結果】") is si.provisional
+    assert ("分歧區段" in text) is (si.category in DIVERGENCE_CATS)
+    assert text.startswith("【暫定結果】") is (si.provisional or si.phase == 0)
     assert ("這是用近似除息因子" in text) is (si.phase == 0)
     assert ("另外，改變的方向與設計時的預期相反" in text) is si.direction_reversed_checked
     assert "{" not in text and "}" not in text
+    if si.pooled_n > 1:
+        assert "各標的分列，不是合併後的數字" in text
+        assert all(f"{s.symbol} 改前：" in text for s in si.symbols)
 
 
+# --------------------------------------------------------------------------- numbers
 def test_t9_numbers_follow_final_text_c() -> None:
     text = render_summary(
-        _inputs(category="undetermined", reasons=REASON_SETS[1], p1=INTERVALS["undetermined"])
+        _inputs(category="undetermined", reasons=[R1, R2], p1=INTERVALS["undetermined"])
     )
     assert "訊號日收盤成交 +4.48 個百分點（95% 區間 +0.04～+9.81）" in text
     assert f"次一交易日收盤成交 +1.48 個百分點（{MINUS}2.33～+5.71）" in text
@@ -195,6 +277,7 @@ def test_t9_numbers_follow_final_text_c() -> None:
     )
     assert f"改前：訊號日收盤成交 +23.7%／{MINUS}27.6%" in worse
     assert "約 4 年卡片" in worse  # one decimal at most, "4" not "4.0" (RC-2073 text)
+    assert "在 0050、2022-12-23～2026-12-15 上，" in worse  # RC-2091: single symbol unchanged
 
 
 def test_fmt_interval_rounds_outwards_and_keeps_the_reading() -> None:
@@ -205,13 +288,204 @@ def test_fmt_interval_rounds_outwards_and_keeps_the_reading() -> None:
     assert report.years_text(3.98) == "4" and report.years_text(4.26) == "4.3"
 
 
+def test_rc2091_point_estimate_can_print_minus_zero() -> None:
+    """Recorded, not changed: a point in (-0.005, 0) prints as −0.00 (reported to coordinator)."""
+    assert report.signed(-0.004) == f"{MINUS}0.00"
+    assert report.signed(0.004) == "+0.00"
+
+
+# --------------------------------------------------------------------------- RC-2086
+def test_rc2086_full_divergence_sentence_single_and_multi() -> None:
+    single = render_summary(_inputs())
+    full = (
+        "分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）"
+        "在訊號日收盤成交有 12 段、共 70 個交易日，次一交易日收盤成交有 11 段、共 72 個交易日"
+        "{multi}；依事先的規定，少於 10 段時不下結論。"
+    )
+    assert "約 14 筆。" + full.format(multi="") + "樣本最後一天是" in single
+    many = render_summary(_inputs(symbols=multi(), phase=None))
+    assert full.format(multi="（3 檔加總）") + "樣本最後一天是" in many
+
+
+def test_rc2086_short_sentence_when_reason_four_holds() -> None:
+    kw: dict[str, Any] = {
+        "category": "undetermined",
+        "reasons": [SPARSE],
+        "episodes": {"lag1": 8, "lag2": 8},
+        "p1": INTERVALS["undetermined"],
+    }
+    short = "分歧區段的天數：訊號日收盤成交共 70 個交易日，次一交易日收盤成交共 72 個交易日{m}。"
+    assert short.format(m="") + "樣本最後一天是" in render_summary(_inputs(**kw))
+    many = render_summary(_inputs(**kw, symbols=multi(), phase=None))
+    assert short.format(m="（3 檔加總）") in many
+
+
+# --------------------------------------------------------------------------- RC-2082..2085
+def test_rc2082_multi_endpoint_lists_every_symbol() -> None:
+    text = render_summary(_inputs(symbols=multi(), phase=None))
+    assert (
+        "各標的的終點：0050：落在急跌之中（最後 60 個交易日含息漲跌 "
+        f"{MINUS}20.0%，距最後 120 個交易日內最高點 {MINUS}27.0%）；"
+        "2330：落在急漲之中（最後 60 個交易日含息漲跌 +12.0%，距最後 120 個交易日內最高點 "
+        f"{MINUS}3.0%）；2882：未達急跌或急漲的門檻（最後 60 個交易日含息漲跌 +1.0%，"
+        f"距最後 120 個交易日內最高點 {MINUS}5.0%）。有標的終點落在急跌或急漲之中" in text
+    )
+    calm = render_summary(_inputs(symbols=multi(endpoints="none"), phase=None))
+    assert "各標的的終點" not in calm
+    assert "報酬數字對樣本終點敏感，之後行情不同，數字可能改變。" in calm
+
+
+def test_rc2083_multi_comparison_per_symbol_and_uncertain_by_symbol() -> None:
+    text = render_summary(_inputs(symbols=multi(uncertain="2330"), phase=None))
+    assert text.count(" 改前：訊號日收盤成交 ") == 3
+    assert (
+        "一直抱著只是對照基準，不是建議，而且沒有扣成本。2330 和一直抱著相比，報酬高低不確定。"
+        in text
+    )
+    assert (
+        "滑價每次 10 bps 時，換算每年報酬（訊號日收盤成交／次一交易日收盤成交）：0050 改前" in text
+    )
+    assert "；2330 改前 " in text and "；2882 改前 " in text
+    assert (
+        "兩個版本有 120 個交易日的卡片不同，以互不重疊的樣本計約 42 筆（都是 3 檔加總）。" in text
+    )
+    plain = render_summary(_inputs(symbols=multi(), phase=None))
+    assert "報酬高低不確定" not in plain
+
+
+def test_rc2084_multi_category_sentences() -> None:
+    text = render_summary(
+        _inputs(category="improve", p1=INTERVALS["improve"], symbols=multi(), phase=None)
+    )
+    assert text.split("\n\n")[1].startswith(
+        "在 0050（卡片期間 2018-12-20～2026-12-15）、2330（卡片期間 2018-12-20～2026-12-15）、"
+        "2882（卡片期間 2018-12-20～2026-12-15），3 檔等權合併的結果上，改用含息價格之後"
+    )
+    pos = render_summary(
+        _inputs(category="identical_positions", symbols=multi(same=True), phase=None)
+    )
+    assert "在這段資料上有 120 個交易日（3 檔加總）的卡片不同" in pos
+
+
+def test_rc2085_excluded_symbols_are_disclosed() -> None:
+    syms = multi()[:2]
+    excluded = [fig("2882", "2025-03-03", "2026-12-15"), fig("00878", None, None)]
+    text = render_summary(_inputs(symbols=syms, excluded=excluded, phase=None))
+    assert (
+        "，2 檔等權合併判定；2882（卡片期間 2025-03-03～2026-12-15）、00878（沒有卡片）"
+        "未達事先規定的卡片期間門檻（至少 2 年的連續卡片），不參與判定；品管" in text
+    )
+
+
+def test_rc2087_reason_five_last_and_alone() -> None:
+    text = render_summary(
+        _inputs(
+            category="undetermined",
+            reasons=[R5, R2, SPARSE, R1],
+            guard_symbols=["2882"],
+            episodes={"lag1": 8, "lag2": 9},
+            p1=INTERVALS["undetermined"],
+            symbols=multi(),
+            phase=None,
+        )
+    )
+    body = text.split("\n\n")[1]
+    order = [
+        body.index("分歧區段（"),
+        body.index("至少一種成交時點假設下"),
+        body.index("兩種成交時點假設得出"),
+        body.index("合併來看改後較低，但 2882 單獨看，改後每年高超過 1 個百分點"),
+    ]
+    assert order == sorted(order)
+    assert "（這是單一標的的點估計，不確定的範圍很寬）。依事先定的規則" in body
+
+
+def test_rc2088_no_eligible_symbol_replaces_everything() -> None:
+    si = _inputs(
+        category=None,
+        withheld="no symbol meets the pre-registered card-span minimum",
+        symbols=[],
+        excluded=[fig("0050", "2025-03-03", "2026-12-15"), fig("2330", None, None)],
+        phase=None,
+    )
+    assert render_summary(si) == (
+        "【暫定結果】這次量測的標的都沒有達到事先規定的卡片期間門檻（至少 2 年的連續卡片）："
+        "0050（卡片期間 2025-03-03～2026-12-15）、2330（沒有卡片）。依事先定的規則，不做判定，"
+        "不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。"
+        "資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
+    )
+    formal = replace(si, provisional=False, phase=1)
+    assert render_summary(formal).startswith("這次量測的標的都沒有達到")
+
+
+# --------------------------------------------------------------------------- RC-2081
+def _expect_stop(si: SummaryInputs, match: str) -> None:
+    with pytest.raises(SummaryInconsistent, match=match):
+        render_summary(si)
+
+
+def test_rc2081_phase0_is_provisional_and_0050_only() -> None:
+    _expect_stop(_inputs(provisional=False), "phase 0 must be provisional")
+    _expect_stop(_inputs(symbols=multi()), "phase 0 is 0050 only")
+    _expect_stop(_inputs(symbols=[fig("2330")]), "phase 0 is 0050 only")
+    _expect_stop(_inputs(excluded=[fig("2330")]), "phase 0 is 0050 only")
+
+
+def test_rc2081_identical_cards_conditions() -> None:
+    ok = _inputs(category="identical_cards")
+    assert render_summary(ok).count("沒有任何一張卡片改變") == 1
+    _expect_stop(replace(ok, symbols=[fig(same=True, days_differ=3)]), "card days that differ")
+    _expect_stop(replace(ok, symbols=[fig(days_differ=0)]), "different A / B")
+    _expect_stop(replace(ok, direction_reversed_checked=True), "reversed-direction")
+
+
+def test_rc2081_identical_positions_conditions() -> None:
+    ok = _inputs(category="identical_positions")
+    assert "個交易日的卡片不同，但在兩種成交時點假設下" in render_summary(ok)
+    _expect_stop(replace(ok, symbols=[fig(same=True, days_differ=0)]), "needs card days")
+    _expect_stop(replace(ok, episodes={"lag1": 1, "lag2": 0}), "0 divergence episodes")
+    _expect_stop(replace(ok, symbols=[fig()]), "different A / B")
+
+
+def test_rc2081_symbol_guards_need_a_pool() -> None:
+    kw: dict[str, Any] = {"category": "undetermined", "p1": INTERVALS["undetermined"]}
+    _expect_stop(_inputs(**kw, reasons=[R3], guard_symbols=["0050"]), "symbol guard")
+    _expect_stop(_inputs(**kw, reasons=[R5], guard_symbols=["0050"]), "symbol guard")
+    many = {"symbols": multi(), "phase": None}
+    _expect_stop(_inputs(**kw, **many, reasons=[R3], guard_symbols=["9999"]), "symbol guard")
+    _expect_stop(_inputs(**kw, **many, reasons=[R3], guard_symbols=[]), "symbol guard")
+    _expect_stop(
+        _inputs(**kw, **many, reasons=[R3, R5], guard_symbols=["2330"]), "mutually exclusive"
+    )
+
+
+def test_rc2081_reason_four_iff_too_few_episodes() -> None:
+    kw: dict[str, Any] = {"category": "undetermined", "p1": INTERVALS["undetermined"]}
+    _expect_stop(_inputs(**kw, reasons=[R1], episodes={"lag1": 9, "lag2": 12}), "reason four")
+    _expect_stop(_inputs(**kw, reasons=[SPARSE], episodes={"lag1": 10, "lag2": 10}), "reason four")
+    _expect_stop(_inputs(episodes={"lag1": 3, "lag2": 12}), "reason four")  # equivalent
+
+
+def test_rc2081_pooled_symbols_end_together() -> None:
+    syms = multi()
+    syms[1] = replace(syms[1], end="2026-12-14")
+    _expect_stop(_inputs(symbols=syms, phase=None), "different days")
+
+
+def test_rc2081_run_writes_no_summary_on_inconsistency(tmp_path: Any) -> None:
+    """The check runs before anything is rendered: no partial text can escape."""
+    with pytest.raises(SummaryInconsistent):
+        render_summary(_inputs(provisional=False))
+
+
+# --------------------------------------------------------------------------- gates & others
 def test_t9_gate_failure_wording() -> None:
     text = render_summary(_inputs(failed_gates=["V2", "V3", "Q1"]))
     assert text == (
         "【暫定結果】這次量測沒有通過事先設定的資料品質、防止偷看未來資料檢查，結果作廢，"
         "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
     )
-    formal = render_summary(_inputs(failed_gates=["V5", "V6", "Q2"], provisional=False))
+    formal = render_summary(_inputs(failed_gates=["V5", "V6", "Q2"], **_formal()))
     assert formal.startswith(
         "這次量測沒有通過事先設定的除權息與分割資料、與先前結果的一致性、還原計算與產品的一致性檢查"
     )
@@ -240,38 +514,33 @@ def test_t9_rc2072_gate_names(failed: list[str], names: str) -> None:
     )
 
 
+def test_t9_unknown_gate_code_renders_pending() -> None:
+    assert render_summary(_inputs(failed_gates=["Q1", "RC130"])) == PENDING
+
+
 def test_t9_rc2070_reason_four_first_single_and_multi() -> None:
-    reasons = [
-        "reason1_interval_spans_0_and_beyond_delta",
-        "reason2_lags_disagree",
-        "sparse_divergence_episodes_lt_10",
-    ]
+    reasons = [R1, R2, SPARSE]
     four = (
         "分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）"
         "在訊號日收盤成交有 8 段、次一交易日收盤成交有 9 段{multi}，"
         "至少一種假設下少於事先規定的 10 段，"
         "段數這麼少時，算出來的區間本身不可靠；至少一種成交時點假設下"
     )
-    single = render_summary(
-        _inputs(category="undetermined", reasons=reasons, episodes={"lag1": 8, "lag2": 9})
-    )
-    assert four.format(multi="") in single
-    multi = render_summary(
-        _inputs(
-            category="undetermined",
-            reasons=reasons,
-            episodes={"lag1": 8, "lag2": 9},
-            symbols=MULTI,
-            pooled_n=3,
-            endpoints=MULTI_END,
-        )
-    )
-    assert four.format(multi="（3 檔加總）") in multi
-    assert "分歧區段" in single and "分歧區段" in multi
+    kw: dict[str, Any] = {
+        "category": "undetermined",
+        "reasons": reasons,
+        "episodes": {"lag1": 8, "lag2": 9},
+        "p1": INTERVALS["undetermined"],
+    }
+    assert four.format(multi="") in render_summary(_inputs(**kw))
+    many = render_summary(_inputs(**kw, symbols=multi(), phase=None))
+    assert four.format(multi="（3 檔加總）") in many
 
 
 def test_t9_rc2071_identical_positions() -> None:
-    text = render_summary(_inputs(category="identical_positions", days_differ=7))
+    text = render_summary(
+        _inputs(category="identical_positions", symbols=[fig(same=True, days_differ=7)])
+    )
     assert (
         "改用含息價格之後，在這段資料上有 7 個交易日的卡片不同，但在兩種成交時點假設下，"
         "照卡片進出的持有與空手時點都沒有改變，所以兩個版本照卡片進出的報酬完全相同。" in text
@@ -287,15 +556,8 @@ def test_t9_reversed_direction_while_checking() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "si",
-    [
-        _inputs(category="undetermined", reasons=["guard_worse_symmetric"]),
-        _inputs(category=None, withheld="no symbol meets the pre-registered card-span minimum"),
-    ],
-    ids=["worse_guard", "no_eligible_symbol"],
-)
-def test_t9_unapproved_branches_render_only_the_pending_sentence(si: SummaryInputs) -> None:
+def test_t9_insufficient_sample_renders_pending() -> None:
+    si = _inputs(category=None, withheld="insufficient_sample: a block length is >= n/2")
     assert render_summary(si) == PENDING
 
 
@@ -306,22 +568,7 @@ def test_banned_wording_is_refused() -> None:
         render_summary(_inputs(category="identical_cards"), bad)
 
 
-def test_template_sections_are_single_lines(tmp_path: object) -> None:
+def test_template_sections_are_single_lines() -> None:
     sections = report.load_template()
-    assert {"head", "tail", "pending", "gate_failed"} <= set(sections)
+    assert {"head", "tail_single_lead", "tail_rest", "pending", "gate_failed"} <= set(sections)
     assert all("\n" not in v and v for v in sections.values())
-
-
-# --------------------------------------------------------------------------- TODO
-# R1-4 item 7 lists "分歧區段" as a must-say marker for every summary. RC-2070
-# placed it only in reason four (when episodes are too few); the other branches
-# still have no approved slot for it, so this stays a strict xfail until risk
-# decides (strict: an accidental early pass fails the suite).
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="TODO(risk R1-4 item 7): '分歧區段' has an approved slot only in reason four",
-)
-def test_todo_divergence_marker_in_every_summary() -> None:
-    assert "分歧區段" in render_summary(_inputs())
