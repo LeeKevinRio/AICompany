@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ALERT_RULES_HREF } from "../lib/alertRulesAnchor";
 import { ApiError } from "../lib/api";
 import {
   ALERTS_LOAD_ERROR_PREFIX,
@@ -61,7 +62,7 @@ export function AlertStatusStripView({
       <div className="rounded-lg border border-amber-800/60 bg-amber-950/10 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium text-amber-300">{buildAlertsPendingCount(events.length)}</p>
-          <Link href="/settings" className="text-xs text-sky-400 underline hover:text-sky-300">
+          <Link href={ALERT_RULES_HREF} className="text-xs text-sky-400 underline hover:text-sky-300">
             {ALERTS_MANAGE_LINK}
           </Link>
         </div>
@@ -75,7 +76,7 @@ export function AlertStatusStripView({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 bg-neutral-950/40 px-4 py-3">
         <p className="text-sm text-neutral-300">{ALERTS_SCHEDULER_DISABLED}</p>
-        <Link href="/settings" className="text-xs text-sky-400 underline hover:text-sky-300">
+        <Link href={ALERT_RULES_HREF} className="text-xs text-sky-400 underline hover:text-sky-300">
           {ALERTS_MANAGE_LINK}
         </Link>
       </div>
@@ -87,7 +88,7 @@ export function AlertStatusStripView({
     return (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 bg-neutral-950/40 px-4 py-3">
         <p className="text-sm text-neutral-300">{ALERTS_NO_RULES}</p>
-        <Link href="/settings" className="text-xs text-sky-400 underline hover:text-sky-300">
+        <Link href={ALERT_RULES_HREF} className="text-xs text-sky-400 underline hover:text-sky-300">
           {ALERTS_NO_RULES_LINK}
         </Link>
       </div>

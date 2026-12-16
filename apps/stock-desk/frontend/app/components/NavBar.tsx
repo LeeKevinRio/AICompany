@@ -12,6 +12,8 @@ import { useDirectorySearch } from "../lib/queries";
 import {
   DIRECTORY_SEARCH_DEBOUNCE_MS,
   MARKET_PICKER_PROMPT,
+  type PendingMarketPicker,
+  visiblePendingSymbol,
   createDebouncer,
   decideSubmit,
   directorySearchNotice,
@@ -43,7 +45,15 @@ function SymbolSearch() {
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [error, setError] = useState<string | null>(null);
   const [resolving, setResolving] = useState(false);
-  const [pendingMarketSymbol, setPendingMarketSymbol] = useState<string | null>(null);
+  const pathname = usePathname();
+  const [pendingMarket, setPendingMarket] = useState<PendingMarketPicker | null>(null);
+  // The picker belongs to the page it was opened on: after a route change it
+  // is hidden (and dropped, so it cannot reappear on returning to that page).
+  const pendingMarketSymbol = visiblePendingSymbol(pendingMarket, pathname);
+  if (pendingMarket !== null && pendingMarketSymbol === null) setPendingMarket(null);
+  function setPendingMarketSymbol(symbol: string | null) {
+    setPendingMarket(symbol === null ? null : { symbol, pathname });
+  }
   const debouncerRef = useRef(createDebouncer(DIRECTORY_SEARCH_DEBOUNCE_MS));
 
   const search = useDirectorySearch(debouncedQuery, debouncedQuery.length > 0);
