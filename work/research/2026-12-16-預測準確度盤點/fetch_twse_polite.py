@@ -5,7 +5,7 @@ Usage: python -I fetch_twse_polite.py <raw_dir> <yyyymm_from> <yyyymm_to> <max_s
 Saves each month verbatim to <raw_dir>/stock/<sym>/<yyyymm>.json (same layout as
 fetch_twse.py); months already saved with stat == "OK" are skipped. Symbols are
 processed in the given order, months newest first. On HTTP 307 (rate limit) it
-backs off exponentially and widens the spacing; after successes it narrows again.
+backs off exponentially and widens the spacing (55s start, +5s per 307, cap 75s; observed sustainable rate is about 1 request per minute).
 Stops cleanly when max_seconds is reached.
 """
 import json
@@ -40,7 +40,7 @@ def main():
     raw, a, b, budget = Path(sys.argv[1]), sys.argv[2], sys.argv[3], float(sys.argv[4])
     syms = sys.argv[5:]
     t0 = time.time()
-    spacing, backoff = 30.0, 60.0
+    spacing, backoff = 55.0, 60.0
     for sym in syms:
         d = raw / "stock" / sym
         d.mkdir(parents=True, exist_ok=True)
@@ -69,7 +69,7 @@ def main():
                     break
                 except urllib.error.HTTPError as e:
                     print(sym, ym, "HTTP", e.code, "backoff", backoff, flush=True)
-                    spacing = min(spacing * 1.25, 120.0)
+                    spacing = min(spacing + 5.0, 75.0)
                     time.sleep(backoff)
                     backoff = min(backoff * 1.5, 300.0)
                 except Exception as e:
