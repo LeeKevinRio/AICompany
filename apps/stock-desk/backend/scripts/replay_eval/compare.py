@@ -336,6 +336,8 @@ def pooled_p1(
             "divergence_episodes": sum(
                 per_symbol_p1[s][f"lag{lag}"]["divergence_episodes"] for s in symbols
             ),
+            # RC-2086 {D}: summed over the same symbols as {N} (spec revision 3 R3-2)
+            "divergent_days": sum(per_symbol_p1[s][f"lag{lag}"]["divergent_days"] for s in symbols),
             "delta_identically_zero": bool(np.all(pooled == 0)),
         }
     return out

@@ -134,6 +134,47 @@ def years_text(years: float) -> str:
 
 
 # --------------------------------------------------------------------------- summary
+#: Categories that carry the RC-2086 divergence sentence (the others are 0 episodes
+#: by definition, or render no figures at all).
+DIVERGENCE_CATEGORIES = frozenset(
+    {"equivalent", "undetermined", "improve", "improve_small", "worse"}
+)
+SPARSE_PREFIX = "sparse_divergence_episodes"
+
+
+class SummaryInconsistent(ValueError):
+    """RC-2081: the inputs contradict each other; no ``summary.md`` is produced."""
+
+
+@dataclass
+class SymbolFigures:
+    """One symbol's figures for the tail and the endpoint sentence."""
+
+    symbol: str
+    #: Card period; ``None`` for a symbol without any card (RC-2085 / RC-2088).
+    first: str | None
+    last: str | None
+    #: ``{"A": {"lag1": (cagr, mdd), "lag2": ...}, "B": ..., "bh": {"tr": ..., "price": ...}}``.
+    comparison: dict[str, dict[str, tuple[float, float]]] = field(default_factory=dict)
+    #: ``{"A": {"lag1": cagr, "lag2": cagr}, "B": ...}`` at 10 bps slippage.
+    slip10: dict[str, dict[str, float]] = field(default_factory=dict)
+    days_differ: int = 0
+    nonoverlap_n: int = 0
+    #: Sample last day (the end of the span).
+    end: str = ""
+    #: ``(state or None, r60, dd120)`` of R2-1.
+    endpoint: tuple[str | None, float, float] = (None, 0.0, 0.0)
+    post_freeze_days: int | None = None
+
+    def bh_uncertain(self) -> bool:
+        """Follow-card vs total-return Buy & Hold: direction differs between lags."""
+        bh = self.comparison["bh"]["tr"][0]
+        return any(
+            (self.comparison[v]["lag1"][0] > bh) != (self.comparison[v]["lag2"][0] > bh)
+            for v in ("A", "B")
+        )
+
+
 @dataclass
 class SummaryInputs:
     """Everything ``summary.md`` needs; built from ``result.json`` or by T9 directly."""
@@ -147,33 +188,29 @@ class SummaryInputs:
     withheld: str | None = None
     direction_reversed_checked: bool = False
     s1_negative: bool = False
-    #: ``(symbol, first card, last card)`` per symbol.
-    symbols: list[tuple[str, str, str]] = field(default_factory=list)
-    pooled_n: int = 1
+    #: The symbols of the pooled verdict, in order.
+    symbols: list[SymbolFigures] = field(default_factory=list)
+    #: Symbols below the card-span minimum (RC-2085 / RC-2088).
+    excluded: list[SymbolFigures] = field(default_factory=list)
     reviewed: bool = False
     rerun: bool = False
     reviewers: int = 0
     fee_verified: bool = False
     factor_official: bool = False
     unrestorable: int = 0
-    #: ``{"lag1": (pt, lo, hi), "lag2": ...}`` in percentage points per year.
+    #: Pooled ``{"lag1": (pt, lo, hi), "lag2": ...}`` in percentage points per year.
     p1: dict[str, tuple[float, float, float]] = field(default_factory=dict)
-    #: ``{"A": {"lag1": (cagr, mdd), ...}, "B": ..., "bh": {"tr": ..., "price": ...}}``.
-    comparison: dict[str, dict[str, tuple[float, float]]] = field(default_factory=dict)
-    #: ``{"A": {"lag1": cagr, "lag2": cagr}, "B": ...}`` at 10 bps slippage.
-    slip10: dict[str, dict[str, float]] = field(default_factory=dict)
-    bh_uncertain: bool = False
-    days_differ: int = 0
-    nonoverlap_n: int = 0
-    end: str = ""
-    #: ``[(symbol, state or None, r60, dd120)]``.
-    endpoints: list[tuple[str, str | None, float, float]] = field(default_factory=list)
-    post_freeze_days: int | None = None
+    #: Pooled divergence episodes ``{N}`` and divergent days ``{D}`` per lag (RC-2086).
+    episodes: dict[str, int] = field(default_factory=dict)
+    divergent_days: dict[str, int] = field(default_factory=dict)
+    min_episodes: int = 10
     post_freeze_min: int = 252
     years: float = 0.0
-    #: Divergence episodes per lag (summed over the pooled symbols; RC-2070).
-    episodes: dict[str, int] = field(default_factory=dict)
     delta_pp: float = 1.0
+
+    @property
+    def pooled_n(self) -> int:
+        return len(self.symbols)
 
 
 def _sep(t: Mapping[str, str], items: Sequence[str]) -> str:
@@ -189,23 +226,85 @@ def _gate_names(t: Mapping[str, str], failed: Sequence[str]) -> list[str] | None
     return list(dict.fromkeys(t[f"gate_{k}"] for k in ordered))
 
 
-def _is_pending(si: SummaryInputs) -> bool:
-    """Branches that still have no approved wording render only ``pending``.
+def _periods(t: Mapping[str, str], symbols: Sequence[SymbolFigures]) -> str:
+    """``0050（卡片期間 …～…）、2330（沒有卡片）`` (RC-2085 / RC-2088)."""
+    return _sep(
+        t,
+        [
+            t["symbol_period"].format(symbol=s.symbol, first=s.first, last=s.last)
+            if s.first is not None
+            else t["symbol_no_cards"].format(symbol=s.symbol)
+            for s in symbols
+        ],
+    )
 
-    The worse-side symbol guard has no reason sentence in final text 3 or in
-    RC-2070..2072; a run without any eligible symbol has no category at all.
+
+def check_consistency(si: SummaryInputs) -> None:
+    """RC-2081: refuse inputs that would make the summary say something untrue."""
+    problems: list[str] = []
+    if si.phase == 0 and not si.provisional:
+        problems.append("phase 0 must be provisional (【暫定結果】)")
+    names = [s.symbol for s in [*si.symbols, *si.excluded]]
+    if si.phase == 0 and names and names != ["0050"]:
+        problems.append(f"phase 0 is 0050 only, got {names}")
+    if si.category == "identical_cards":
+        if any(s.days_differ for s in si.symbols):
+            problems.append("identical_cards with card days that differ")
+        if any(_ab_differ(s) for s in si.symbols):
+            problems.append("identical_cards with different A / B figures")
+        if si.direction_reversed_checked:
+            problems.append("identical_cards cannot carry the reversed-direction sentence")
+    if si.category == "identical_positions":
+        if sum(s.days_differ for s in si.symbols) <= 0:
+            problems.append("identical_positions needs card days that differ")
+        if any(si.episodes.get(k, 0) for k in ("lag1", "lag2")):
+            problems.append("identical_positions needs 0 divergence episodes")
+        if any(_ab_differ(s) for s in si.symbols):
+            problems.append("identical_positions with different A / B figures")
+    guards = [
+        r for r in si.reasons if r in ("reason3_symbol_guard_improve", "guard_worse_symmetric")
+    ]
+    if guards:
+        pooled = {s.symbol for s in si.symbols}
+        if len(guards) > 1:
+            problems.append("reasons three and five are mutually exclusive")
+        if si.pooled_n < 2 or not si.guard_symbols or not set(si.guard_symbols) <= pooled:
+            problems.append("a symbol guard needs >= 2 pooled symbols containing guard_symbols")
+    if si.category in DIVERGENCE_CATEGORIES and si.episodes:
+        sparse = any(r.startswith(SPARSE_PREFIX) for r in si.reasons)
+        if sparse != (min(si.episodes["lag1"], si.episodes["lag2"]) < si.min_episodes):
+            problems.append("reason four must appear exactly when min(N1, N2) < 10")
+    if si.pooled_n > 1 and len({s.end for s in si.symbols}) > 1:
+        problems.append("pooled symbols end on different days")
+    if problems:
+        raise SummaryInconsistent("; ".join(problems))
+
+
+def _ab_differ(s: SymbolFigures) -> bool:
+    return s.comparison.get("A") != s.comparison.get("B") or s.slip10.get("A") != s.slip10.get("B")
+
+
+def _is_pending(si: SummaryInputs) -> bool:
+    """Branches without approved wording render only ``pending``.
+
+    Left today: a category withheld for an insufficient sample (qa M3) and any
+    other withheld reason not covered below; unknown gate codes are handled by
+    the gate-failure branch.
     """
-    if si.withheld is not None and si.withheld.startswith("direction_reversed"):
+    if si.withheld is not None and si.withheld.startswith(("direction_reversed", "no symbol")):
         return False
-    if si.category is None:
-        return True
-    return "guard_worse_symmetric" in si.reasons
+    return si.category is None
 
 
 def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None) -> str:
-    """Render ``summary.md`` for one result (only template text, numbers filled in)."""
+    """Render ``summary.md`` (template text only, numbers filled in).
+
+    Raises :class:`SummaryInconsistent` (RC-2081) before rendering anything
+    when the inputs contradict each other.
+    """
     t = template if template is not None else load_template()
-    mark = t["provisional_mark"] if si.provisional else ""
+    check_consistency(si)
+    mark = t["provisional_mark"] if si.provisional or si.phase == 0 else ""
     if si.failed_gates:
         names = _gate_names(t, si.failed_gates)
         if names is None:
@@ -213,14 +312,18 @@ def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None)
         return _checked(mark + t["gate_failed"].format(failed=_sep(t, names)))
     if si.withheld is not None and si.withheld.startswith("direction_reversed"):
         return _checked(t["direction_reversed_withheld"])
+    if si.withheld is not None and si.withheld.startswith("no symbol"):
+        return _checked(mark + t["no_eligible"].format(symbols_periods=_periods(t, si.excluded)))
     if _is_pending(si):
         return _checked(t["pending"])
     head = mark + t["head"].format(
-        symbols_periods=_sep(
-            t,
-            [t["symbol_period"].format(symbol=s, first=f, last=last) for s, f, last in si.symbols],
-        ),
+        symbols_periods=_periods(t, si.symbols),
         pooled_clause=t["pooled_clause"].format(n=si.pooled_n) if si.pooled_n > 1 else "",
+        excluded_clause=(
+            t["excluded_clause"].format(symbols_periods=_periods(t, si.excluded))
+            if si.excluded
+            else ""
+        ),
         review_status=(
             t["review_reviewed"].format(
                 rerun=t["rerun_yes"] if si.rerun else t["rerun_no"], n=si.reviewers
@@ -259,24 +362,31 @@ def _numbers(si: SummaryInputs) -> dict[str, str]:
 
 def _category_sentence(si: SummaryInputs, t: Mapping[str, str]) -> str:
     cat = si.category
+    multi = si.pooled_n > 1
     if cat == "identical_cards":
         return t["category_identical_cards"]
     if cat == "identical_positions":
-        return t["category_identical_positions"].format(d=si.days_differ)
+        d = sum(s.days_differ for s in si.symbols)
+        if multi:
+            return t["category_identical_positions_multi"].format(d=d, n=si.pooled_n)
+        return t["category_identical_positions"].format(d=d)
     n = _numbers(si)
-    names = _sep(t, [s for s, _f, _l in si.symbols])
-    period = f"{min(f for _s, f, _l in si.symbols)}～{max(last for _s, _f, last in si.symbols)}"
+    if multi:
+        where = t["where_multi"].format(symbols_periods=_periods(t, si.symbols), n=si.pooled_n)
+    else:
+        only = si.symbols[0]
+        where = t["where_single"].format(symbols=only.symbol, period=f"{only.first}～{only.last}")
     if cat == "equivalent":
         return t["category_equivalent"].format(**n)
     if cat == "undetermined":
         rs = []
-        if any(r.startswith("sparse_divergence_episodes") for r in si.reasons):
+        if any(r.startswith(SPARSE_PREFIX) for r in si.reasons):
             # RC-2070: reason four always comes first.
             rs.append(
                 t["reason4"].format(
                     n1=si.episodes["lag1"],
                     n2=si.episodes["lag2"],
-                    multi=t["reason4_multi"].format(n=si.pooled_n) if si.pooled_n > 1 else "",
+                    multi=t["reason4_multi"].format(n=si.pooled_n) if multi else "",
                 )
             )
         if "reason1_interval_spans_0_and_beyond_delta" in si.reasons:
@@ -285,64 +395,132 @@ def _category_sentence(si: SummaryInputs, t: Mapping[str, str]) -> str:
             rs.append(t["reason2"])
         if "reason3_symbol_guard_improve" in si.reasons:
             rs.append(t["reason3"].format(symbols=_sep(t, si.guard_symbols)))
+        if "guard_worse_symmetric" in si.reasons:  # RC-2087: reason five, last
+            rs.append(t["reason5"].format(symbols=_sep(t, si.guard_symbols)))
         return t["category_undetermined"].format(reasons=t["reason_separator"].join(rs), **n)
     if cat in {"improve", "improve_small"}:
         return t["category_improve"].format(
-            symbols=names,
-            period=period,
+            where=where,
             small_clause=t["improve_small_clause"] if cat == "improve_small" else "",
             s1_clause=t["s1_negative_clause"] if si.s1_negative else "",
             **n,
         )
     if cat == "worse":
-        return t["category_worse"].format(symbols=names, period=period, **n)
+        return t["category_worse"].format(where=where, **n)
     raise ValueError(f"no sentence for category {cat!r}")
 
 
+def _figures(s: SymbolFigures) -> dict[str, str]:
+    c = s.comparison
+    return {
+        "a_lag1_cagr": pct(c["A"]["lag1"][0]),
+        "a_lag1_mdd": pct(c["A"]["lag1"][1]),
+        "a_lag2_cagr": pct(c["A"]["lag2"][0]),
+        "a_lag2_mdd": pct(c["A"]["lag2"][1]),
+        "b_lag1_cagr": pct(c["B"]["lag1"][0]),
+        "b_lag1_mdd": pct(c["B"]["lag1"][1]),
+        "b_lag2_cagr": pct(c["B"]["lag2"][0]),
+        "b_lag2_mdd": pct(c["B"]["lag2"][1]),
+        "bh_tr_cagr": pct(c["bh"]["tr"][0]),
+        "bh_tr_mdd": pct(c["bh"]["tr"][1]),
+        "bh_price_cagr": pct(c["bh"]["price"][0]),
+        "bh_price_mdd": pct(c["bh"]["price"][1]),
+        "a_slip_lag1": pct(s.slip10["A"]["lag1"]),
+        "a_slip_lag2": pct(s.slip10["A"]["lag2"]),
+        "b_slip_lag1": pct(s.slip10["B"]["lag1"]),
+        "b_slip_lag2": pct(s.slip10["B"]["lag2"]),
+    }
+
+
 def _tail(si: SummaryInputs, t: Mapping[str, str]) -> str:
-    c = si.comparison
-    triggered = [e for e in si.endpoints if e[1] is not None]
-    if triggered:
-        state = "sharp_drop" if any(e[1] == "sharp_drop" for e in triggered) else "sharp_rise"
-        readings = [
-            t["endpoint_reading"].format(r60=pct_number(r60), dd120=pct_number(dd120))
-            for _s, _st, r60, dd120 in si.endpoints
-        ]
-        if len(si.endpoints) > 1:
-            readings = [
-                t["endpoint_reading_symbol"].format(symbol=e[0], reading=r)
-                for e, r in zip(si.endpoints, readings, strict=True)
-            ]
+    multi = si.pooled_n > 1
+    days_differ = sum(s.days_differ for s in si.symbols)
+    nonoverlap = sum(s.nonoverlap_n for s in si.symbols)
+    if multi:  # RC-2083: every symbol listed, nothing pooled
+        uncertain = [s.symbol for s in si.symbols if s.bh_uncertain()]
+        lead = (
+            t["multi_compare_lead"]
+            + "".join(
+                t["multi_compare_item"].format(symbol=s.symbol, **_figures(s)) for s in si.symbols
+            )
+            + t["multi_compare_disclaimer"]
+            + (t["multi_bh_uncertain"].format(symbols=_sep(t, uncertain)) if uncertain else "")
+            + t["multi_slip_lead"]
+            + t["multi_item_separator"].join(
+                t["multi_slip_item"].format(symbol=s.symbol, **_figures(s)) for s in si.symbols
+            )
+            + t["multi_cards"].format(
+                days_differ=days_differ, nonoverlap_n=nonoverlap, n=si.pooled_n
+            )
+        )
+    else:
+        only = si.symbols[0]
+        lead = t["tail_single_lead"].format(
+            bh_uncertain=t["bh_uncertain"] if only.bh_uncertain() else "",
+            days_differ=days_differ,
+            nonoverlap_n=nonoverlap,
+            **_figures(only),
+        )
+    divergence = ""
+    if si.category in DIVERGENCE_CATEGORIES:  # RC-2086
+        dmulti = t["divergence_multi"].format(n=si.pooled_n) if multi else ""
+        if any(r.startswith(SPARSE_PREFIX) for r in si.reasons):
+            divergence = t["divergence_short"].format(
+                d1=si.divergent_days["lag1"], d2=si.divergent_days["lag2"], multi=dmulti
+            )
+        else:
+            divergence = t["divergence_full"].format(
+                n1=si.episodes["lag1"],
+                d1=si.divergent_days["lag1"],
+                n2=si.episodes["lag2"],
+                d2=si.divergent_days["lag2"],
+                multi=dmulti,
+            )
+    return lead + divergence + _tail_rest(si, t)
+
+
+def _tail_rest(si: SummaryInputs, t: Mapping[str, str]) -> str:
+    multi = si.pooled_n > 1
+    triggered = [s for s in si.symbols if s.endpoint[0] is not None]
+    if triggered and multi:  # RC-2082: every symbol, triggered or not
+        states = {
+            "sharp_drop": t["endpoint_multi_drop"],
+            "sharp_rise": t["endpoint_multi_rise"],
+            None: t["endpoint_multi_none"],
+        }
+        endpoint = (
+            t["endpoint_multi_lead"]
+            + t["multi_item_separator"].join(
+                t["endpoint_multi_item"].format(
+                    symbol=s.symbol,
+                    state=states[s.endpoint[0]],
+                    reading=t["endpoint_reading"].format(
+                        r60=pct_number(s.endpoint[1]), dd120=pct_number(s.endpoint[2])
+                    ),
+                )
+                for s in si.symbols
+            )
+            + t["endpoint_multi_end"]
+        )
+    elif triggered:
+        only = triggered[0]
         endpoint = t["endpoint_triggered"].format(
-            state=t["endpoint_sharp_drop" if state == "sharp_drop" else "endpoint_sharp_rise"],
-            reading=t["reason_separator"].join(readings),
+            state=t[
+                "endpoint_sharp_drop" if only.endpoint[0] == "sharp_drop" else "endpoint_sharp_rise"
+            ],
+            reading=t["endpoint_reading"].format(
+                r60=pct_number(only.endpoint[1]), dd120=pct_number(only.endpoint[2])
+            ),
         )
     else:
         endpoint = t["endpoint_generic"]
-    short = si.post_freeze_days is None or si.post_freeze_days < si.post_freeze_min
-    return t["tail"].format(
-        a_lag1_cagr=pct(c["A"]["lag1"][0]),
-        a_lag1_mdd=pct(c["A"]["lag1"][1]),
-        a_lag2_cagr=pct(c["A"]["lag2"][0]),
-        a_lag2_mdd=pct(c["A"]["lag2"][1]),
-        b_lag1_cagr=pct(c["B"]["lag1"][0]),
-        b_lag1_mdd=pct(c["B"]["lag1"][1]),
-        b_lag2_cagr=pct(c["B"]["lag2"][0]),
-        b_lag2_mdd=pct(c["B"]["lag2"][1]),
-        bh_tr_cagr=pct(c["bh"]["tr"][0]),
-        bh_tr_mdd=pct(c["bh"]["tr"][1]),
-        bh_price_cagr=pct(c["bh"]["price"][0]),
-        bh_price_mdd=pct(c["bh"]["price"][1]),
-        bh_uncertain=t["bh_uncertain"] if si.bh_uncertain else "",
-        a_slip_lag1=pct(si.slip10["A"]["lag1"]),
-        a_slip_lag2=pct(si.slip10["A"]["lag2"]),
-        b_slip_lag1=pct(si.slip10["B"]["lag1"]),
-        b_slip_lag2=pct(si.slip10["B"]["lag2"]),
-        days_differ=si.days_differ,
-        nonoverlap_n=si.nonoverlap_n,
-        end=si.end,
+    days = [s.post_freeze_days for s in si.symbols]
+    post_n = None if any(d is None for d in days) else min(d for d in days if d is not None)
+    short = post_n is None or post_n < si.post_freeze_min
+    return t["tail_rest"].format(
+        end=max(s.end for s in si.symbols),
         endpoint=endpoint,
-        post_freeze=t["post_freeze_short"].format(n=si.post_freeze_days or 0) if short else "",
+        post_freeze=t["post_freeze_short"].format(n=post_n or 0) if short else "",
         phase0=t["phase0"].format(years=years_text(si.years)) if si.phase == 0 else "",
     )
 
@@ -356,6 +534,34 @@ def _checked(text: str) -> str:
     if hits:
         raise BannedWording(f"banned wording in summary: {hits}")
     return text + "\n"
+
+
+def _symbol_figures(sym: str, entry: Mapping[str, Any]) -> SymbolFigures:
+    fa, fb, bh = entry["A"]["follow_card"], entry["B"]["follow_card"], entry["buy_and_hold"]
+
+    def cm(blk: Mapping[str, Any]) -> tuple[float, float]:
+        return (float(blk["cagr"]), float(blk["max_drawdown"]))
+
+    ep = entry["endpoint"]
+    return SymbolFigures(
+        symbol=sym,
+        first=entry["A"]["first_card"],
+        last=entry["A"]["last_card"],
+        comparison={
+            "A": {k: cm(fa[k]["slip0"]["tr"]) for k in ("lag1", "lag2")},
+            "B": {k: cm(fb[k]["slip0"]["tr"]) for k in ("lag1", "lag2")},
+            "bh": {"tr": cm(bh["tr"]), "price": cm(bh["price"])},
+        },
+        slip10={
+            "A": {k: float(fa[k]["slip10"]["tr"]["cagr"]) for k in ("lag1", "lag2")},
+            "B": {k: float(fb[k]["slip10"]["tr"]["cagr"]) for k in ("lag1", "lag2")},
+        },
+        days_differ=int(entry["disagreement"]["days_differ"]),
+        nonoverlap_n=int(entry["disagreement"]["nonoverlap_n_h20"]),
+        end=entry["span"][1],
+        endpoint=(ep["triggered"], float(ep["r60"]), float(ep["dd120"])),
+        post_freeze_days=int(entry["post_freeze_trading_days"]),
+    )
 
 
 def summary_inputs(result: Mapping[str, Any], run_info: Mapping[str, Any]) -> SummaryInputs:
@@ -381,54 +587,31 @@ def summary_inputs(result: Mapping[str, Any], run_info: Mapping[str, Any]) -> Su
         factor_official=bool(run_info["factor_official"]),
         delta_pp=float(run_info["delta_pp"]),
         post_freeze_min=int(run_info["post_freeze_min"]),
+        min_episodes=int(run_info.get("min_episodes", 10)),
     )
-    if failed or si.category is None:
+    per = result.get("per_symbol", {})
+    pooled_doc = result.get("pooled", {})
+    excluded = list(pooled_doc.get("descriptive_only_symbols", []))
+    si.excluded = [_symbol_figures(s, per[s]) for s in excluded if s in per]
+    if failed or (si.category is None and si.withheld is None):
         return si
-    syms = list(result["pooled"]["symbols"])
-    per = result["per_symbol"]
-    si.symbols = [(s, per[s]["A"]["first_card"], per[s]["A"]["last_card"]) for s in syms]
-    si.pooled_n = len(syms)
+    eligible = list(pooled_doc.get("eligible_symbols", pooled_doc.get("symbols", [])))
+    si.symbols = [_symbol_figures(s, per[s]) for s in eligible]
+    if not si.symbols:
+        return si
     si.unrestorable = sum(
         1
-        for s in syms
+        for s in eligible
         for x in per[s]["corporate_actions"]
         if x["kind"] == "div" and not x["usable"]
     )
-    pooled = result["pooled"]["P1"]
+    pooled = pooled_doc["P1"]
     si.p1 = {
         k: (pooled[k]["point_pp_per_year"], *pooled[k]["ci95_envelope"]) for k in ("lag1", "lag2")
     }
     si.episodes = {k: int(pooled[k]["divergence_episodes"]) for k in ("lag1", "lag2")}
-    first = per[syms[0]]
-    fa, fb, bh = first["A"]["follow_card"], first["B"]["follow_card"], first["buy_and_hold"]
-
-    def cm(blk: Mapping[str, Any]) -> tuple[float, float]:
-        return (float(blk["cagr"]), float(blk["max_drawdown"]))
-
-    si.comparison = {
-        "A": {k: cm(fa[k]["slip0"]["tr"]) for k in ("lag1", "lag2")},
-        "B": {k: cm(fb[k]["slip0"]["tr"]) for k in ("lag1", "lag2")},
-        "bh": {"tr": cm(bh["tr"]), "price": cm(bh["price"])},
-    }
-    si.slip10 = {
-        "A": {k: float(fa[k]["slip10"]["tr"]["cagr"]) for k in ("lag1", "lag2")},
-        "B": {k: float(fb[k]["slip10"]["tr"]["cagr"]) for k in ("lag1", "lag2")},
-    }
-    bh_cagr = bh["tr"]["cagr"]
-    si.bh_uncertain = any(
-        (fv["lag1"]["slip0"]["tr"]["cagr"] > bh_cagr)
-        != (fv["lag2"]["slip0"]["tr"]["cagr"] > bh_cagr)
-        for fv in (fa, fb)
-    )
-    si.days_differ = sum(per[s]["disagreement"]["days_differ"] for s in syms)
-    si.nonoverlap_n = sum(per[s]["disagreement"]["nonoverlap_n_h20"] for s in syms)
-    si.end = max(per[s]["span"][1] for s in syms)
-    si.endpoints = [
-        (s, per[s]["endpoint"]["triggered"], per[s]["endpoint"]["r60"], per[s]["endpoint"]["dd120"])
-        for s in syms
-    ]
-    si.post_freeze_days = min(per[s]["post_freeze_trading_days"] for s in syms)
-    a0 = first["A"]
+    si.divergent_days = {k: int(pooled[k]["divergent_days"]) for k in ("lag1", "lag2")}
+    a0 = per[eligible[0]]["A"]
     si.years = (pd.Timestamp(a0["last_card"]) - pd.Timestamp(a0["first_card"])).days / 365.25
     return si
 

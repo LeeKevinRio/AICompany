@@ -368,6 +368,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         "factor_official": main_source == "official",
         "delta_pp": p.delta_pp,
         "post_freeze_min": p.post_freeze_n_min,
+        "min_episodes": p.min_episodes,
     }
     if not gates["all_passed"] or not two:
         verdict_inputs = compare.VerdictInputs(

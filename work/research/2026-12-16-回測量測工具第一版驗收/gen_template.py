@@ -16,7 +16,7 @@ def must_replace(s, old, new):
 
 head = inner(L(113))
 head = must_replace(head, "{暫定時：【暫定結果】}", "")
-head = must_replace(head, "{各標的與各自的卡片期間}{多標的時：，{n} 檔等權合併判定}", "{symbols_periods}{pooled_clause}")
+head = must_replace(head, "{各標的與各自的卡片期間}{多標的時：，{n} 檔等權合併判定}", "{symbols_periods}{pooled_clause}{excluded_clause}")
 head = must_replace(head, "{品管尚未審查／品管已審查，{已／未}重跑程式，{n} 位審查者}", "{review_status}")
 head = must_replace(head, "手續費率{已查證／尚未查證}", "手續費率{fee_status}")
 head = must_replace(head, "{證交所官方資料／近似估計}{有無法還原時：，其中 {k} 次除息無法還原，當作沒有除息處理}", "{factor_source}{unrestorable_clause}")
@@ -30,7 +30,7 @@ cat_und = must_replace(cat_und, "{理由，符合幾項就列幾項，以『；�
 r1 = inner(L(119)); r2 = inner(L(120)); r3 = inner(L(121))
 r3 = must_replace(r3, "{標的}", "{symbols}")
 cat_imp = inner(L(122))
-cat_imp = must_replace(cat_imp, "{標的}、{期間}", "{symbols}、{period}")
+cat_imp = must_replace(cat_imp, "在 {標的}、{期間} 上，", "{where}")
 cat_imp = must_replace(cat_imp, "{|pt1|}", "{abs_pt1}")
 cat_imp = must_replace(cat_imp, "{|pt2|}", "{abs_pt2}")
 small = cat_imp[cat_imp.index("{幅度小時：") + len("{幅度小時："):]
@@ -40,7 +40,7 @@ s1neg = cat_imp[cat_imp.index("{S1 點估計 < 0 時：") + len("{S1 點估計 <
 s1neg = s1neg[: s1neg.index("}")]
 cat_imp = must_replace(cat_imp, "{S1 點估計 < 0 時：" + s1neg + "}", "{s1_clause}")
 cat_worse = inner(L(123))
-cat_worse = must_replace(cat_worse, "{標的}、{期間}", "{symbols}、{period}")
+cat_worse = must_replace(cat_worse, "在 {標的}、{期間} 上，", "{where}")
 cat_worse = must_replace(cat_worse, "{|pt1|}", "{abs_pt1}")
 cat_worse = must_replace(cat_worse, "{|pt2|}", "{abs_pt2}")
 line124 = L(124)
@@ -88,6 +88,9 @@ trig = must_replace(trig, "{量化讀數}", "{reading}")
 postf = must_replace(postf, "{N}", "{n}")
 ph0 = must_replace(ph0, "{y}", "{years}")
 assert "{a}" not in tail and "{b}" not in tail
+split_at = tail.index("樣本最後一天是")
+tail_single_lead, tail_rest = tail[:split_at], tail[split_at:]
+assert tail_single_lead.endswith("約 {nonoverlap_n} 筆。")
 
 # R2-1 reading format lives in the spec revision 2 (line given as argv[2])
 spec = Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
@@ -120,12 +123,104 @@ names["V7"] = gate_name(36, "V7")
 names["V8"] = gate_name(37, "V8")
 assert names["V8"] == names["V1"]
 
+# ---- RC-2080..2091 (argv[5])
+rc8 = Path(sys.argv[5]).read_text(encoding="utf-8").splitlines()
+E = lambda n: rc8[n - 1]
+# RC-2082 multi-symbol endpoint (line 72)
+ep = inner(E(72))
+assert ep.startswith("各標的的終點：")
+ep_states, whole = cut(ep, "{標的}：{")
+ep_item_src = "{標的}：{" + ep_states + "}（{量化讀數}）"
+assert ep.count(ep_item_src) == 1
+ep_lead = ep[: ep.index(ep_item_src)]
+after = ep[ep.index(ep_item_src) + len(ep_item_src):]
+ep_sep_src, whole = cut(after, "{")
+assert ep_sep_src == "；下一標的同格式"
+ep_end = after[len(whole):]
+st_drop, st_rise, st_none = ep_states.split("／")
+# RC-2083 multi-symbol comparison (line 84)
+cmp_ = inner(E(84))
+lead_end = cmp_.index("{標的} 改前：")
+cmp_lead = cmp_[:lead_end]
+rest = cmp_[lead_end:]
+item_end = rest.index("{下一標的同格式，每檔以『。』結束}")
+cmp_item = rest[:item_end]
+rest = rest[item_end + len("{下一標的同格式，每檔以『。』結束}"):]
+disc_end = rest.index("{任一標的符合原條件時：")
+cmp_disc = rest[:disc_end]
+unc, whole = cut(rest, "{任一標的符合原條件時：")
+rest = rest[disc_end + len(whole):]
+unc = must_replace(unc, "{符合的標的，以『、』連接}", "{symbols}")
+slip_lead_end = rest.index("{標的} 改前 {x}")
+slip_lead = rest[:slip_lead_end]
+rest = rest[slip_lead_end:]
+slip_item_end = rest.index("{；下一標的同格式}")
+slip_item = rest[:slip_item_end]
+cards_multi = rest[slip_item_end + len("{；下一標的同格式}"):]
+for a, b in (("{標的}", "{symbol}"),):
+    cmp_item = must_replace(cmp_item, a, b)
+    slip_item = must_replace(slip_item, a, b)
+for a, b in (
+    ("改前：訊號日收盤成交 {a}／{b}，次一交易日收盤成交 {a}／{b}", "改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}"),
+    ("改後：訊號日收盤成交 {a}／{b}，次一交易日收盤成交 {a}／{b}", "改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}"),
+    ("一直抱著：含息 {a}／{b}，不含息 {a}／{b}", "一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}"),
+):
+    cmp_item = must_replace(cmp_item, a, b)
+slip_item = must_replace(slip_item, "改前 {x}／{y}，改後 {x}／{y}", "改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}")
+cards_multi = must_replace(cards_multi, "{d}", "{days_differ}")
+cards_multi = must_replace(cards_multi, "約 {n} 筆", "約 {nonoverlap_n} 筆")
+cards_multi = must_replace(cards_multi, "{檔數}", "{n}")
+assert cmp_disc == "一直抱著只是對照基準，不是建議，而且沒有扣成本。"
+# RC-2084 (lines 89, 92)
+l89 = E(89)
+q = [x.split("」")[0] for x in l89.split("「")[1:]]
+assert q[0] == "在 {標的}、{期間} 上，"
+where_multi = q[1]
+where_multi = must_replace(where_multi, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
+where_multi = must_replace(where_multi, "{檔數}", "{n}")
+l92 = E(92)
+q92 = [x.split("」")[0] for x in l92.split("「")[1:]]
+pos_multi = must_replace(cat_pos, q92[0], q92[1])
+pos_multi = must_replace(pos_multi, "{檔數}", "{n}")
+# RC-2085 (lines 98, 100)
+excl = inner(E(98))
+assert excl.startswith("{有標的未達卡片期間門檻時：") and excl.endswith("}")
+excl = excl[len("{有標的未達卡片期間門檻時："):-1]
+excl = must_replace(excl, "{標的}（卡片期間 {起}～{迄}）{、…}", "{symbols_periods}")
+l100 = E(100)
+no_cards = l100[l100.index("「") + 1: l100.index("」")]
+no_cards = must_replace(no_cards, "{標的}", "{symbol}")
+# RC-2086 (lines 109, 111)
+div_full = inner(E(109))
+div_multi, whole = cut(div_full, "{多標的時：")
+div_full = must_replace(div_full, whole, "{multi}")
+div_short = inner(E(111))
+div_multi2, whole = cut(div_short, "{多標的時：")
+div_short = must_replace(div_short, whole, "{multi}")
+assert div_multi == div_multi2
+div_multi = must_replace(div_multi, "{檔數}", "{n}")
+for a, b in (("{N1}", "{n1}"), ("{N2}", "{n2}"), ("{D1}", "{d1}"), ("{D2}", "{d2}")):
+    div_full = must_replace(div_full, a, b)
+for a, b in (("{D1}", "{d1}"), ("{D2}", "{d2}")):
+    div_short = must_replace(div_short, a, b)
+# RC-2087 (line 119)
+r5 = inner(E(119))
+r5 = must_replace(r5, "{標的}", "{symbols}")
+# RC-2088 (lines 127, 129)
+noelig = inner(E(127))
+noelig = must_replace(noelig, "{暫定時：【暫定結果】}", "")
+noelig = must_replace(noelig, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
+l129 = E(129)
+assert l129[l129.index("「") + 1: l129.index("」")] == "{標的}（沒有卡片）"
+
 sections = [
     ("provisional_mark", "【暫定結果】"),
     ("head", head),
     ("symbol_period", "{symbol}（卡片期間 {first}～{last}）"),
     ("list_separator", "、"),
     ("pooled_clause", "，{n} 檔等權合併判定"),
+    ("excluded_clause", excl),
+    ("symbol_no_cards", no_cards),
     ("review_not_reviewed", "品管尚未審查"),
     ("review_reviewed", "品管已審查，{rerun}重跑程式，{n} 位審查者"),
     ("rerun_yes", "已"),
@@ -137,6 +232,7 @@ sections = [
     ("unrestorable_clause", "，其中 {k} 次除息無法還原，當作沒有除息處理"),
     ("category_identical_cards", cat_identical),
     ("category_identical_positions", cat_pos),
+    ("category_identical_positions_multi", pos_multi),
     ("category_equivalent", cat_equiv),
     ("category_undetermined", cat_und),
     ("reason_separator", "；"),
@@ -145,6 +241,9 @@ sections = [
     ("reason1", r1),
     ("reason2", r2),
     ("reason3", r3),
+    ("reason5", r5),
+    ("where_single", "在 {symbols}、{period} 上，"),
+    ("where_multi", where_multi),
     ("category_improve", cat_imp),
     ("improve_small_clause", small),
     ("s1_negative_clause", s1neg),
@@ -162,16 +261,34 @@ sections = [
     ("gate_V6", names["V6"]),
     ("gate_V7", names["V7"]),
     ("gate_V8", names["V8"]),
-    ("tail", tail),
+    ("tail_single_lead", tail_single_lead),
+    ("multi_compare_lead", cmp_lead),
+    ("multi_compare_item", cmp_item),
+    ("multi_compare_disclaimer", cmp_disc),
+    ("multi_bh_uncertain", unc),
+    ("multi_slip_lead", slip_lead),
+    ("multi_slip_item", slip_item),
+    ("multi_item_separator", "；"),
+    ("multi_cards", cards_multi),
+    ("divergence_full", div_full),
+    ("divergence_short", div_short),
+    ("divergence_multi", div_multi),
+    ("tail_rest", tail_rest),
     ("bh_uncertain", bh_unc),
     ("endpoint_triggered", trig),
     ("endpoint_sharp_drop", "急跌"),
     ("endpoint_sharp_rise", "急漲"),
     ("endpoint_reading", reading),
-    ("endpoint_reading_symbol", "{symbol}：{reading}"),
+    ("endpoint_multi_lead", ep_lead),
+    ("endpoint_multi_item", "{symbol}：{state}（{reading}）"),
+    ("endpoint_multi_drop", st_drop),
+    ("endpoint_multi_rise", st_rise),
+    ("endpoint_multi_none", st_none),
+    ("endpoint_multi_end", ep_end),
     ("endpoint_generic", generic),
     ("post_freeze_short", postf),
     ("phase0", ph0),
+    ("no_eligible", noelig),
     ("pending", "此分支的摘要句型尚待風控核定，暫不提供摘要。"),
 ]
 hdr = [
@@ -179,7 +296,9 @@ hdr = [
     "# Fixed text is risk-compliance final text 3 (RC-2050..2060), sliced verbatim from",
     "# the risk review 回測量測工具摘要字面審-RC2050起 (2026-12-16) lines 113-128, and",
     "# RC-2070..2072 sliced from the risk review Phase0說明與分支句型-RC2070起 (2026-12-16)",
-    "# lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names),",
+    "# lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names), and",
+    "# RC-2082..2088 sliced from the risk review T9渲染樣本核對-RC2080起 (2026-12-16)",
+    "# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129,",
     "# plus the R2-1 reading format and the R2-4 pending sentence of the spec.",
     "# {name} fields are filled by report.py. Changing any character needs a new risk",
     "# review (RC-2050 / RC-2059); tests pin this file's sha256.",
