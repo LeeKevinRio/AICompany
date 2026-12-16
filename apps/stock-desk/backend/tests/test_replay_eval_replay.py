@@ -374,3 +374,20 @@ def test_qa1_v8_fails_when_nothing_is_detected(tmp_path: Path) -> None:
     v8 = checks.gate_v8(h.replayer(), st, tx, h.SPECS, full.events, list(full.cards["A"].index))
     assert v8["x_days_tested"] == [] and v8["detected_on"] == []
     assert v8["passed"] is False and v8["v1_assertion_also_stops_leaky_run"] is None
+
+
+def test_official_event_uses_its_own_previous_close() -> None:
+    """Check (c) may fail (official 前收 != STOCK_DAY close); the factor still uses the former."""
+    ev = Event(
+        date=pd.Timestamp("2024-01-05"),
+        kind="div",
+        usable=True,
+        f=0.97,
+        f_dec=Decimal("0.97") / Decimal("1.00"),
+        ref_dec=Decimal("0.97"),
+        prev_close_s="120.50",
+        factor_previous_close="1.00",
+    )
+    dividend = paths.to_dividend_event(ev, "X", h.AS_OF)
+    assert dividend.previous_close == Decimal("1.00")
+    assert dividend.adjustment_factor == ev.f_dec

@@ -17,6 +17,7 @@ and the pin is updated together with that review.
 from __future__ import annotations
 
 import itertools
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -31,8 +32,8 @@ from scripts.replay_eval.report import (
 )
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110, RC-2120/2121/2123, RC-2140).
-TEMPLATE_SHA256 = "e731cc920b2c3a3890fe7ed783b1b13dd966384942dd5cc63507322735b473ec"
+#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110, RC-2120..2123, RC-2140/2153).
+TEMPLATE_SHA256 = "08548bd0f70ed5adfa3823c52a2ed90414c0c8d6dce10688c0e286b48a210053"
 MINUS = "−"
 MUST_SAY = (
     "不代表未來",
@@ -847,7 +848,6 @@ def via_decide(
     insufficient: bool = False,
     official: bool = False,
     phase: int | None = None,
-    enforce_banned: bool = True,
 ) -> str:
     """Render the summary of a synthetic run, routing the verdict through decide."""
     from scripts.replay_eval import compare
@@ -907,7 +907,7 @@ def via_decide(
         "fee_verified": False, "factor_official": official, "delta_pp": 1.0,
         "post_freeze_min": 252, "min_episodes": 10, "min_card_span_days": 730,
     }  # fmt: skip
-    return render_summary(report.summary_inputs(doc, run_info), enforce_banned=enforce_banned)
+    return render_summary(report.summary_inputs(doc, run_info))
 
 
 LONG = MULTI_PERIOD
@@ -963,26 +963,25 @@ def test_rc2120_groups_in_the_opening_clause() -> None:
 
 
 def test_rc2121_all_excluded_with_official_groups() -> None:
-    only_g3 = via_decide([], [(_f("0050"), G3)], official=True, phase=0, enforce_banned=False)
+    only_g3 = via_decide([], [(_f("0050"), G3)], official=True, phase=0)
     assert only_g3 == (
         "【暫定結果】這次量測沒有任何標的可以參與判定：0050（卡片期間 2018-12-20～2026-12-15）"
         "的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻）。依事先定的規則，不做判定，"
         "不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。"
-        "證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決。紀錄都保留。\n"
+        "證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決。紀錄都保留。\n"
     )
     mixed = via_decide(
         [],
         [(_f("2330", SHORT), G1), (_f("2882"), G3)],
         official=True,
         phase=1,
-        enforce_banned=False,
     )
     assert mixed.startswith("這次量測沒有任何標的可以參與判定：2330（卡片期間")
     assert (
         "（至少 2 年的連續卡片）；2882（卡片期間 2018-12-20～2026-12-15）的證交所官方除息資料"
     ) in mixed
     assert (
-        "不一定會隨時間解決；卡片期間不足的部分，資料補齊後會照同一套事先規定重跑。紀錄都保留。"
+        "可能不會隨時間解決；卡片期間不足的部分，資料補齊後會照同一套事先規定重跑。紀錄都保留。"
         in mixed
     )
     all_g1 = via_decide([], [(_f("0050", SHORT), G1)], phase=0)
@@ -1017,12 +1016,11 @@ def test_rc2123_insufficient_sample_with_appendix_and_official_clause() -> None:
         checked=True,
         official=True,
         phase=1,
-        enforce_banned=False,
     )
     assert (
         "；這不代表改用含息價格之後有差別或沒有差別。"
         + APPENDIX
-        + "證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決。"
+        + "證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決。"
         "資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
     ) in both
     assert G3_TXT in both and SCOPE not in both
@@ -1077,18 +1075,57 @@ def test_revision4_flag_table_through_decide() -> None:
         assert (flag in v) is flagged, kw
 
 
-def test_pending_ruling_rc2121_rc2123_text_trips_the_banned_list() -> None:
-    """ "不一定會" (RC-2121 / RC-2123) contains the banned string "一定會" (final text 2 (B)).
+def test_rc2153_reworded_branches_pass_the_banned_list() -> None:
+    """RC-2153: "可能不會" replaced "不一定會"; the check stays on (RC-2154)."""
+    text = via_decide([], [(_f("0050"), G3)], official=True, phase=0)
+    assert "可能不會隨時間解決" in text and report.banned_hits(text) == []
+    import inspect
 
-    Reported to the coordinator for a risk-compliance ruling; until then the
-    renderer fails closed and these branches produce no summary.md.
-    """
-    with pytest.raises(report.BannedWording, match="一定會"):
-        via_decide([], [(_f("0050"), G3)], official=True, phase=0)
-    with pytest.raises(report.BannedWording, match="一定會"):
-        via_decide(
-            [_f("0050"), _f("2330")], [(_f("2882"), G3)], insufficient=True, official=True, phase=1
-        )
+    assert "enforce_banned" not in inspect.signature(render_summary).parameters
+
+
+def test_rc2155_template_fixed_text_has_no_banned_string() -> None:
+    """Static check: the template's text outside {placeholders} carries no banned string."""
+    for name, text in report.load_template().items():
+        fixed = re.sub(r"\{[^{}]*\}", "\u0000", text)
+        hits = [w for w in report.BANNED if any(w in part for part in fixed.split("\u0000"))]
+        assert hits == [], (name, hits)
+    whole = re.sub(r"\{[^{}]*\}", "\u0000", report.TEMPLATE_PATH.read_text(encoding="utf-8"))
+    assert [w for w in report.BANNED if w in whole] == []
+
+
+def test_rc2155_static_check_has_teeth(tmp_path: Any) -> None:
+    bad = tmp_path / "t.txt"
+    bad.write_text("@@ x\n原因不一定會{k}解決\n", encoding="utf-8")
+    fixed = re.sub(r"\{[^{}]*\}", "\u0000", report.load_template(bad)["x"])
+    assert "一定會" in [w for w in report.BANNED if any(w in p for p in fixed.split("\u0000"))]
+
+
+def test_n9_rc2123_appendix_without_official_clause() -> None:
+    text = via_decide([_f("0050"), _f("2330")], insufficient=True, reversed_=True, checked=True)
+    assert text == (
+        "【暫定結果】這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 "
+        "95% 區間：0050（卡片期間 2018-12-20～2026-12-15）、"
+        "2330（卡片期間 2018-12-20～2026-12-15）。"
+        "依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後"
+        "有差別或沒有差別。" + APPENDIX + "資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
+    )
+
+
+def test_n12_missing_p1_is_an_inconsistency() -> None:
+    _expect_stop(_inputs(p1={}), "pooled P1 figures are missing")
+    one_lag = {"lag1": (1.0, 0.1, 2.0)}
+    _expect_stop(
+        _inputs(
+            category="undetermined",
+            reasons=[R3],
+            guard_symbols=["2330"],
+            p1=one_lag,
+            symbols=multi(),
+            phase=None,
+        ),
+        "pooled P1 figures are missing",
+    )
 
 
 def test_rc2140_withdrawn_rc2122_wording_is_gone() -> None:

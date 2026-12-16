@@ -451,3 +451,75 @@ def test_n2_rc2088_no_eligible_symbol_end_to_end(
     assert result["verdict"]["category"] is None
     summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
     assert summary.startswith("【暫定結果】這次量測的標的都沒有達到事先規定的卡片期間門檻")
+
+
+def test_n10_official_source_with_unusable_data_end_to_end(
+    raw_dir: Path, v5_reference: Path, tmp_path: Path
+) -> None:
+    """factor_source=official, official data failing the checks: G3 -> RC-2121 (RC-2153 text)."""
+    st, _tx = h.load(raw_dir)
+    x_days = st.loc[st["x_flag"], "date"]
+    csv = tmp_path / "official.csv"
+    rows = ["symbol,ex_date,previous_close,reference_price"]
+    # previous_close does not match STOCK_DAY: (c) fails, so the symbol is unusable
+    rows += [f"0050,{d.date()},1.00,0.97" for d in x_days]
+    csv.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: [])
+        code, result = run.execute(
+            _config(
+                raw_dir,
+                tmp_path / "o",
+                v5_reference=v5_reference,
+                factor_source="official",
+                official_events=csv,
+            )
+        )
+    assert code == run.EXIT_OK
+    assert result["gates"]["Q2"]["official_check"]["usable"] is False
+    assert result["pooled"]["exclusion_reasons"] == {"0050": ["official_factors_unusable"]}
+    assert result["pooled"]["P1"] is None and result["verdict"]["category"] is None
+    assert "not results under official factors" in result["per_symbol"]["0050"]["exclusion"]["note"]
+    summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
+    assert summary.startswith("【暫定結果】這次量測沒有任何標的可以參與判定：0050（卡片期間")
+    assert "的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻）" in summary
+    assert "可能不會隨時間解決。紀錄都保留。" in summary
+    assert report.banned_hits(summary) == []
+
+
+def test_n11_banned_wording_through_finish_writes_no_summary(
+    passed_run: tuple[int, dict[str, Any], Path], tmp_path: Path
+) -> None:
+    out = tmp_path / "o"
+    out.mkdir()
+    doc = copy.deepcopy(passed_run[1])
+    bad = dict(report.load_template())
+    bad["pending"] = "改後比較準。"  # the synthetic run withholds its category -> pending
+    run_info = {
+        "reviewed": False, "rerun": False, "reviewers": 0, "fee_verified": False,
+        "factor_official": False, "delta_pp": 1.0, "post_freeze_min": 252, "min_episodes": 10,
+        "min_card_span_days": 30,
+    }  # fmt: skip
+    doc["verdict"]["category"] = None
+    doc["verdict"]["withheld"] = "unknown_reason"
+    with pytest.MonkeyPatch.context() as mp, pytest.raises(report.BannedWording):
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: [])
+        mp.setattr(report, "load_template", lambda path=report.TEMPLATE_PATH: bad)
+        run.finish(_config(tmp_path, out), doc, {}, run_info, {}, 0.0, report)
+    assert (out / "result.json").is_file() and (out / "manifest.json").is_file()
+    assert not (out / "summary.md").exists()
+
+
+def test_rc2157_no_cards_says_it_is_about_the_data(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_cards(_cfg: Any) -> tuple[int, dict[str, Any]]:
+        raise run.NoCards("0050: no decision day has a full observation window")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(run, "config_from_args", lambda _args: _config(tmp_path, tmp_path / "o"))
+        mp.setattr(run, "execute", no_cards)
+        code = run.main(_argv(tmp_path, "--out-dir", str(tmp_path / "o")))
+    assert code == run.EXIT_ERROR
+    err = capsys.readouterr().err
+    assert "資料不足、非程式錯誤" in err and "Traceback" not in err
