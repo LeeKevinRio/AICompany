@@ -1,19 +1,25 @@
 ---
 name: code-review-checklist
-description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查任何 staged diff 時必用；實作者交件前自檢也適用。
+description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查任何 diff（staged 或分支／PR 區間）時必用；實作者交件前自檢也適用。
 ---
 
 # Code Review Checklist — 標準審查流程
 
 ## 流程
 
-1. `git --no-pager diff --staged --stat` 確認審查範圍；為空就退回請實作者先 `git add`。
+1. 確認審查範圍，下文以 `<範圍>` 代稱：
+   - 審 staged diff：`<範圍>` = `--staged`，先跑 `git --no-pager diff --staged --stat`；為空就退回請實作者先 `git add`。
+   - 審分支或 PR：`<範圍>` = `<base>...<head>`（例如 `origin/main...origin/chore/agent-x`），先跑 `git --no-pager diff --stat <base>...<head>`。
+   範圍由派工方在任務單或 prompt 寫明；沒寫就退回要（輸入不齊）。
 2. 確認範圍後**立刻**跑下一節的兩道觸及檢查，命中與否都要記下來——它決定這輪要不要用「權限判準」的眼光讀 diff。
-3. 逐檔審查（不是抽樣），對照下方清單。
+3. 逐檔審查（不是抽樣），對照下方清單。看單檔 diff 用 `git --no-pager diff <範圍> -- <檔案>`。
 4. 執行 `/review` 取得 OpenAI Codex 跨廠商第二意見；無法執行時依
    [`docs/codex-setup.md`](../../../docs/codex-setup.md#降級策略cli-或金鑰不可用時)
    的降級策略在報告註明原因，改採強化人工複查，不得因此卡住或跳過整個審查。
-5. 綜合兩邊結果，依 qa-reviewer 的輸出契約產出報告，最後一行必為 `BLOCKING_ISSUES=true|false`。
+   **單家審查（Codex 不可用）時加做**：對每個 BLOCKING 候選寫出可重現的觸發情境；
+   不採信交件報告裡的測試數字，交件必須附測試指令與原始輸出（至少含結果摘要行），缺了就以「輸入不齊」退回。
+5. 綜合兩邊結果，依 qa-reviewer 的輸出契約產出報告：`## Verdict` 一節先寫獨立一行的 `結論:PASS` 或
+   `結論:NEEDS_CHANGES`（供 `work/reviews/` 落檔與 CI 閘門直接沿用），最後一行必為 `BLOCKING_ISSUES=true|false`。
 
 ## 唯讀權限判準常數：Verdict 前的強制檢查
 
@@ -28,13 +34,18 @@ description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查
 都失守。**不要想著「反正 CI 會擋」**——CI 擋的只是定義檔裡的字串，不是行為，而 linter 也無法防禦
 自己的維護者。
 
-**先跑指令再判斷，不憑印象**（兩者皆在 qa-reviewer 宣告的唯讀 Bash 用途內；
-審查 staged diff 時以 `--staged` 代 `<base>...<head>`）：
+**先跑指令再判斷，不憑印象**。兩道指令都只用 `git diff`，**不接 pipe、不用 grep**——
+qa-reviewer 的 Bash 只宣告 `git diff` 與 `codex`，接上 `| grep` 本身就越出唯讀邊界：
 
 ```bash
-git diff <base>...<head> --name-only | grep -x scripts/validate_agents.py
-git diff <base>...<head> -- . | grep -E '^[+-].*(READONLY_AGENTS|READONLY_ALLOWED_BASH)'
+git --no-pager diff --name-only <範圍> -- scripts/validate_agents.py
+git --no-pager diff --name-only -G'READONLY_AGENTS|READONLY_ALLOWED_BASH' <範圍>
 ```
+
+- 第一道：有輸出即命中（判準常數的定義檔被改）。
+- 第二道：列出「新增或刪除的行含有常數名稱」的檔案（含 shadow 定義與文件引用）；
+  有輸出時逐檔用 `git --no-pager diff <範圍> -- <檔案>` 看實際改動，判斷是否動到常數的值或成員。
+- 兩道皆無輸出：報告該節只寫一行 `未觸及（兩道檢查皆無輸出）`，不必展開三問。
 
 任一命中，**Verdict 之前**必須先逐條列出，缺一不得下 Verdict：
 
