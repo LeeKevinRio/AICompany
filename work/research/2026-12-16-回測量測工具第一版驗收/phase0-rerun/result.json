@@ -1,0 +1,3752 @@
+{
+ "schema_version": "1",
+ "prereg": "work/research/2026-12-16-回測量測工具規格-quant.md#2.6 (+ 修訂 1、修訂 2)",
+ "status": "provisional_descriptive_phase0",
+ "target": "advice_card",
+ "gates": {
+  "Q1": {
+   "stock_span": {
+    "rows": 1323,
+    "first": "2021-07-01",
+    "last": "2026-12-15",
+    "duplicates": 0,
+    "nonpositive_or_nan": 0,
+    "future_dates": 0,
+    "max_calendar_gap_days": 13,
+    "abs_daily_logret_gt_10pct": [
+     [
+      "2025-04-07",
+      -0.10536051565782589
+     ],
+     [
+      "2025-06-18",
+      -1.3776911359661295
+     ]
+    ],
+    "ohlc_inconsistent": []
+   },
+   "taiex_span": {
+    "rows": 2306,
+    "first": "2017-07-03",
+    "last": "2026-12-15",
+    "duplicates": 0,
+    "nonpositive_or_nan": 0,
+    "future_dates": 0,
+    "max_calendar_gap_days": 13,
+    "abs_daily_logret_gt_10pct": [
+     [
+      "2025-04-07",
+      -0.10202974412578136
+     ]
+    ],
+    "ohlc_inconsistent": []
+   },
+   "passed": true,
+   "note": "duplicates counted before de-duplication; >10% log-return days and OHLC inconsistencies listed for manual check, not pass conditions"
+  },
+  "Q2": {
+   "x_days": 11,
+   "split_days": 1,
+   "x_usable": 10,
+   "x_unusable": [
+    [
+     "2021-07-21",
+     "f_gt_1",
+     1.0003476616756712
+    ]
+   ],
+   "pinned_table_mismatches": [],
+   "passed": true
+  },
+  "V1": {
+   "window_checks": 2865,
+   "violations": 0,
+   "passed": true
+  },
+  "V2": {
+   "A": {
+    "checked": 60,
+    "mismatches": []
+   },
+   "B": {
+    "checked": 60,
+    "mismatches": []
+   },
+   "compares": "action, matched_rules, confidence, build_context readings (rel 1e-9)",
+   "passed": true
+  },
+  "V3": {
+   "runs": [
+    {
+     "cutoff": "2024-09-16",
+     "fake_ex_date": "2024-09-23",
+     "cards_compared": 832,
+     "changed": 0
+    },
+    {
+     "cutoff": "2025-04-14",
+     "fake_ex_date": "2025-04-18",
+     "cards_compared": 1100,
+     "changed": 0
+    },
+    {
+     "cutoff": "2026-01-07",
+     "fake_ex_date": "2026-01-13",
+     "cards_compared": 1458,
+     "changed": 0
+    }
+   ],
+   "passed": true
+  },
+  "V4": {
+   "A": {
+    "placebo_cagr": 0.35048118743327583,
+    "lag1_cagr": 0.23709684624385985
+   },
+   "B": {
+    "placebo_cagr": 0.3609205161351945,
+    "lag1_cagr": 0.29266743903903025
+   },
+   "rule": "placebo CAGR must exceed lag1 CAGR (tr, slip 0), each variant",
+   "passed": true
+  },
+  "V5": {
+   "product_ref": "8e880d78b1b23641e331dd71dea04445f3d7e5e6",
+   "spec_product_ref": "ad6eae4864b944c564026924b31c3a2be3275bff",
+   "app_files_changed_since_spec_ref": [
+    "apps/stock-desk/backend/app/data/providers/twse.py"
+   ],
+   "note": "first version runs a clean HEAD only; the spec's ref is not executed. Identical cards at HEAD, with the listed app/ changes, stand in for it.",
+   "expected_cards": 1935,
+   "cards": 1935,
+   "differences": 0,
+   "difference_dates_head": [],
+   "passed": true
+  },
+  "V6": {
+   "anchors": 79,
+   "bars_compared": 28167,
+   "exact_ohlc_mismatches": 0,
+   "max_rel_err_close_over_last": 0.0,
+   "note": "approximate factors used as the event set (no verified official factors yet)",
+   "passed": true
+  },
+  "V7": {
+   "days": 955,
+   "differences": [],
+   "passed": true
+  },
+  "V8": {
+   "x_days_tested": [
+    "2023-01-30",
+    "2023-07-18",
+    "2024-01-17",
+    "2024-07-16",
+    "2025-01-17",
+    "2025-07-21",
+    "2026-01-22",
+    "2026-07-21"
+   ],
+   "detected_on": [
+    "2023-07-18",
+    "2024-01-17",
+    "2024-07-16",
+    "2025-01-17",
+    "2025-07-21",
+    "2026-01-22"
+   ],
+   "leaky_factors": [
+    [
+     "2023-01-30",
+     1.0166953905528855,
+     false,
+     "f_gt_1"
+    ],
+    [
+     "2023-07-18",
+     0.9817308957636548,
+     true,
+     null
+    ],
+    [
+     "2024-01-17",
+     0.9708202065622428,
+     true,
+     null
+    ],
+    [
+     "2024-07-16",
+     0.9962234456430379,
+     true,
+     null
+    ],
+    [
+     "2025-01-17",
+     0.9961524606693468,
+     true,
+     null
+    ],
+    [
+     "2025-07-21",
+     0.997579177267874,
+     true,
+     null
+    ],
+    [
+     "2026-01-22",
+     0.998789334723952,
+     true,
+     null
+    ],
+    [
+     "2026-07-21",
+     1.0330279982021506,
+     false,
+     "f_gt_1"
+    ]
+   ],
+   "v1_assertion_also_stops_leaky_run": true,
+   "passed": true
+  },
+  "RC130": {
+   "forbidden_modules_loaded": [],
+   "rule": "no app.forecast / app.outlook module may be loaded by the run",
+   "passed": true
+  },
+  "all_passed": true
+ },
+ "manifest": {
+  "tool": "scripts/replay_eval (apps/stock-desk/backend)",
+  "tool_commit": "8e880d78b1b23641e331dd71dea04445f3d7e5e6",
+  "tool_files_sha256": {
+   "README.md": "27908d37b099aa84fe6e232b8ce3798e955588f1207f6e9c6e3eeb391e971417",
+   "__init__.py": "a4471666892e676f8c76216c731916c4ddef4a168944d08e073d863df87b76ac",
+   "checks.py": "1f34963c194c24df404b47700eb9ccd39ff32a29d7b2a4ff951e4f9f8a22157f",
+   "compare.py": "5c717cae8410215aae1f2fa95fc74635b27959c4c925b141766597d0a2938cfe",
+   "config/costs.yaml": "1ce681e742862e01c75ebe2086f74fd7f30b5093031400a982cf7186e763297e",
+   "config/phase0_pinned_factors_0050.csv": "eac9bf01ac389a9817de390e64ec0991cd26bffb2e8f82d5772e1a65c6f78ef8",
+   "factors.py": "d615ebad19c1b122b8a26ae238b93db5edfc4a81f34e35a1f64c549bb8202760",
+   "guard.py": "674f017f0a834aaf005663d30d881cd3b7da64d8600e0f71c6b7c4e8a612c50a",
+   "paths.py": "bba91d0ef7bbb1bca743f4defc540e625d426a898a98baa3aa0b8fc7a426d6a7",
+   "replay_advice.py": "c0e8862b68f660f623ada9913a7e1025a59f4ffc517d711a78024bda7954f94e",
+   "report.py": "e78f156d95f8b67d94208048bcf807727056c349cc39a5d8c2330176a1339026",
+   "run.py": "7ce6c385c607333bba7f87d232a5c2087e15002be581f9f020caf8c7adc003e1",
+   "stats.py": "09a74f4518c84a99657093fa6eaa44d99b685074791bfdaa21b67ff072750b10",
+   "templates/dividend_trial_summary.txt": "e731cc920b2c3a3890fe7ed783b1b13dd966384942dd5cc63507322735b473ec",
+   "twse_raw.py": "0b2660158c9cfbcd1bd7dc6fcdec1cf3a4b2eb998894152b899f18395ba3bd21",
+   "variants/advice_1.1.0_div_asof.yaml": "5116b0bcc01999dd9408850db77920b20965706c130ec0c7fcca99998b455382",
+   "variants/advice_1.1.0_nodiv.yaml": "2735e59f901dc3db097f8333f98b74940548616069a511e6aaa188c04c1b86b8",
+   "variants.py": "fb0e8904aad1b9fb2d511716305fd6318b08358b9fa23ca9ae8ddcecff6bcedd"
+  },
+  "product_ref": "8e880d78b1b23641e331dd71dea04445f3d7e5e6",
+  "product_app_files_changed_since_v5_ref": [
+   "apps/stock-desk/backend/app/data/providers/twse.py"
+  ],
+  "v5_product_ref": "ad6eae4864b944c564026924b31c3a2be3275bff",
+  "variant_files": {
+   "A": {
+    "path": "scripts/replay_eval/variants/advice_1.1.0_nodiv.yaml",
+    "text": "# Variant A of the dividend-adjustment trial (spec part 2, section 2.2):\n# the product today -- raw prices, split-adjusted as of the decision day.\nname: advice_1.1.0_nodiv\nproduct_ref: HEAD\nrules_file: null  # the product's default.yaml (1.1.0)\ndividend_adjust: none\nsplit_adjust: true\nvolume: split_adjusted\ncap4_atr: own\nnotes: >-\n  Splits are adjusted in both variants so the 2025-06-18 0050 split does not\n  swamp the dividend effect (spec 2.2).\n"
+   },
+   "B": {
+    "path": "scripts/replay_eval/variants/advice_1.1.0_div_asof.yaml",
+    "text": "# Variant B of the dividend-adjustment trial (spec part 2, section 2.2):\n# as A plus dividend back-adjustment anchored at the decision day t, using only\n# events with ex_date <= t (TR(b) = P(b) * PROD{f_d : b < d <= t}).\nname: advice_1.1.0_div_asof\nproduct_ref: HEAD\nrules_file: null  # same rules as A, not a character changed\ndividend_adjust: asof\nsplit_adjust: true\nvolume: split_adjusted\ncap4_atr: raw_path  # cap 4 keeps the raw path's ATR (epsilon-3; gate V7)\nnotes: >-\n  Restored through the product's back_adjust_bars; approximate factors are\n  wrapped into DividendEvent (reference_price = ref_est).\n"
+   }
+  },
+  "raw_files_sha256": {
+   "stock/0050/201601.json": "92b7801455ff914ed555f28554aa0bdb710f608f435fd619b44265be8e230df5",
+   "stock/0050/201602.json": "9e25546e7c14f2d68474ff212c5415150fa59d646411a7fd53507352675f9b38",
+   "stock/0050/201603.json": "8ea04889d6f6d193f670f94c3096a19861d6d7fa0bfd33bf4aca73201b9c1f00",
+   "stock/0050/201604.json": "5bb1180136f6105350e2b93832b63835929ad9cdd779e9d59a4c21ba13619a90",
+   "stock/0050/201605.json": "26eeb9cd332f1593c013a74fae049330c20c42e53203bd06acc54ce6936a9cef",
+   "stock/0050/202107.json": "2b24cbb967db1dfb0cdf7ec39c7aa68a20677749003526e302f2ad0ab1ae738e",
+   "stock/0050/202108.json": "015d35f692e8fa3ee86a4662851b1cc75abe5e254bfef2d8a0c05af1842dc693",
+   "stock/0050/202109.json": "fce6a18cdd9a0e265c6c3f7bbcbc2ee682967616203f067d1028dab38fe9fd45",
+   "stock/0050/202110.json": "5ad63b18be452f9d8945a81015f79c4153861c98ccf3973b6ec7ea0552aa4d80",
+   "stock/0050/202111.json": "010c54c5191014c636c853f66cf3ec2206a9d9fbda1333a55c70605eef40ae9b",
+   "stock/0050/202112.json": "2711fb31fdbd953425306d9bdb6abf86fb0171bb199d47ced7971d48e551718d",
+   "stock/0050/202201.json": "17d04cfc2186d9a700f0c919518f74bdbb614d079febdfd6802d672155704d13",
+   "stock/0050/202202.json": "6c079091580483d4ee23e6cee39e6bccb3edcab33dbcc464f0f87acf8f88771f",
+   "stock/0050/202203.json": "32faf585aea4d1af37e095e72ae62b11abc6a6803ef732cc62d82afbf2bf5cd5",
+   "stock/0050/202204.json": "fe0143ec160ae21d2c033846b915ebb1d30ceac8d58e958decbefffa8c29c6bb",
+   "stock/0050/202205.json": "a2f77a46641f3a273ed01811f7a75a292bd1a5a7cefe80bd99b5643c0b1917fb",
+   "stock/0050/202206.json": "acc7f3ed4909773e3ac80a282c35b3a51d54ebdb9a2b344df5a641d1a03fbcc9",
+   "stock/0050/202207.json": "01f43bc6775af2a2b801bdc3287a07083f8a37bb8e9f48e842455816134693c0",
+   "stock/0050/202208.json": "b704f66f189f8b6b194c9967647b5739a6a2bc67e70c3246114469f786bf58a6",
+   "stock/0050/202209.json": "6a76ca6c80a686f735b8b17d0b12a0304e70abe28a37cd6cccca5e8808b4bdea",
+   "stock/0050/202210.json": "91b09a096b05428f8425ca163377e2621f7391976eaa64629702c872e2128812",
+   "stock/0050/202211.json": "71b990561db61987300af1ee0a3153bb8497c31284490756829ace3ba6eeae87",
+   "stock/0050/202212.json": "62efc0344a8d0ce2b1bdc2bc381d0eb5809d38de27b01c487192e1abb06b1870",
+   "stock/0050/202301.json": "aff83f23242e3353f43d82eb15a0c59f90867094ba6831d4fc13bf057577ae03",
+   "stock/0050/202302.json": "95814758f3fd300caad7a393e9be2fb18449025b4633dbfeb10a37b99a86a373",
+   "stock/0050/202303.json": "fd5a5307daefde7ba237369c5f94a01b29e0b43eb0346083c24d102d8ee8958d",
+   "stock/0050/202304.json": "b24989ccd0950407a6b6d53c76aa34f77a67be9f7e9e0541b98e09d14ca30869",
+   "stock/0050/202305.json": "f3f51d2a8ee9314bcb7c0f16f4e23e344ea12bab4cf2ce669cacffc6d9cf0999",
+   "stock/0050/202306.json": "29a414c406641abbf606aced1a7940d087162e9cdd572be6df7807bf3349cedd",
+   "stock/0050/202307.json": "9f9efeec77a474dab34b93abfc10cc45753d1ec9ed0837a435f7ca0a78bb4525",
+   "stock/0050/202308.json": "ec3c99a93200fad4b50526ce5d6aa16fc97f27bf4563a57b5c1fc27c9258afda",
+   "stock/0050/202309.json": "283a624e2690f3a9f0e793eb6e891d21029871d2bf5e986f0c03911dd3db82fc",
+   "stock/0050/202310.json": "14c20fa59d4697efb7c5a7e1934183c141f20124fa3c0975188b3a347832afca",
+   "stock/0050/202311.json": "e7147b9755ffbb9ca27bf821533038985f32e98cee6a89b02a1aa63347c2fff0",
+   "stock/0050/202312.json": "d05d60515f1da91c1c649fc0f38097d8ff2b6b62ff30d6658187d8fe0c0369b1",
+   "stock/0050/202401.json": "81b3c4b88bba504ad47c61d269002ef34057e7e87c07819bc817d9c66851338e",
+   "stock/0050/202402.json": "34b02e64c7be981289cb6b1cf2093efddd8cc86b936095204e6d92671669faa0",
+   "stock/0050/202403.json": "9b2cc370942bbea5ee14789e73a341901d5b06753522b55b85ea977de4ac7626",
+   "stock/0050/202404.json": "d7b094f5bffe1ec30a62101e8b4f2db564169e6d0b3d2324329c206d3ab11b3a",
+   "stock/0050/202405.json": "3b3dc020f3162b945faf87fc8211088e09e4a34613c2387c49b4a717034367a3",
+   "stock/0050/202406.json": "640d07eacf709126db7b43251873083325b03092602a54ddf8bc9842fe37251c",
+   "stock/0050/202407.json": "e48deffa74b3f625e1645598d8da812b0464f2de68ddf9160870710c4276a8a6",
+   "stock/0050/202408.json": "a7e4ebdca1a8439b922efc05d7918a97a1f5f768dfef0a64840d586b9af2ce2f",
+   "stock/0050/202409.json": "5ae60b7cc0830429da59a065b6171fd6c30c04518cb378a9c2e7dcdd56a00665",
+   "stock/0050/202410.json": "61c1a6f075623f838be5ddddfcf2311631af74dc7e837cb637e5d5cdef3e6106",
+   "stock/0050/202411.json": "5f6c0b290bf14f9277f1d32380af64f695a40a93d9c76d592c5d10e3fb25168c",
+   "stock/0050/202412.json": "101c35c1249661d61b91f400d385893e6a9b215e7999e990eaa727803b0aa955",
+   "stock/0050/202501.json": "f1ab65d11e093f4c51fad8fdadfdf702f1dd9a4f9654d2a4602b72aa99f735fc",
+   "stock/0050/202502.json": "7344a27d79fdb4c0bb1627b7f31a10257e5d159de6974c4407810272706640f3",
+   "stock/0050/202503.json": "1b87a5208f027979cff165d7143423f1709a5d0a736cd511bae63263671b9577",
+   "stock/0050/202504.json": "e87974e1f178b1a24c700c4fb5c40bda6bba44b8198980a1d5c7c9549dcf3dc2",
+   "stock/0050/202505.json": "93c6e94a77526f4e12110583fc74b0fab6f9046013ea720e1e63f8698c27f08e",
+   "stock/0050/202506.json": "f8cb6ba266a3dd533ede619ef68744b87a2bfe9792bb275aa34a4b2b0598802d",
+   "stock/0050/202507.json": "6133e8cddea5a183de82d843b257c3120085a5663443113739f97f40a0a34602",
+   "stock/0050/202508.json": "82d7f1f4cbb37b95a80cf178027a0642e7508268d2a3752b4a8609186e4ec179",
+   "stock/0050/202509.json": "412133823f6f171a67a92bbfe14145784446f863a76eb479b4f4898db0c24828",
+   "stock/0050/202510.json": "a8d196bd6f20dc95406655ea8debf533a40be7482c5a22d88e8f6589a2e04b2c",
+   "stock/0050/202511.json": "ef0125936c60eca28350965db8d1190a27039203e744c70d7105d6e8c623b3e4",
+   "stock/0050/202512.json": "2eaf317993500338f8fcc2546518012e587dea5f85794580c546684bf77bf172",
+   "stock/0050/202601.json": "986d7910cc2b0eb42c318f5a87a6d9bd295d9ced27f91ef9800048205c76eb02",
+   "stock/0050/202602.json": "f0fac3e6688e913d64e2cc497191f70f86fc5a6160abfbbedc048b27d8af1434",
+   "stock/0050/202603.json": "01a49250fddbdf8eea03174b885d45764df10618f71bf55731c0cf569a5a2183",
+   "stock/0050/202604.json": "5b1173a71f0f85ea126aa84edaa6e74f7f5962ee810bb3e9096acf558a948d45",
+   "stock/0050/202605.json": "8b60db9708ec4ae1f5af29a5b4d4d92d0dc94c2263d73215a5512bd1774526fc",
+   "stock/0050/202606.json": "8a1116eec7561544266735111b4cc20d3558eb3d7b4564528bc75ff0aefc3431",
+   "stock/0050/202607.json": "97006d0b71358317601fa9dfe646c34c0d6b2decc49e9afb82dfbd2aa932fc8d",
+   "stock/0050/202608.json": "4e176ace7a80a09e7f145e61cb6f81b59d0f4cc9146fa5cf0107fc02556357b1",
+   "stock/0050/202609.json": "bf757d6c5bdc5b4b1d8f659e697aa482b025dde1d5aa8bb0e9947882c2212470",
+   "stock/0050/202610.json": "4423c72c7c83e69d7888802e09a04f9b3ff1cfe36bca523f264d5f5b6f4514df",
+   "stock/0050/202611.json": "cb34d33f25757150ac9cd3317124995892b61f1c75fdcd18999d8199a6fd11b5",
+   "stock/0050/202612.json": "3c141c13666a05719754a747b00a0a3e1fd45130ed002c68dd32fa83d9fcbc62",
+   "taiex/taiex/199901.json": "ed1e059539f5ecc2a1e4337ca471fc57af659eb0d5412bd480ffdf542a394152",
+   "taiex/taiex/199902.json": "f0aedae092669ac75b205e0240207f719651fa63c51ebd73e4d0679dc1889832",
+   "taiex/taiex/199903.json": "33c6e84af56333fc930170ac9bf55255f1be25aa73598267ca582eadd6aadf72",
+   "taiex/taiex/199904.json": "ab7c1d978d774125814fbe04e9e14e0b269458fcba746edb05529a36e4b0ceac",
+   "taiex/taiex/199905.json": "94f83a8dc441687cd8c70e109f6fc4aea3809fc0f46ab41c419e7fe31914fde9",
+   "taiex/taiex/199906.json": "bbc9cedd760c215dcb282827d91f3b6c5ef4f2dba0faee29b4fabaa48277e579",
+   "taiex/taiex/199907.json": "f1630e02e6e293769564306b6dfca621094033062cd38583f7cce618152b2d8c",
+   "taiex/taiex/199908.json": "4c714f47ab591940a057b6f20175f93ab92a5876e27b4f325b69c226b90640e5",
+   "taiex/taiex/199909.json": "0edb68b7838bc5f1d8e3200f86a963337e4b67e8ea0e9f7dc6d67e4e727e90fe",
+   "taiex/taiex/199910.json": "25088f938d769af42252dcac8e8ed7bae93d26f1052d47fb8787e2baf0dbb21f",
+   "taiex/taiex/199911.json": "3f4eecdb4e7c46bd526494c22a9569dcc25b81d0be599c6a7222fd3c7105557a",
+   "taiex/taiex/199912.json": "fe25d7511dcd834a23102753b05e6355701f70fe31f65a0dac30c4c5bf80c360",
+   "taiex/taiex/200001.json": "732c0befb1667c8c4ce5a30ab69169bfa5ecb9ce59f60dba534b870fe6699eea",
+   "taiex/taiex/200002.json": "713cd8c5fb400930a7c1b06453efd6a10954e71f37309de1efda313723271d43",
+   "taiex/taiex/200003.json": "38e78f27d34413e971059af434d9c4e798f3af751a5545468acf4ded2637e1e4",
+   "taiex/taiex/200004.json": "ca29744c622b57648406c4f89c6529a2aeab22773b9c96517bd6f8094c867507",
+   "taiex/taiex/200005.json": "fce5e0a6f3c019e96e3db0491e14880530bb955479ab09ddee740fd8fffc0b2c",
+   "taiex/taiex/200006.json": "c39d34a9b6041b665652749efab9ece18befa9710469d522cfaa57bb3ffedd7e",
+   "taiex/taiex/200007.json": "096da05afa83011a5774e3c294dfdf3e0c6f79762dd8ac0f22cece8f05460aec",
+   "taiex/taiex/200008.json": "8264dfe22974551d23c066a767e8f2e45cae1a1d0e9c1c827bf647c2c62b4470",
+   "taiex/taiex/200009.json": "5efed0e5fb249c3c530002b55a17c19f0029c014373656bc53cba40510cef217",
+   "taiex/taiex/200010.json": "0a820e695694535a7adba3292641139019ca449c0573a8adf77ea150f636b029",
+   "taiex/taiex/200011.json": "998374681c59c4378c8dee2a394929333ccfe99ec6b0ddcb4eeade0dc00895e4",
+   "taiex/taiex/200012.json": "140a2b15587cad88fce3dff539ad371213b7e4997ae67cdca3b03489df314c50",
+   "taiex/taiex/200101.json": "26fad427d898222191cf2a5824de6f50015c2b5e3313e753895a916069183aee",
+   "taiex/taiex/200102.json": "78970d452b32e48ac74623f8dcafaf94e54970a319535724bf9febaabb0ca6da",
+   "taiex/taiex/200103.json": "dc660c954776c6de8bb375a692d07f3c259ebc92bb80e8bb27d02eb5918d0532",
+   "taiex/taiex/200104.json": "f123ed26a1990b21800b37559ad977759f6722135f2462c8246e5546988497fd",
+   "taiex/taiex/200105.json": "5df3fe2e91c1cc84a896a1fd1819a617b183e354d481d76436f7985affe8c2a2",
+   "taiex/taiex/200106.json": "9a832ef9068f75bcb2b4df02e8649542aa1fc7e27d3914ff14cb2273803f3c17",
+   "taiex/taiex/200107.json": "75f775b02cddb0ac8932003d14453c1a3d031ff3a8f555cba83948c4c173ddab",
+   "taiex/taiex/200108.json": "3d160b8074b6d3ed6d6417c520661522f43aaf670d9be9ac4e1095328d3244bb",
+   "taiex/taiex/200109.json": "67fdcd8d1a21ecff14bb2bb0297da3698675c115871bbdfe65c4222a4ab1f517",
+   "taiex/taiex/200110.json": "7522b236a56ffe2b62414c59c6c5ff159cfca0bbff9a873c308b815daf322e2c",
+   "taiex/taiex/200111.json": "0eb38fbda6970902a7525737c3a79f8f2d7217a0bd19d483991abbdc4111cebc",
+   "taiex/taiex/200112.json": "678fa695d12339edb28ef5e430e73e9287e0ea3a1c164a43510abd74b384ac5e",
+   "taiex/taiex/200201.json": "bd5d505913e33b9982cf65f30b47c410a80876ce9efd9898e03604348a019147",
+   "taiex/taiex/200202.json": "ffccbaf90732a792286d428655cc21570cb626f6d70385238cecb05330ef6bce",
+   "taiex/taiex/200203.json": "989692a1144b76482b4586f0957a62c36158c899544a6cce33e631826abe0286",
+   "taiex/taiex/200204.json": "9cb5611f316d5624215a0b01bdb2a722d7b56cd41fcdcb40e575d6e5823df040",
+   "taiex/taiex/200205.json": "4a62d4ad8990e6042ec6eb755e4e4ca0a02b5e925f24247e43335631d53be9b4",
+   "taiex/taiex/200206.json": "8d7a18a715e70dd5ca19e56a0288b43fc79d82af76e963ee37b22ccd5e970e48",
+   "taiex/taiex/200207.json": "87fc785af0e6ca64d5df3592eecdb891d60a2cc0527ec6ee79ffb5626bbbdb4b",
+   "taiex/taiex/200208.json": "54594a40073344e6334dd485f40bade6de4e55ca5ae9658fc239230574326b1e",
+   "taiex/taiex/200209.json": "3c9e4bab3fb76fb768a23db4e4e0fcedc4ef48eba03a13e683f13d95ebcc8a2b",
+   "taiex/taiex/200210.json": "c8c97cb7fa4e262779fbff27f32fac3f8e170cb27acad16d30d360a2458c650d",
+   "taiex/taiex/200211.json": "cec380dd8747be541aa6e74f45e15f7242f6ffa253e174302e6893acbba11d9c",
+   "taiex/taiex/201707.json": "c145b2199d4f52b0866bf911628e925faad4356a38a9aaaeb177090fa434ec13",
+   "taiex/taiex/201708.json": "46c2b7af5008ba5ac040a259f50fb408d8f628cebf468dc07feac6d7d0171b48",
+   "taiex/taiex/201709.json": "e7fa7192b0b88376a0c45640cb6179c4bbed891c34b9aa90abc723fff2742f6b",
+   "taiex/taiex/201710.json": "9aca744dbe4efaea4a009e295ed168285c10332e107b960d4650d2ced2f91f7e",
+   "taiex/taiex/201711.json": "b539748ecec6da46a86206b98dad7d3410d8b1f1557cedb71b5dfc72878f4f9b",
+   "taiex/taiex/201712.json": "807b70daca0cfa6a8913dd14d0b392b365f98fa42417ff515d723e5794447113",
+   "taiex/taiex/201801.json": "3ec19652547d64e894e57a22b1b487ea4360eb6550d5664e414d99b4ace14a93",
+   "taiex/taiex/201802.json": "bd9c966f24e5d9cf79cbb904bde0de5f2b570d56ca3274ab7527bcc5acac45c6",
+   "taiex/taiex/201803.json": "c13683c114491f0a821c9afe03174ee9221d39999f2af89df71930b7520e419c",
+   "taiex/taiex/201804.json": "5f695cb933f5f9b1b3ed045ae1cabddef35651205f001221f5a5b0dbedc94c48",
+   "taiex/taiex/201805.json": "43f1256e0862b0e2ec303a5f0c7d709bde746a99d34635e319757bba6b369707",
+   "taiex/taiex/201806.json": "a59059b9fbd05dd12a2140115a39ea24b12ae9178a7cab21452fbb75c812629a",
+   "taiex/taiex/201807.json": "9fc0d6bfbd4a8f95bdd8f5e8acc50c40683d255d988757fd42daa55f8d1ca643",
+   "taiex/taiex/201808.json": "535d518cfe633224de58450e2603a922e880d9679950724d2a5c132ecd7e715b",
+   "taiex/taiex/201809.json": "21629eba9a82a3701e0e2daa615fcdb3f0754970242f01ebd0ed37edaf28b9fd",
+   "taiex/taiex/201810.json": "9a6d1e1a79c3d73aff580721b940c3035be0c1f51db1c3d17900eb48e8f68f21",
+   "taiex/taiex/201811.json": "7a78b31a6997151b8f2ecf97d4972271349e32a5655d9da49f850e5fa076b753",
+   "taiex/taiex/201812.json": "3962aa872d4df6fdf7a9a6f0c031d38897b5266263c6df1d5884a397520c1953",
+   "taiex/taiex/201901.json": "fcb24c482c9c336b00adf01305810b62823c83e0658ac93c37670b774aa72da0",
+   "taiex/taiex/201902.json": "a3c28f23506ec7b2617e0c1c78fd2a863219475a1a7d6cdca2325372bcd43212",
+   "taiex/taiex/201903.json": "014c8b611d0486832a0d1180ee40d8aeb947518eaa8640dc9596062999cd1cb1",
+   "taiex/taiex/201904.json": "0ae0d4d95c591602df0eeaa54bbbac912629540f0a7190f5f7df96c5dc40ac7a",
+   "taiex/taiex/201905.json": "84e7965a71a161d6303a9ae55bf49328b1e7c1832831460b8c0529d8149826c2",
+   "taiex/taiex/201906.json": "e0f633cbf495a723ed6ddf4f5cd52a31f23eb153d21665b79cf3cc378ddca97d",
+   "taiex/taiex/201907.json": "76d1158d8094152db8d5b19c2f6fe7d24a10f794e1c8656584cf509192ad8eaa",
+   "taiex/taiex/201908.json": "8728969500d460de695639fff77068d697e7e67559f65e9115c52f7cd73c8b00",
+   "taiex/taiex/201909.json": "756d7e66d6e6842fefa882b777e2714d440b141d0e3e04ae2dde1e0d1f5486a0",
+   "taiex/taiex/201910.json": "70295ad593d96403414971f7f30a99f99195e83915d4efb54fb693d31e4a9095",
+   "taiex/taiex/201911.json": "041277f83e0765f4432e1b6fd8b3dbe4d98c42ceb748d86bd75afc16c9784961",
+   "taiex/taiex/201912.json": "fe604b219fdf975e59c28321429428f1e97c569553ad6a3755377b1e92a83e9d",
+   "taiex/taiex/202001.json": "4da913d9293746a9e3d3d5379d20d097adcc632a522877b084e9b78586a82e65",
+   "taiex/taiex/202002.json": "39d98a429baeef3ac668c14d6d8951b9c70d724d75c9a923ca277e475217a4ed",
+   "taiex/taiex/202003.json": "91ca924479c4e83bd8ce2a7a458203d4e2d64f2abed430f87aab262607a7da77",
+   "taiex/taiex/202004.json": "e0023698238c2d7411728cb7a28e8a9bb429fa6a3cb715fac8fdd656ca39e177",
+   "taiex/taiex/202005.json": "d6cb91e04cfb5c90264d5e6c88a166b88701d973bc7c74817032b0e2422dfc32",
+   "taiex/taiex/202006.json": "8fceba2e108c36306013bf796f3175f44d0710534371b639d46294bf59db5d83",
+   "taiex/taiex/202007.json": "ed081339f2c7b9b0043402c2d6a498f5b06e1af9c9b571c12d409983d2a44ed2",
+   "taiex/taiex/202008.json": "af68034aacebbc4ebbcd993a37b8cadebd821bd9be65c95d964a56281391c38d",
+   "taiex/taiex/202009.json": "7e23176c0017e16be0b2616518e293eede64bc6a8cc2606f613fb777b044e9a6",
+   "taiex/taiex/202010.json": "d807b64dcea551eee64d3cee9972d3dab9497cb7d36bd5649a3e287a8717094a",
+   "taiex/taiex/202011.json": "c5d0c0d69c0fe9a20873eeefd048ee79325dbfc26e8df14ab7e37ec7d3f6e17b",
+   "taiex/taiex/202012.json": "95585c3fb1a7d13e978b481699fbb18162b32a07ff6b3ec8a9c681c782d82593",
+   "taiex/taiex/202101.json": "7a8f53cf653c83428e8cc97483cc76f64bebf053debb6d82869501ee54815a44",
+   "taiex/taiex/202102.json": "c1846c615625275b76ddca27abd9a1ab98be64d3a878360e5f8200a9bf2688c7",
+   "taiex/taiex/202103.json": "efbd3f164e633704da89b0eb5d3a39f448b665c7e4999d74d00cc2b9059eba5e",
+   "taiex/taiex/202104.json": "f51ef6b4a2509742cbec6c034ed939c8254ce0d3e602d3c1526a1ab32bb07f53",
+   "taiex/taiex/202105.json": "b14eaeeb2933dbb74527ed851fdc8a860d20132d5133ca2dbf5e9017f68c0c63",
+   "taiex/taiex/202106.json": "307771548fd87c67a945f8945ffd3bc6c4ecc7400e70e61ac197eeb14b0ecedc",
+   "taiex/taiex/202107.json": "4ec60bb1197793fa7d4afb0dd8e45d4dcc938eb1832f0cf91b36fe90315a2e51",
+   "taiex/taiex/202108.json": "153adbaf19b0a208416bf94bf8202666190edf604793496ffec787b18b55615e",
+   "taiex/taiex/202109.json": "529c669b21228b5dc92e99fbe63fd5ef93fd55b7eac059aa04b56459c89fb893",
+   "taiex/taiex/202110.json": "5cdcfb4552775caabe057968b9c77b2f6b54fd398209e180bf5b200cce2051bd",
+   "taiex/taiex/202111.json": "eef560171d2f93c90c8c74181f04e84e26e9efa4abe108b229ace8d143fb5c4f",
+   "taiex/taiex/202112.json": "3b8bb75736f1f9480f59ada74e14c8d45e753a78725f8a14c0acb8050729913f",
+   "taiex/taiex/202201.json": "e56a58e608a81adb63136504f54f0f63d0275d83ce15bbb418d9ab476c5320c9",
+   "taiex/taiex/202202.json": "794e459d096d448175e811ecfcbfd342b4e5c59f485a14ed1ab08de86b3d9e43",
+   "taiex/taiex/202203.json": "eb6087e0a4890a26005ffa6ff9a9201568e2016b1743904c16c178b97c1586fa",
+   "taiex/taiex/202204.json": "b1c62e679600af3355eff1b8d0cd373c4a048f0ceffbf5c736a32b3c16cac922",
+   "taiex/taiex/202205.json": "9ff2cf0d75faf0fe063e04f2d9ce40e35af2e8e6de4d319bcebe5dbdb0ab5b6e",
+   "taiex/taiex/202206.json": "42904bca7be5ad12248c75f614a27d63be920e614c89915376711f1913bd33a9",
+   "taiex/taiex/202207.json": "f23e8b6a657017759106b7e8db208e5cb429998a3d29c26d5b079e5bbee45cc7",
+   "taiex/taiex/202208.json": "b501ba45c0bd1bdedb3391371a29b9630e6fef3e212d2a1a7325093324c83f42",
+   "taiex/taiex/202209.json": "a5b4c2db0854c46f2a7741ab34da0bc2d0a1ad7185a995ad2ad45638804f47ba",
+   "taiex/taiex/202210.json": "9e5a2dc989784cd3dcaf8cbe8fd1e3dca0ae03eec609a3cc3c2ce63f5aa737c5",
+   "taiex/taiex/202211.json": "7db0967c91f560690e60c198253404dc2363a3ec240bfe709717b6e1e32698f3",
+   "taiex/taiex/202212.json": "4cd86dbd7848e6c38e101e67eeb1aa404a080ed5020d8e1aee56408ae9ae9b52",
+   "taiex/taiex/202301.json": "5ceb7760090c1d70a0514d4d8fa99548345fc56d16217620b274f846958915d5",
+   "taiex/taiex/202302.json": "e6aa20244b4a44eb1eeaea48f4982671d1f93758e9ffd738b2d400456c0ae1e6",
+   "taiex/taiex/202303.json": "0e3dd47f3c6b3e8df6b5d7edbd53d3649d755c3c9899e610827be06f0e14d0b0",
+   "taiex/taiex/202304.json": "2b0d4ebe58c6b22c68d7169337b1a955d563281e8c153aef561757c8abb19cb9",
+   "taiex/taiex/202305.json": "d25d589f1ded40a7716e2783bcc7a9f78e938221e6015629fb51bb88b0f868bd",
+   "taiex/taiex/202306.json": "05dd75611b1fa8cbc7bddc4cb023a3eb4eba6e236a0c9f470d8cd37fa0805ee3",
+   "taiex/taiex/202307.json": "b18cadbf617d4c7cb46de24cc9097617ca9755a26de5999ecdb0d81e732c99bc",
+   "taiex/taiex/202308.json": "ee7c52d33f6800c7387602a33a5a53cb8a15254b63abb5b7763009c3b25c6b97",
+   "taiex/taiex/202309.json": "e8f43eea7f5bdff0b4de757fd8f3a473384e943ed0dbd7e99b19e13be101fe50",
+   "taiex/taiex/202310.json": "dd22d33ed93c471b6f6bd0a1e3261ca845e5086533a70eabe13e6461f5209f34",
+   "taiex/taiex/202311.json": "895bc7d1a4c2c4037d46563013ab874705c73fa170a3e60f10443b9c641fa871",
+   "taiex/taiex/202312.json": "6d3b7138bb29470185b9f192b05b791e3abbcb876a88ed3619569c40767ba448",
+   "taiex/taiex/202401.json": "39b0001879fe1a2b7335fb7a19775b024a79e14012c829f233ec3aa9f95c44d1",
+   "taiex/taiex/202402.json": "d7cca3c9895cea6f3b4bed02c9e1d436ff81de4b1955c2eea7427ae228832142",
+   "taiex/taiex/202403.json": "4ab66d443003d6569380ca79a0bd313f0de0af9cd78cd0e1a2d1252789a7a58c",
+   "taiex/taiex/202404.json": "4e1d6b4d4f75129be54addfa9b91df82a8a67852ec136201411b9475f2b6a80b",
+   "taiex/taiex/202405.json": "428b36f39236021cebee312a0ce076eceb03dc77ea78e76cf5552274b71a0a14",
+   "taiex/taiex/202406.json": "f9012c3cef2d56867406a8d7aedf9e58ab5cf52bcc0dacc12e0fd7bf72212282",
+   "taiex/taiex/202407.json": "c9be92bf1a808f0c98b521f52db23cd80b45f8b662dd8b6d33a79a301954fcb9",
+   "taiex/taiex/202408.json": "64c6f3d301ed603c0c41f3a83e477cf8267b771f6a4b2a43f589e0fa6a2eae4e",
+   "taiex/taiex/202409.json": "99877bde974d8940cf0745e2c41263613b3e8fe24709be2d49cacdfeee330b15",
+   "taiex/taiex/202410.json": "67d577ac7297bbdba9298eaafdd4fa5c8ec9104718cdce9f14067856e0c821ec",
+   "taiex/taiex/202411.json": "085eced09219cda04f14c63848f36a4c95b81c86c4dc1379b1cb2679637b8f2a",
+   "taiex/taiex/202412.json": "daa85530569e11c96b884c53d137cd4ed50253d61552e1a8dae1f1a22227307c",
+   "taiex/taiex/202501.json": "8aba56eb82dafd0563d3e51c9ab4b8688262cb3ef36b89e5fe8f57b2bbf6bf57",
+   "taiex/taiex/202502.json": "a57e72f48cd71304a82c6070b0c8068b0cb7be453e2a4ec906446ef84b5ebba0",
+   "taiex/taiex/202503.json": "6972f72d91d061a8ef73323c7961e939ccd790e95232e5c8287490bb372421bf",
+   "taiex/taiex/202504.json": "e3e13f9655be5adef8bcbab4d0edb3902a69b6fb7ae5f427ffbe3a9e91042a5d",
+   "taiex/taiex/202505.json": "f97ea69fe6d1927dcdf9ec85537a69f8b513eb71baa7902cf888fe4b183d1f20",
+   "taiex/taiex/202506.json": "d02384ed598e46f878816a64ba09e28ba01d0a6769834514eb34be0d49462415",
+   "taiex/taiex/202507.json": "e55b5fbed1e38d3a08f62a355667fdaf667473519d2e15ccfea97254590732d1",
+   "taiex/taiex/202508.json": "0bbeb87eafc4e2736292b97535403a4d78d0b72af483545621ff6a7cb82bdf12",
+   "taiex/taiex/202509.json": "05db3e88bc8148429215df26b1bc90c1ff6e517d3bf0455ab49bac9bc366a9b6",
+   "taiex/taiex/202510.json": "8f17df79e8685a3b8420cc09779f28feef5d3cd9e3215116ca52c990ad006f14",
+   "taiex/taiex/202511.json": "c8eaf1c5221819503018cdfba06caf71fca845a75e3a40598d77afb11aea78de",
+   "taiex/taiex/202512.json": "92256b4495d1b5adbb546069c1ee41612e4428912ae6ef0f1c0d59936632c133",
+   "taiex/taiex/202601.json": "cbc907affe310993b74ca2fc183c316c195b661886acc8dec8e1ee9ef6971415",
+   "taiex/taiex/202602.json": "66f10e8da761a212bced644714c6a3dc39de5d7d3daf657560af48e67ffd75c6",
+   "taiex/taiex/202603.json": "e8926685144b22b65e7450815dda03dbdc9a00b3b03401073596e6596d57bae2",
+   "taiex/taiex/202604.json": "64d27eaa0fec6c516821910adcdcb515006d959fa1ffaa4ae1da04f61640326f",
+   "taiex/taiex/202605.json": "4393d084483cfa446c09e6692941a1b5d50baeb3d2535504a56b8d7609cd428b",
+   "taiex/taiex/202606.json": "5ee35074d3a9ad5bdb235a515978bae8fc3f36e427d4c1bb3cd60303ccbc331c",
+   "taiex/taiex/202607.json": "a6fc2d6b2dc31fe7ed26364d12a70e8a3d7af3a3b1d36304b22a0358cfa08a7d",
+   "taiex/taiex/202608.json": "8e0145841c212715d6e3d32ef4618545cb5da34906c2906243d69ec12edb1ad9",
+   "taiex/taiex/202609.json": "b6f8cf1552ff55338934e646ca846b54d1b18c0b82919ca78f440174bb605404",
+   "taiex/taiex/202610.json": "52f38cde8842e25e33a45b220f09ff814d254363691a740643537cf1f58414c4",
+   "taiex/taiex/202611.json": "0b22f63a25a7caf81f666145058763f83170927f7ede6a3352958903f7fdd2df",
+   "taiex/taiex/202612.json": "c2a82b5a0f0b4319ecdb6a65a3316db64aa053c953b2cc28fb83124e83e02813"
+  },
+  "factor_source": "mkt_approx",
+  "official_events": null,
+  "pinned_factors": {
+   "path": "scripts/replay_eval/config/phase0_pinned_factors_0050.csv",
+   "sha256": "eac9bf01ac389a9817de390e64ec0991cd26bffb2e8f82d5772e1a65c6f78ef8"
+  },
+  "factor_table": {
+   "0050": [
+    {
+     "date": "2021-07-21",
+     "kind": "div",
+     "f": 1.0003476616756712,
+     "usable": false,
+     "reason": "f_gt_1"
+    },
+    {
+     "date": "2022-01-21",
+     "kind": "div",
+     "f": 0.9737903309978481,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2022-07-18",
+     "kind": "div",
+     "f": 0.9773912125485943,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2023-01-30",
+     "kind": "div",
+     "f": 0.985017384839783,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2023-07-18",
+     "kind": "div",
+     "f": 0.9897864097041406,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2024-01-17",
+     "kind": "div",
+     "f": 0.9785375973458194,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2024-07-16",
+     "kind": "div",
+     "f": 0.9958461900737938,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2025-01-17",
+     "kind": "div",
+     "f": 0.985898040156135,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2025-06-18",
+     "kind": "split",
+     "f": 0.24998674794593162,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2025-07-21",
+     "kind": "div",
+     "f": 0.9911143763277874,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2026-01-22",
+     "kind": "div",
+     "f": 0.983574218662386,
+     "usable": true,
+     "reason": null
+    },
+    {
+     "date": "2026-07-21",
+     "kind": "div",
+     "f": 0.9916118306946992,
+     "usable": true,
+     "reason": null
+    }
+   ]
+  },
+  "costs": {
+   "fee": {
+    "value": 0.001425,
+    "source": "product CostModel default",
+    "verified_on": null
+   },
+   "tax_etf": {
+    "value": 0.001,
+    "source": "product CostModel default",
+    "verified_on": null
+   },
+   "tax_stock": {
+    "value": 0.003,
+    "source": "product CostModel default",
+    "verified_on": null
+   },
+   "slippage_bps": [
+    0.0,
+    10.0
+   ]
+  },
+  "params": {
+   "seed": 20261216,
+   "reps": 4000,
+   "blocks": [
+    20,
+    60,
+    120
+   ],
+   "horizons": [
+    5,
+    20,
+    60
+   ],
+   "lags": [
+    1,
+    2
+   ],
+   "delta_pp": 1.0,
+   "min_episodes": 10,
+   "episode_merge_gap": 20,
+   "post_ex_window": 60,
+   "post_freeze_n_min": 252,
+   "v2_samples": 60,
+   "v3_cutoffs": 3,
+   "v6_samples": 60,
+   "min_card_span_days": 730,
+   "annualisation_days": 252,
+   "risk_free": 0.0,
+   "cash_return": 0.0,
+   "lookback_days": 540,
+   "freeze_dates": {
+    "A": "2026-10-04",
+    "B": "2026-10-04"
+   },
+   "start": "2016-01-01",
+   "end": "2026-12-15",
+   "symbols": [
+    "0050"
+   ],
+   "phase": 0
+  },
+  "versions": {
+   "python": "3.13.18",
+   "numpy": "2.5.1",
+   "pandas": "3.0.5"
+  },
+  "run_started_utc": "2026-12-16T10:32:35.452508+00:00",
+  "prereg": {
+   "spec": "work/research/2026-12-16-回測量測工具規格-quant.md#2.6 (+ 修訂 1、修訂 2)",
+   "path": "work/research/2026-12-16-回測量測工具規格-quant.md",
+   "section": "2.6 (+ 修訂 1、修訂 2)",
+   "sha256": "a788fdae6679710316e8a093570aa8b1bba6990f18d01fb25ce59e65b381e5ca",
+   "last_commit": "486bdfe88b959a9edf5a74a754def324171d618b",
+   "last_commit_time": "2026-12-16T10:29:48+00:00",
+   "uncommitted_changes": false
+  },
+  "summary_template_sha256": "e731cc920b2c3a3890fe7ed783b1b13dd966384942dd5cc63507322735b473ec",
+  "review": {
+   "reviewed": true,
+   "rerun": false,
+   "reviewers": 1,
+   "source": "command-line self-declaration (--review-status / --review-rerun / --reviewers); not verified by the tool (qa L3)"
+  },
+  "raw_pages_skipped": [],
+  "guards": "open/io.open/sqlite3.connect refuse .env*, *.db, h3.yaml, h5.yaml",
+  "runtime_seconds": 350.4,
+  "rc130_forbidden_modules_loaded": []
+ },
+ "variants": {
+  "A": {
+   "name": "advice_1.1.0_nodiv",
+   "product_ref": "8e880d78b1b23641e331dd71dea04445f3d7e5e6",
+   "rules": "default.yaml 1.1.0",
+   "dividend_adjust": "none",
+   "split_adjust": true,
+   "volume": "split_adjusted"
+  },
+  "B": {
+   "name": "advice_1.1.0_div_asof",
+   "product_ref": "8e880d78b1b23641e331dd71dea04445f3d7e5e6",
+   "rules": "default.yaml 1.1.0",
+   "dividend_adjust": "asof (mkt_approx factors)",
+   "split_adjust": true,
+   "volume": "split_adjusted",
+   "cap4_atr": "taken from A (raw split-adjusted path)"
+  }
+ },
+ "per_symbol": {
+  "0050": {
+   "span": [
+    "2021-07-01",
+    "2026-12-15"
+   ],
+   "span_rows": 1323,
+   "corporate_actions": [
+    {
+     "date": "2021-07-21",
+     "kind": "div",
+     "prev_close": 137.2,
+     "close": 136.7,
+     "raw_ret": -0.0036443148688046767,
+     "taiex_ret": -0.00399058916955819,
+     "factor": 1.0003476616756712,
+     "implied_dividend": -0.04769918190208955,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": false,
+     "reason": "f_gt_1"
+    },
+    {
+     "date": "2022-01-21",
+     "kind": "div",
+     "prev_close": 149.1,
+     "close": 142.65,
+     "raw_ret": -0.04325955734406428,
+     "taiex_ret": -0.017508787876791887,
+     "factor": 0.9737903309978481,
+     "implied_dividend": 3.907861648220859,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2022-07-18",
+     "kind": "div",
+     "prev_close": 115.5,
+     "close": 114.2,
+     "raw_ret": -0.011255411255411185,
+     "taiex_ret": 0.011615999868046734,
+     "factor": 0.9773912125485943,
+     "implied_dividend": 2.6113149506373645,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2023-01-30",
+     "kind": "div",
+     "prev_close": 118.1,
+     "close": 120.7,
+     "raw_ret": 0.02201524132091448,
+     "taiex_ret": 0.03756061268619071,
+     "factor": 0.985017384839783,
+     "implied_dividend": 1.7694468504216303,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2023-07-18",
+     "kind": "div",
+     "prev_close": 132.0,
+     "close": 129.85,
+     "raw_ret": -0.01628787878787885,
+     "taiex_ret": -0.0061369689788275394,
+     "factor": 0.9897864097041406,
+     "implied_dividend": 1.3481939190534433,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2024-01-17",
+     "kind": "div",
+     "prev_close": 131.65,
+     "close": 127.45,
+     "raw_ret": -0.03190277250284845,
+     "taiex_ret": -0.010669359947932833,
+     "factor": 0.9785375973458194,
+     "implied_dividend": 2.8255253094228863,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2024-07-16",
+     "kind": "div",
+     "prev_close": 196.7,
+     "close": 196.85,
+     "raw_ret": 0.0007625826131163471,
+     "taiex_ret": 0.004936899481393198,
+     "factor": 0.9958461900737938,
+     "implied_dividend": 0.8170544124847652,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2025-01-17",
+     "kind": "div",
+     "prev_close": 198.05,
+     "close": 196.3,
+     "raw_ret": -0.00883615248674574,
+     "taiex_ret": 0.005341127725829731,
+     "factor": 0.985898040156135,
+     "implied_dividend": 2.79289314707745,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2025-06-18",
+     "kind": "split",
+     "prev_close": 188.65,
+     "close": 47.57,
+     "raw_ret": NaN,
+     "taiex_ret": NaN,
+     "factor": 0.24998674794593162,
+     "implied_dividend": NaN,
+     "source": "split: STOCK_DAY (close-change)/prev",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2025-07-21",
+     "kind": "div",
+     "prev_close": 51.45,
+     "close": 50.9,
+     "raw_ret": -0.010689990281827044,
+     "taiex_ret": -0.0018205432720085346,
+     "factor": 0.9911143763277874,
+     "implied_dividend": 0.4571653379353364,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2026-01-22",
+     "kind": "div",
+     "prev_close": 71.85,
+     "close": 71.8,
+     "raw_ret": -0.0006958942240778976,
+     "taiex_ret": 0.01599257769782536,
+     "factor": 0.983574218662386,
+     "implied_dividend": 1.1801923891075603,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    },
+    {
+     "date": "2026-07-21",
+     "kind": "div",
+     "prev_close": 99.2,
+     "close": 102.5,
+     "raw_ret": 0.03326612903225801,
+     "taiex_ret": 0.04200665729086439,
+     "factor": 0.9916118306946992,
+     "implied_dividend": 0.8321063950858445,
+     "source": "mkt_approx (spec 2.3)",
+     "usable": true,
+     "reason": NaN
+    }
+   ],
+   "A": {
+    "cards": 955,
+    "first_card": "2022-12-23",
+    "last_card": "2026-12-15",
+    "action_share": {
+     "hold": 0.38534,
+     "add": 0.321466,
+     "reduce": 0.286911,
+     "take_profit": 0.006283
+    },
+    "conditional_tr": {
+     "h5": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.007257931599879012,
+      "unconditional_up_rate": 0.5968421052631578,
+      "n": 950,
+      "by_action": {
+       "add": {
+        "n_days": 307,
+        "mean": 0.011961909232622489,
+        "median": 0.012001411930815387,
+        "up_rate": 0.6351791530944625,
+        "nonoverlap_n": 92,
+        "nonoverlap_up_rate": 0.6413043478260869,
+        "nonoverlap_wilson95": [
+         0.5394527182418936,
+         0.7318286282643436
+        ]
+       },
+       "hold": {
+        "n_days": 368,
+        "mean": 0.004713855951852126,
+        "median": 0.004301897699075186,
+        "up_rate": 0.5625,
+        "nonoverlap_n": 103,
+        "nonoverlap_up_rate": 0.5922330097087378,
+        "nonoverlap_wilson95": [
+         0.4956761254395168,
+         0.6821574628484024
+        ]
+       },
+       "reduce": {
+        "n_days": 269,
+        "mean": 0.005040373563929173,
+        "median": 0.00836353498745468,
+        "up_rate": 0.5947955390334573,
+        "nonoverlap_n": 68,
+        "nonoverlap_up_rate": 0.6029411764705882,
+        "nonoverlap_wilson95": [
+         0.48416055016632126,
+         0.7107129981971936
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.022028234415238008,
+        "median": 0.017765627741067824,
+        "up_rate": 0.8333333333333334,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.30064184258240184,
+         0.9544127391902995
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block20": [
+        0.006550891431937487,
+        -0.0044167900448007285,
+        0.016866173271945107
+       ],
+       "block60": [
+        0.006550891431937487,
+        -0.004868614374749011,
+        0.016284731509397878
+       ],
+       "block120": [
+        0.006550891431937487,
+        -0.004339050607981953,
+        0.014443031178156157
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block20": [
+        0.03517915309446251,
+        -0.08910621667394379,
+        0.15139794887547328
+       ],
+       "block60": [
+        0.03517915309446251,
+        -0.09000697341180972,
+        0.13753180055782363
+       ],
+       "block120": [
+        0.03517915309446251,
+        -0.08767337039713756,
+        0.11949805176882428
+       ]
+      }
+     },
+     "h20": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.02978804910980484,
+      "unconditional_up_rate": 0.6877005347593583,
+      "n": 935,
+      "by_action": {
+       "add": {
+        "n_days": 307,
+        "mean": 0.032541681555328814,
+        "median": 0.02846674844178354,
+        "up_rate": 0.7133550488599348,
+        "nonoverlap_n": 34,
+        "nonoverlap_up_rate": 0.6470588235294118,
+        "nonoverlap_wilson95": [
+         0.47913963119781733,
+         0.785120794051205
+        ]
+       },
+       "hold": {
+        "n_days": 368,
+        "mean": 0.03283026056909089,
+        "median": 0.027516617242558383,
+        "up_rate": 0.6820652173913043,
+        "nonoverlap_n": 33,
+        "nonoverlap_up_rate": 0.7272727272727273,
+        "nonoverlap_wilson95": [
+         0.5578244099712737,
+         0.8493255911457935
+        ]
+       },
+       "reduce": {
+        "n_days": 254,
+        "mean": 0.02077867062116582,
+        "median": 0.02213275492999489,
+        "up_rate": 0.65748031496063,
+        "nonoverlap_n": 25,
+        "nonoverlap_up_rate": 0.76,
+        "nonoverlap_wilson95": [
+         0.5657031664457093,
+         0.8850368630659855
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.08370190883000295,
+        "median": 0.07352912710464354,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block40": [
+        0.010310936206266753,
+        -0.017149488569481897,
+        0.03934361529283974
+       ],
+       "block60": [
+        0.010310936206266753,
+        -0.016792414851155586,
+        0.03738405913278129
+       ],
+       "block120": [
+        0.010310936206266753,
+        -0.015726538823006602,
+        0.03543734956790588
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block40": [
+        0.047970433475319485,
+        -0.1379054122917227,
+        0.22781776621626526
+       ],
+       "block60": [
+        0.047970433475319485,
+        -0.13793776206871108,
+        0.2255328964194966
+       ],
+       "block120": [
+        0.047970433475319485,
+        -0.13581522078773228,
+        0.21696006122816375
+       ]
+      }
+     },
+     "h60": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.09987064289664327,
+      "unconditional_up_rate": 0.7988826815642458,
+      "n": 895,
+      "by_action": {
+       "add": {
+        "n_days": 295,
+        "mean": 0.08730866630568816,
+        "median": 0.0793767093760731,
+        "up_rate": 0.7389830508474576,
+        "nonoverlap_n": 14,
+        "nonoverlap_up_rate": 0.7857142857142857,
+        "nonoverlap_wilson95": [
+         0.524107694133997,
+         0.9242861328730683
+        ]
+       },
+       "hold": {
+        "n_days": 356,
+        "mean": 0.1214407621590359,
+        "median": 0.13007997630331647,
+        "up_rate": 0.7865168539325843,
+        "nonoverlap_n": 12,
+        "nonoverlap_up_rate": 0.8333333333333334,
+        "nonoverlap_wilson95": [
+         0.5519691377470266,
+         0.9530348578161463
+        ]
+       },
+       "reduce": {
+        "n_days": 238,
+        "mean": 0.08286735616278963,
+        "median": 0.07583531275645439,
+        "up_rate": 0.8865546218487395,
+        "nonoverlap_n": 11,
+        "nonoverlap_up_rate": 0.7272727272727273,
+        "nonoverlap_wilson95": [
+         0.43435469882387084,
+         0.902539407099751
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.11213778949283419,
+        "median": 0.039741109399319074,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block60": [
+        0.0037215453888810313,
+        -0.05183645407313609,
+        0.06075620598927295
+       ],
+       "block120": [
+        0.0037215453888810313,
+        -0.06172647590362444,
+        0.06320640653890701
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block60": [
+        -0.15036121144762438,
+        -0.31910918385712994,
+        -0.000779023530709382
+       ],
+       "block120": [
+        -0.15036121144762438,
+        -0.3379972245860725,
+        0.003929493004757463
+       ]
+      }
+     }
+    },
+    "conditional_price": {
+     "h5": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.006730637389751084,
+      "unconditional_up_rate": 0.5936842105263158,
+      "n": 950,
+      "by_action": {
+       "add": {
+        "n_days": 307,
+        "mean": 0.011793602761161082,
+        "median": 0.012001411930815165,
+        "up_rate": 0.6319218241042345,
+        "nonoverlap_n": 92,
+        "nonoverlap_up_rate": 0.6304347826086957,
+        "nonoverlap_wilson95": [
+         0.5284298907445389,
+         0.7219836598766033
+        ]
+       },
+       "hold": {
+        "n_days": 368,
+        "mean": 0.003662199738631668,
+        "median": 0.0038005822554222357,
+        "up_rate": 0.5570652173913043,
+        "nonoverlap_n": 103,
+        "nonoverlap_up_rate": 0.5922330097087378,
+        "nonoverlap_wilson95": [
+         0.4956761254395168,
+         0.6821574628484024
+        ]
+       },
+       "reduce": {
+        "n_days": 269,
+        "mean": 0.0048089611980639225,
+        "median": 0.008363534987454901,
+        "up_rate": 0.5947955390334573,
+        "nonoverlap_n": 68,
+        "nonoverlap_up_rate": 0.6029411764705882,
+        "nonoverlap_wilson95": [
+         0.48416055016632126,
+         0.7107129981971936
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.02202823441523799,
+        "median": 0.017765627741067824,
+        "up_rate": 0.8333333333333334,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.30064184258240184,
+         0.9544127391902995
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block20": [
+        0.006608948329267907,
+        -0.004295108400473743,
+        0.016851106073588112
+       ],
+       "block60": [
+        0.006608948329267907,
+        -0.004696315198212048,
+        0.01623912937623397
+       ],
+       "block120": [
+        0.006608948329267907,
+        -0.004248651697213041,
+        0.014580068299575895
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block20": [
+        0.0319218241042345,
+        -0.09254707704275164,
+        0.147851507900047
+       ],
+       "block60": [
+        0.0319218241042345,
+        -0.09164568225548399,
+        0.13612258966091137
+       ],
+       "block120": [
+        0.0319218241042345,
+        -0.08956732256016052,
+        0.11842284121506655
+       ]
+      }
+     },
+     "h20": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.02764356397371177,
+      "unconditional_up_rate": 0.6748663101604279,
+      "n": 935,
+      "by_action": {
+       "add": {
+        "n_days": 307,
+        "mean": 0.0298147879437442,
+        "median": 0.02739726027397249,
+        "up_rate": 0.6872964169381107,
+        "nonoverlap_n": 34,
+        "nonoverlap_up_rate": 0.6470588235294118,
+        "nonoverlap_wilson95": [
+         0.47913963119781733,
+         0.785120794051205
+        ]
+       },
+       "hold": {
+        "n_days": 368,
+        "mean": 0.030400442323463877,
+        "median": 0.02535098195172103,
+        "up_rate": 0.6711956521739131,
+        "nonoverlap_n": 33,
+        "nonoverlap_up_rate": 0.7272727272727273,
+        "nonoverlap_wilson95": [
+         0.5578244099712737,
+         0.8493255911457935
+        ]
+       },
+       "reduce": {
+        "n_days": 254,
+        "mean": 0.019700859010536673,
+        "median": 0.019527993947424105,
+        "up_rate": 0.65748031496063,
+        "nonoverlap_n": 25,
+        "nonoverlap_up_rate": 0.76,
+        "nonoverlap_wilson95": [
+         0.5657031664457093,
+         0.8850368630659855
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.08370190883000321,
+        "median": 0.07352912710464399,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block40": [
+        0.008636981629681378,
+        -0.018951683692183405,
+        0.038046713963135824
+       ],
+       "block60": [
+        0.008636981629681378,
+        -0.01891896599960248,
+        0.035930625003750695
+       ],
+       "block120": [
+        0.008636981629681378,
+        -0.017206918580513923,
+        0.034229146513999414
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block40": [
+        0.02191180155349537,
+        -0.16556952592850233,
+        0.2064028761129339
+       ],
+       "block60": [
+        0.02191180155349537,
+        -0.1657380192388821,
+        0.1979774670745823
+       ],
+       "block120": [
+        0.02191180155349537,
+        -0.16270563204707678,
+        0.19215137215778755
+       ]
+      }
+     },
+     "h60": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.09333252003347368,
+      "unconditional_up_rate": 0.7810055865921788,
+      "n": 895,
+      "by_action": {
+       "add": {
+        "n_days": 295,
+        "mean": 0.07955101944133876,
+        "median": 0.07084729535662948,
+        "up_rate": 0.7186440677966102,
+        "nonoverlap_n": 14,
+        "nonoverlap_up_rate": 0.7142857142857143,
+        "nonoverlap_wilson95": [
+         0.4535091567010681,
+         0.8827862135542308
+        ]
+       },
+       "hold": {
+        "n_days": 356,
+        "mean": 0.11437676876912872,
+        "median": 0.12629685046971117,
+        "up_rate": 0.7612359550561798,
+        "nonoverlap_n": 12,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.46769466506643426,
+         0.9110583316059453
+        ]
+       },
+       "reduce": {
+        "n_days": 238,
+        "mean": 0.07863872659955849,
+        "median": 0.07329819493296574,
+        "up_rate": 0.8823529411764706,
+        "nonoverlap_n": 11,
+        "nonoverlap_up_rate": 0.6363636363636364,
+        "nonoverlap_wilson95": [
+         0.35380117450784887,
+         0.8483352890463243
+        ]
+       },
+       "take_profit": {
+        "n_days": 6,
+        "mean": 0.10515134704321231,
+        "median": 0.03447390789990701,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block60": [
+        0.0002603431587396149,
+        -0.05495590986543959,
+        0.05739872581136651
+       ],
+       "block120": [
+        0.0002603431587396149,
+        -0.06440370258879226,
+        0.05893728914796287
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block60": [
+        -0.16660183384273408,
+        -0.33549059804140413,
+        -0.01065823649464775
+       ],
+       "block120": [
+        -0.16660183384273408,
+        -0.3590108130873118,
+        -0.0013511802916899506
+       ]
+      }
+     }
+    },
+    "follow_card": {
+     "lag1": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.2377625743397682,
+        "cagr": 0.23709684624385985,
+        "ann_vol": 0.1732344195662415,
+        "sharpe_rf0": 1.315249472753697,
+        "sortino_rf0": 2.006125325757185,
+        "max_drawdown": -0.27557369837971124,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.3548387096774194,
+        "win_rate_wilson": [
+         0.21116659093865403,
+         0.5305204593563113
+        ],
+        "payoff_ratio": 8.989925185920368,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.1040506382828479,
+        "cagr": 0.21712615957991166,
+        "ann_vol": 0.1740491966928699,
+        "sharpe_rf0": 1.2163370272528389,
+        "sortino_rf0": 1.8407019966158324,
+        "max_drawdown": -0.2785828275421861,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.3548387096774194,
+        "win_rate_wilson": [
+         0.21116659093865403,
+         0.5305204593563113
+        ],
+        "payoff_ratio": 8.486853861166669,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       }
+      },
+      "slip10": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.1028906655945527,
+        "cagr": 0.21694887643401595,
+        "ann_vol": 0.17354939223366,
+        "sharpe_rf0": 1.2184953100959997,
+        "sortino_rf0": 1.8488769057541756,
+        "max_drawdown": -0.2956666044490964,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.3548387096774194,
+        "win_rate_wilson": [
+         0.21116659093865403,
+         0.5305204593563113
+        ],
+        "payoff_ratio": 8.989925185920368,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 0.9772376649424883,
+        "cagr": 0.19730344222965357,
+        "ann_vol": 0.17435667382893213,
+        "sharpe_rf0": 1.120261815743427,
+        "sortino_rf0": 1.6866938024625944,
+        "max_drawdown": -0.298592271498894,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.3548387096774194,
+        "win_rate_wilson": [
+         0.21116659093865403,
+         0.5305204593563113
+        ],
+        "payoff_ratio": 8.486853861166669,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       }
+      }
+     },
+     "lag2": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.3145347854217815,
+        "cagr": 0.24816911882291404,
+        "ann_vol": 0.17462859885487986,
+        "sharpe_rf0": 1.3575774811569161,
+        "sortino_rf0": 2.012164967384863,
+        "max_drawdown": -0.26389018346128423,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.6451612903225806,
+        "win_rate_wilson": [
+         0.46947954064368874,
+         0.788833409061346
+        ],
+        "payoff_ratio": 3.9282420612549216,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.1762355168672713,
+        "cagr": 0.22801969038381187,
+        "ann_vol": 0.17544027343928933,
+        "sharpe_rf0": 1.2592767472611068,
+        "sortino_rf0": 1.853350315085259,
+        "max_drawdown": -0.2669478437240005,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.6451612903225806,
+        "win_rate_wilson": [
+         0.46947954064368874,
+         0.788833409061346
+        ],
+        "payoff_ratio": 3.69736747858666,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       }
+      },
+      "slip10": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.1751756877716804,
+        "cagr": 0.22786168740583346,
+        "ann_vol": 0.17485970484511107,
+        "sharpe_rf0": 1.2621232265963858,
+        "sortino_rf0": 1.8657196819158337,
+        "max_drawdown": -0.2842509977735337,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.6451612903225806,
+        "win_rate_wilson": [
+         0.46947954064368874,
+         0.788833409061346
+        ],
+        "payoff_ratio": 3.9282420612549216,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.045203475432881,
+        "cagr": 0.20804008564498333,
+        "ann_vol": 0.1756643327542292,
+        "sharpe_rf0": 1.164439560254082,
+        "sortino_rf0": 1.7093014986168449,
+        "max_drawdown": -0.2872240830836542,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 31,
+        "win_rate": 0.6451612903225806,
+        "win_rate_wilson": [
+         0.46947954064368874,
+         0.788833409061346
+        ],
+        "payoff_ratio": 3.69736747858666,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       }
+      }
+     },
+     "PLACEBO_lag0": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 2.118834467786326,
+        "cagr": 0.35048118743327583,
+        "ann_vol": 0.16398457410605158,
+        "sharpe_rf0": 1.9150824266851794,
+        "sortino_rf0": 3.0772739097063173,
+        "max_drawdown": -0.11345680222041621,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2024-07-26",
+        "round_trips": 31,
+        "win_rate": 0.7741935483870968,
+        "win_rate_wilson": [
+         0.6018758161665794,
+         0.886048644387375
+        ],
+        "payoff_ratio": 4.7148945751525595,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.9967946866950612,
+        "cagr": 0.3363166930964778,
+        "ann_vol": 0.16411131928401518,
+        "sharpe_rf0": 1.8494081145886911,
+        "sortino_rf0": 2.9613345863600196,
+        "max_drawdown": -0.11713933415536382,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2024-07-26",
+        "round_trips": 31,
+        "win_rate": 0.7741935483870968,
+        "win_rate_wilson": [
+         0.6018758161665794,
+         0.886048644387375
+        ],
+        "payoff_ratio": 4.539766817825738,
+        "time_in_market": 0.639412997903564,
+        "switches": 62,
+        "turnover_per_year": 16.37735849056604
+       }
+      }
+     }
+    },
+    "segments": {
+     "pre_freeze": {
+      "lag1": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 1.3670086431582167,
+       "cagr": 0.271150824725197,
+       "ann_vol": 0.17535680505443008,
+       "sharpe_rf0": 1.4564157575700125,
+       "sortino_rf0": 2.239524832199098,
+       "max_drawdown": -0.27557369837971124,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.6596685082872928
+      },
+      "lag2": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 1.4551048844628047,
+       "cagr": 0.28415128536696543,
+       "ann_vol": 0.17679165342883027,
+       "sharpe_rf0": 1.5040230603386056,
+       "sortino_rf0": 2.2442260516666415,
+       "max_drawdown": -0.26389018346128423,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.6585635359116022
+      },
+      "buy_and_hold_tr": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 3.5017846068425333,
+       "cagr": 0.5203268252433559,
+       "ann_vol": 0.2417400511530547,
+       "sharpe_rf0": 1.8550561570876034,
+       "sortino_rf0": 2.874484765719983,
+       "max_drawdown": -0.27450490949991924,
+       "mdd_peak": "2025-01-07",
+       "mdd_trough": "2025-04-09"
+      },
+      "trading_days": 905
+     },
+     "post_freeze": {
+      "lag1": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.054603125000000086,
+       "cagr": -0.2508183681241245,
+       "ann_vol": 0.12488532561778393,
+       "sharpe_rf0": -2.2493441539511654,
+       "sortino_rf0": -2.6842532787507056,
+       "max_drawdown": -0.08462860515021464,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-10-27",
+       "time_in_market": 0.2653061224489796
+      },
+      "lag2": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.05725625000000023,
+       "cagr": -0.26156842070921005,
+       "ann_vol": 0.1249159744220498,
+       "sharpe_rf0": -2.3643316446210725,
+       "sortino_rf0": -2.816961755374071,
+       "max_drawdown": -0.087197467811159,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-10-28",
+       "time_in_market": 0.2857142857142857
+      },
+      "buy_and_hold_tr": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.2464539007092198,
+       "cagr": -0.7666577446428681,
+       "ann_vol": 0.4967174643485186,
+       "sharpe_rf0": -2.679306876696769,
+       "sortino_rf0": -3.5391864116484997,
+       "max_drawdown": -0.275107296137339,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-11-20"
+      },
+      "trading_days": 49
+     },
+     "first_half": {
+      "lag1": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.30255246460810015,
+       "cagr": 0.14986415005147413,
+       "ann_vol": 0.152587704928563,
+       "sharpe_rf0": 0.9916911563264653,
+       "sortino_rf0": 1.4512997142915096,
+       "max_drawdown": -0.16256569355798012,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-30",
+       "time_in_market": 0.6121593291404612
+      },
+      "lag2": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.27076593893211887,
+       "cagr": 0.13495341169268205,
+       "ann_vol": 0.16198280504387932,
+       "sharpe_rf0": 0.8634885812678744,
+       "sortino_rf0": 1.1805036084693972,
+       "max_drawdown": -0.2305855730590154,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-23",
+       "time_in_market": 0.610062893081761
+      },
+      "buy_and_hold_tr": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.8740614987698045,
+       "cagr": 0.39351682471203575,
+       "ann_vol": 0.20371113579239403,
+       "sharpe_rf0": 1.7322278542246003,
+       "sortino_rf0": 2.54502004176137,
+       "max_drawdown": -0.213750096941291,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-05"
+      },
+      "trading_days": 477
+     },
+     "second_half": {
+      "lag1": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.7179826802700382,
+       "cagr": 0.3301515191173392,
+       "ann_vol": 0.19151372760838062,
+       "sharpe_rf0": 1.5859767363895563,
+       "sortino_rf0": 2.4886133907119197,
+       "max_drawdown": -0.17638457303508914,
+       "mdd_peak": "2025-01-07",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.6673640167364017
+      },
+      "lag2": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.8213698640418277,
+       "cagr": 0.3717691485768049,
+       "ann_vol": 0.18619582269533225,
+       "sharpe_rf0": 1.7915229388695035,
+       "sortino_rf0": 2.8503632358240902,
+       "max_drawdown": -0.1096766531713903,
+       "mdd_peak": "2026-06-22",
+       "mdd_trough": "2026-07-21",
+       "time_in_market": 0.6694560669456067
+      },
+      "buy_and_hold_tr": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.8101338897150914,
+       "cagr": 0.3673012728609142,
+       "ann_vol": 0.30885738226026277,
+       "sharpe_rf0": 1.167120210890984,
+       "sortino_rf0": 1.7718283249534916,
+       "max_drawdown": -0.27510729613733864,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-11-20"
+      },
+      "trading_days": 478
+     }
+    },
+    "yearly": [
+     {
+      "year": 2022,
+      "days": 5,
+      "bh_tr": -0.004516711833784992,
+      "lag1": 0.0,
+      "lag2": 0.0
+     },
+     {
+      "year": 2023,
+      "days": 239,
+      "bh_tr": 0.26070081295441794,
+      "lag1": 0.02826993082738638,
+      "lag2": 0.0548775951952587
+     },
+     {
+      "year": 2024,
+      "days": 242,
+      "bh_tr": 0.48304038794561177,
+      "lag1": 0.25806544916065843,
+      "lag2": 0.1964061691958272
+     },
+     {
+      "year": 2025,
+      "days": 238,
+      "bh_tr": 0.3719216281669664,
+      "lag1": 0.27674306229515655,
+      "lag2": 0.39242002200616444
+     },
+     {
+      "year": 2026,
+      "days": 230,
+      "bh_tr": 0.3285143511793269,
+      "lag1": 0.35487780413393333,
+      "lag2": 0.31708177599722664
+     }
+    ],
+    "years_beating_bh": {
+     "lag1": 2,
+     "lag2": 2
+    },
+    "years_total": 5,
+    "deep_drawdown_stop_hit_days": 0,
+    "deep_drawdown_stop_final_actions": {}
+   },
+   "B": {
+    "cards": 955,
+    "first_card": "2022-12-23",
+    "last_card": "2026-12-15",
+    "action_share": {
+     "hold": 0.39267,
+     "add": 0.365445,
+     "reduce": 0.234555,
+     "take_profit": 0.00733
+    },
+    "conditional_tr": {
+     "h5": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.007257931599879012,
+      "unconditional_up_rate": 0.5968421052631578,
+      "n": 950,
+      "by_action": {
+       "add": {
+        "n_days": 349,
+        "mean": 0.01076638935091423,
+        "median": 0.00961538461538436,
+        "up_rate": 0.6160458452722063,
+        "nonoverlap_n": 98,
+        "nonoverlap_up_rate": 0.6224489795918368,
+        "nonoverlap_wilson95": [
+         0.5235658620516659,
+         0.7120945485307797
+        ]
+       },
+       "hold": {
+        "n_days": 375,
+        "mean": 0.00514559933226631,
+        "median": 0.0050000000000001155,
+        "up_rate": 0.5813333333333334,
+        "nonoverlap_n": 102,
+        "nonoverlap_up_rate": 0.5980392156862745,
+        "nonoverlap_wilson95": [
+         0.5010067361944007,
+         0.6879551339729594
+        ]
+       },
+       "reduce": {
+        "n_days": 219,
+        "mean": 0.004872538363101495,
+        "median": 0.009795570698466927,
+        "up_rate": 0.5844748858447488,
+        "nonoverlap_n": 56,
+        "nonoverlap_up_rate": 0.5535714285714286,
+        "nonoverlap_wilson95": [
+         0.4241321478993947,
+         0.6761327874521665
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.020125640756700407,
+        "median": 0.008710078805474808,
+        "up_rate": 0.8571428571428571,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.30064184258240184,
+         0.9544127391902995
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block20": [
+        0.005421409763232237,
+        -0.006589818969659954,
+        0.016560566953907577
+       ],
+       "block60": [
+        0.005421409763232237,
+        -0.007178316718124013,
+        0.016685953457889733
+       ],
+       "block120": [
+        0.005421409763232237,
+        -0.005615046638579529,
+        0.014569424794651996
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block20": [
+        0.023125491289905376,
+        -0.10932698243490256,
+        0.14181027822521844
+       ],
+       "block60": [
+        0.023125491289905376,
+        -0.11596146731437398,
+        0.1490405696151458
+       ],
+       "block120": [
+        0.023125491289905376,
+        -0.10725181271270108,
+        0.12998471646076806
+       ]
+      }
+     },
+     "h20": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.02978804910980484,
+      "unconditional_up_rate": 0.6877005347593583,
+      "n": 935,
+      "by_action": {
+       "add": {
+        "n_days": 349,
+        "mean": 0.023708299817741894,
+        "median": 0.02003009931802424,
+        "up_rate": 0.6361031518624641,
+        "nonoverlap_n": 36,
+        "nonoverlap_up_rate": 0.6666666666666666,
+        "nonoverlap_wilson95": [
+         0.5033399787115652,
+         0.7978538117569468
+        ]
+       },
+       "hold": {
+        "n_days": 375,
+        "mean": 0.03814118752809806,
+        "median": 0.031592520954222936,
+        "up_rate": 0.7466666666666667,
+        "nonoverlap_n": 34,
+        "nonoverlap_up_rate": 0.7647058823529411,
+        "nonoverlap_wilson95": [
+         0.6000386207746361,
+         0.8756301446736042
+        ]
+       },
+       "reduce": {
+        "n_days": 204,
+        "mean": 0.02294920993278156,
+        "median": 0.02927848710818748,
+        "up_rate": 0.6568627450980392,
+        "nonoverlap_n": 20,
+        "nonoverlap_up_rate": 0.7,
+        "nonoverlap_wilson95": [
+         0.4810271816464765,
+         0.8545227551323956
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.08472073313591408,
+        "median": 0.07387755102040772,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block40": [
+        -0.0012902023540061446,
+        -0.031405153963968424,
+        0.02849236243292823
+       ],
+       "block60": [
+        -0.0012902023540061446,
+        -0.03153117903356507,
+        0.02670069294745034
+       ],
+       "block120": [
+        -0.0012902023540061446,
+        -0.028798469694958043,
+        0.025475555254790887
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block40": [
+        -0.032143293635166215,
+        -0.2313238897599871,
+        0.15288277739899797
+       ],
+       "block60": [
+        -0.032143293635166215,
+        -0.2368170373294269,
+        0.1432655369226388
+       ],
+       "block120": [
+        -0.032143293635166215,
+        -0.22275584032575182,
+        0.14308645334598452
+       ]
+      }
+     },
+     "h60": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.09987064289664327,
+      "unconditional_up_rate": 0.7988826815642458,
+      "n": 895,
+      "by_action": {
+       "add": {
+        "n_days": 337,
+        "mean": 0.0671640949166793,
+        "median": 0.05308030803080244,
+        "up_rate": 0.6943620178041543,
+        "nonoverlap_n": 14,
+        "nonoverlap_up_rate": 0.8571428571428571,
+        "nonoverlap_wilson95": [
+         0.6005862050302965,
+         0.9599060787285351
+        ]
+       },
+       "hold": {
+        "n_days": 363,
+        "mean": 0.13187369722190737,
+        "median": 0.13930673642903812,
+        "up_rate": 0.8292011019283747,
+        "nonoverlap_n": 12,
+        "nonoverlap_up_rate": 0.8333333333333334,
+        "nonoverlap_wilson95": [
+         0.5519691377470266,
+         0.9530348578161463
+        ]
+       },
+       "reduce": {
+        "n_days": 188,
+        "mean": 0.09661448398456388,
+        "median": 0.09350340127939427,
+        "up_rate": 0.9202127659574468,
+        "nonoverlap_n": 10,
+        "nonoverlap_up_rate": 0.8,
+        "nonoverlap_wilson95": [
+         0.49016247153664183,
+         0.9433178485456247
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.10232147498920312,
+        "median": 0.043423587967416744,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block60": [
+        -0.029655255411640852,
+        -0.08025558562435464,
+        0.027186682728656496
+       ],
+       "block120": [
+        -0.029655255411640852,
+        -0.08738585314958142,
+        0.03528033545014166
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block60": [
+        -0.22871490527276883,
+        -0.38927177218732273,
+        -0.06676863987847738
+       ],
+       "block120": [
+        -0.22871490527276883,
+        -0.385208489940789,
+        -0.06493411800504383
+       ]
+      }
+     }
+    },
+    "conditional_price": {
+     "h5": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.006730637389751084,
+      "unconditional_up_rate": 0.5936842105263158,
+      "n": 950,
+      "by_action": {
+       "add": {
+        "n_days": 349,
+        "mean": 0.010439714335729385,
+        "median": 0.009615384615384581,
+        "up_rate": 0.6131805157593123,
+        "nonoverlap_n": 98,
+        "nonoverlap_up_rate": 0.6122448979591837,
+        "nonoverlap_wilson95": [
+         0.5132867257374744,
+         0.702735317296434
+        ]
+       },
+       "hold": {
+        "n_days": 375,
+        "mean": 0.004238255326107926,
+        "median": 0.004844290657439521,
+        "up_rate": 0.576,
+        "nonoverlap_n": 102,
+        "nonoverlap_up_rate": 0.5980392156862745,
+        "nonoverlap_wilson95": [
+         0.5010067361944007,
+         0.6879551339729594
+        ]
+       },
+       "reduce": {
+        "n_days": 219,
+        "mean": 0.0046594519840483985,
+        "median": 0.009795570698467149,
+        "up_rate": 0.5844748858447488,
+        "nonoverlap_n": 56,
+        "nonoverlap_up_rate": 0.5535714285714286,
+        "nonoverlap_wilson95": [
+         0.4241321478993947,
+         0.6761327874521665
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.020125640756700394,
+        "median": 0.008710078805474808,
+        "up_rate": 0.8571428571428571,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.30064184258240184,
+         0.9544127391902995
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block20": [
+        0.005301221106510349,
+        -0.0066647411269582305,
+        0.016416953003524574
+       ],
+       "block60": [
+        0.005301221106510349,
+        -0.007194069543393784,
+        0.016477857004894375
+       ],
+       "block120": [
+        0.005301221106510349,
+        -0.005624976838165981,
+        0.01435585122785732
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block20": [
+        0.0202601617770114,
+        -0.11318926896156192,
+        0.13864441204821734
+       ],
+       "block60": [
+        0.0202601617770114,
+        -0.11913817663817663,
+        0.14482490692213007
+       ],
+       "block120": [
+        0.0202601617770114,
+        -0.10918633984309241,
+        0.1290298604745861
+       ]
+      }
+     },
+     "h20": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.02764356397371177,
+      "unconditional_up_rate": 0.6748663101604279,
+      "n": 935,
+      "by_action": {
+       "add": {
+        "n_days": 349,
+        "mean": 0.021132654030027957,
+        "median": 0.015966386554621792,
+        "up_rate": 0.6131805157593123,
+        "nonoverlap_n": 36,
+        "nonoverlap_up_rate": 0.6666666666666666,
+        "nonoverlap_wilson95": [
+         0.5033399787115652,
+         0.7978538117569468
+        ]
+       },
+       "hold": {
+        "n_days": 375,
+        "mean": 0.03579679760959617,
+        "median": 0.029511621833376855,
+        "up_rate": 0.736,
+        "nonoverlap_n": 34,
+        "nonoverlap_up_rate": 0.7647058823529411,
+        "nonoverlap_wilson95": [
+         0.6000386207746361,
+         0.8756301446736042
+        ]
+       },
+       "reduce": {
+        "n_days": 204,
+        "mean": 0.021836234428386194,
+        "median": 0.02858656979838814,
+        "up_rate": 0.6568627450980392,
+        "nonoverlap_n": 20,
+        "nonoverlap_up_rate": 0.7,
+        "nonoverlap_wilson95": [
+         0.4810271816464765,
+         0.8545227551323956
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.08472073313591433,
+        "median": 0.07387755102040816,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block40": [
+        -0.0027897959952904554,
+        -0.03295979997774182,
+        0.027213225365413693
+       ],
+       "block60": [
+        -0.0027897959952904554,
+        -0.03317269579700993,
+        0.025601059752324015
+       ],
+       "block120": [
+        -0.0027897959952904554,
+        -0.029947794427731354,
+        0.023956303697363426
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block40": [
+        -0.05506592973831803,
+        -0.2568304565829871,
+        0.1354556762722862
+       ],
+       "block60": [
+        -0.05506592973831803,
+        -0.25864964466661583,
+        0.120971543218526
+       ],
+       "block120": [
+        -0.05506592973831803,
+        -0.25097816624205094,
+        0.12432380390102228
+       ]
+      }
+     },
+     "h60": {
+      "note": "daily cards overlap heavily; n_days is not an independent sample size",
+      "unconditional_mean": 0.09333252003347368,
+      "unconditional_up_rate": 0.7810055865921788,
+      "n": 895,
+      "by_action": {
+       "add": {
+        "n_days": 337,
+        "mean": 0.06016146430315733,
+        "median": 0.05308030803080288,
+        "up_rate": 0.6706231454005934,
+        "nonoverlap_n": 14,
+        "nonoverlap_up_rate": 0.8571428571428571,
+        "nonoverlap_wilson95": [
+         0.6005862050302965,
+         0.9599060787285351
+        ]
+       },
+       "hold": {
+        "n_days": 363,
+        "mean": 0.12498688049160646,
+        "median": 0.1339285714285714,
+        "up_rate": 0.8099173553719008,
+        "nonoverlap_n": 12,
+        "nonoverlap_up_rate": 0.75,
+        "nonoverlap_wilson95": [
+         0.46769466506643426,
+         0.9110583316059453
+        ]
+       },
+       "reduce": {
+        "n_days": 188,
+        "mean": 0.09161850942631725,
+        "median": 0.08745881772398079,
+        "up_rate": 0.9148936170212766,
+        "nonoverlap_n": 10,
+        "nonoverlap_up_rate": 0.7,
+        "nonoverlap_wilson95": [
+         0.39677814746114537,
+         0.8922087325936989
+        ]
+       },
+       "take_profit": {
+        "n_days": 7,
+        "mean": 0.09481065274202227,
+        "median": 0.032766486934882044,
+        "up_rate": 1.0,
+        "nonoverlap_n": 4,
+        "nonoverlap_up_rate": 1.0,
+        "nonoverlap_wilson95": [
+         0.5101091635454027,
+         1.0
+        ]
+       }
+      },
+      "add_minus_defensive_mean": {
+       "block60": [
+        -0.03157163488321088,
+        -0.08114108531060116,
+        0.023894667171044062
+       ],
+       "block120": [
+        -0.03157163488321088,
+        -0.08866575345966266,
+        0.031108839642560376
+       ]
+      },
+      "add_minus_defensive_up_rate": {
+       "block60": [
+        -0.24732557254812448,
+        -0.40959429975031786,
+        -0.07873619138427912
+       ],
+       "block120": [
+        -0.24732557254812448,
+        -0.40724687470397103,
+        -0.07691531094957879
+       ]
+      }
+     }
+    },
+    "follow_card": {
+     "lag1": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.6427568516020523,
+        "cagr": 0.29266743903903025,
+        "ann_vol": 0.17793317995249167,
+        "sharpe_rf0": 1.5323059197721332,
+        "sortino_rf0": 2.3606196566039572,
+        "max_drawdown": -0.23499561075457076,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.46153846153846156,
+        "win_rate_wilson": [
+         0.2875585353039122,
+         0.6454206125314121
+        ],
+        "payoff_ratio": 8.656929050107976,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.4476160062470114,
+        "cagr": 0.2667383107078458,
+        "ann_vol": 0.1780795561597239,
+        "sharpe_rf0": 1.417331384917521,
+        "sortino_rf0": 2.158882170768504,
+        "max_drawdown": -0.23817329358020967,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.46153846153846156,
+        "win_rate_wilson": [
+         0.2875585353039122,
+         0.6454206125314121
+        ],
+        "payoff_ratio": 8.101099920543714,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       }
+      },
+      "slip10": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.508643901753862,
+        "cagr": 0.2750058972259404,
+        "ann_vol": 0.17812276575876315,
+        "sharpe_rf0": 1.4535604969166707,
+        "sortino_rf0": 2.231210131145248,
+        "max_drawdown": -0.2531667265582236,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.46153846153846156,
+        "win_rate_wilson": [
+         0.2875585353039122,
+         0.6454206125314121
+        ],
+        "payoff_ratio": 8.656929050107976,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.3234059403476715,
+        "cagr": 0.2494310350968496,
+        "ann_vol": 0.17826278797598152,
+        "sharpe_rf0": 1.3388206120332395,
+        "sortino_rf0": 2.0320742228258575,
+        "max_drawdown": -0.25626893002266715,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.46153846153846156,
+        "win_rate_wilson": [
+         0.2875585353039122,
+         0.6454206125314121
+        ],
+        "payoff_ratio": 8.101099920543714,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       }
+      }
+     },
+     "lag2": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.436364915488209,
+        "cagr": 0.2651975817141603,
+        "ann_vol": 0.1814687820803288,
+        "sharpe_rf0": 1.3878721174197077,
+        "sortino_rf0": 2.0518438541571458,
+        "max_drawdown": -0.2917042823209194,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.5769230769230769,
+        "win_rate_wilson": [
+         0.3894861374659171,
+         0.7445555668634343
+        ],
+        "payoff_ratio": 5.086213081715735,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.2564640256604043,
+        "cagr": 0.23981946088444506,
+        "ann_vol": 0.1816030986411173,
+        "sharpe_rf0": 1.2753369494062077,
+        "sortino_rf0": 1.866636009709652,
+        "max_drawdown": -0.2946464081037047,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.5769230769230769,
+        "win_rate_wilson": [
+         0.3894861374659171,
+         0.7445555668634343
+        ],
+        "payoff_ratio": 4.740983432637805,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       }
+      },
+      "slip10": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.3125610108335444,
+        "cagr": 0.24788786673895014,
+        "ann_vol": 0.1817565754000836,
+        "sharpe_rf0": 1.3101017844919636,
+        "sortino_rf0": 1.9321384750508228,
+        "max_drawdown": -0.3085650540998699,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.5769230769230769,
+        "win_rate_wilson": [
+         0.3894861374659171,
+         0.7445555668634343
+        ],
+        "payoff_ratio": 5.086213081715735,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 1.14180178630799,
+        "cagr": 0.22285695494956048,
+        "ann_vol": 0.18188460454058192,
+        "sharpe_rf0": 1.197843508071419,
+        "sortino_rf0": 1.7490200493310304,
+        "max_drawdown": -0.311437143441475,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2025-06-02",
+        "round_trips": 26,
+        "win_rate": 0.5769230769230769,
+        "win_rate_wilson": [
+         0.3894861374659171,
+         0.7445555668634343
+        ],
+        "payoff_ratio": 4.740983432637805,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       }
+      }
+     },
+     "PLACEBO_lag0": {
+      "slip0": {
+       "tr": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 2.2110908715633566,
+        "cagr": 0.3609205161351945,
+        "ann_vol": 0.17091817572582596,
+        "sharpe_rf0": 1.8893134083268093,
+        "sortino_rf0": 2.9973773753072956,
+        "max_drawdown": -0.11345680222041621,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2024-07-26",
+        "round_trips": 26,
+        "win_rate": 0.8846153846153846,
+        "win_rate_wilson": [
+         0.7102409678828635,
+         0.9599675537638938
+        ],
+        "payoff_ratio": 2.338822426840014,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       },
+       "price": {
+        "start": "2022-12-26",
+        "end": "2026-12-15",
+        "days": 954,
+        "total_return": 2.0392131269969527,
+        "cagr": 0.3412873074257843,
+        "ann_vol": 0.17035427746087486,
+        "sharpe_rf0": 1.8096199911771538,
+        "sortino_rf0": 2.850495087270972,
+        "max_drawdown": -0.11713933415536393,
+        "mdd_peak": "2024-07-11",
+        "mdd_trough": "2024-07-26",
+        "round_trips": 26,
+        "win_rate": 0.8846153846153846,
+        "win_rate_wilson": [
+         0.7102409678828635,
+         0.9599675537638938
+        ],
+        "payoff_ratio": 2.2287264597899896,
+        "time_in_market": 0.7127882599580713,
+        "switches": 52,
+        "turnover_per_year": 13.735849056603774
+       }
+      }
+     }
+    },
+    "segments": {
+     "pre_freeze": {
+      "lag1": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 1.795394105361361,
+       "cagr": 0.3314149294578279,
+       "ann_vol": 0.18021850313650914,
+       "sharpe_rf0": 1.679182303751395,
+       "sortino_rf0": 2.607511590913671,
+       "max_drawdown": -0.23499561075457076,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.7370165745856354
+      },
+      "lag2": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 1.5843342005589633,
+       "cagr": 0.3026259977175261,
+       "ann_vol": 0.18390070307536188,
+       "sharpe_rf0": 1.5306236839142653,
+       "sortino_rf0": 2.2766093172422686,
+       "max_drawdown": -0.2917042823209194,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.7359116022099448
+      },
+      "buy_and_hold_tr": {
+       "start": "2022-12-26",
+       "end": "2026-10-02",
+       "days": 905,
+       "total_return": 3.5017846068425333,
+       "cagr": 0.5203268252433559,
+       "ann_vol": 0.2417400511530547,
+       "sharpe_rf0": 1.8550561570876034,
+       "sortino_rf0": 2.874484765719983,
+       "max_drawdown": -0.27450490949991924,
+       "mdd_peak": "2025-01-07",
+       "mdd_trough": "2025-04-09"
+      },
+      "trading_days": 905
+     },
+     "post_freeze": {
+      "lag1": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.054603125000000086,
+       "cagr": -0.2508183681241245,
+       "ann_vol": 0.12488532561778393,
+       "sharpe_rf0": -2.2493441539511654,
+       "sortino_rf0": -2.6842532787507056,
+       "max_drawdown": -0.08462860515021464,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-10-27",
+       "time_in_market": 0.2653061224489796
+      },
+      "lag2": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.05725625000000023,
+       "cagr": -0.26156842070921005,
+       "ann_vol": 0.1249159744220498,
+       "sharpe_rf0": -2.3643316446210725,
+       "sortino_rf0": -2.816961755374071,
+       "max_drawdown": -0.087197467811159,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-10-28",
+       "time_in_market": 0.2857142857142857
+      },
+      "buy_and_hold_tr": {
+       "start": "2026-10-05",
+       "end": "2026-12-15",
+       "days": 49,
+       "total_return": -0.2464539007092198,
+       "cagr": -0.7666577446428681,
+       "ann_vol": 0.4967174643485186,
+       "sharpe_rf0": -2.679306876696769,
+       "sortino_rf0": -3.5391864116484997,
+       "max_drawdown": -0.275107296137339,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-11-20"
+      },
+      "trading_days": 49
+     },
+     "first_half": {
+      "lag1": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.3990388873660917,
+       "cagr": 0.19410399467757666,
+       "ann_vol": 0.16178223220060914,
+       "sharpe_rf0": 1.177692399830395,
+       "sortino_rf0": 1.75480741851561,
+       "max_drawdown": -0.16694172541232521,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-30",
+       "time_in_market": 0.7232704402515723
+      },
+      "lag2": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.3673150517792405,
+       "cagr": 0.17972188183099536,
+       "ann_vol": 0.17178651607841014,
+       "sharpe_rf0": 1.049005864892269,
+       "sortino_rf0": 1.4636391932295933,
+       "max_drawdown": -0.2301601296379806,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-26",
+       "time_in_market": 0.7211740041928721
+      },
+      "buy_and_hold_tr": {
+       "start": "2022-12-26",
+       "end": "2024-12-18",
+       "days": 477,
+       "total_return": 0.8740614987698045,
+       "cagr": 0.39351682471203575,
+       "ann_vol": 0.20371113579239403,
+       "sharpe_rf0": 1.7322278542246003,
+       "sortino_rf0": 2.54502004176137,
+       "max_drawdown": -0.213750096941291,
+       "mdd_peak": "2024-07-11",
+       "mdd_trough": "2024-08-05"
+      },
+      "trading_days": 477
+     },
+     "second_half": {
+      "lag1": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.8889802674302005,
+       "cagr": 0.39838311662096193,
+       "ann_vol": 0.19256937825258175,
+       "sharpe_rf0": 1.8384243573901644,
+       "sortino_rf0": 2.904185663588603,
+       "max_drawdown": -0.12568172592063076,
+       "mdd_peak": "2025-01-07",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.702928870292887
+      },
+      "lag2": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.7818606708950164,
+       "cagr": 0.35600033603412395,
+       "ann_vol": 0.1905365705476516,
+       "sharpe_rf0": 1.6943155392758618,
+       "sortino_rf0": 2.640914647165201,
+       "max_drawdown": -0.12446816468358923,
+       "mdd_peak": "2024-12-27",
+       "mdd_trough": "2025-06-02",
+       "time_in_market": 0.7050209205020921
+      },
+      "buy_and_hold_tr": {
+       "start": "2024-12-18",
+       "end": "2026-12-15",
+       "days": 478,
+       "total_return": 0.8101338897150914,
+       "cagr": 0.3673012728609142,
+       "ann_vol": 0.30885738226026277,
+       "sharpe_rf0": 1.167120210890984,
+       "sortino_rf0": 1.7718283249534916,
+       "max_drawdown": -0.27510729613733864,
+       "mdd_peak": "2026-10-06",
+       "mdd_trough": "2026-11-20"
+      },
+      "trading_days": 478
+     }
+    },
+    "yearly": [
+     {
+      "year": 2022,
+      "days": 5,
+      "bh_tr": -0.004516711833784992,
+      "lag1": 0.0,
+      "lag2": 0.0
+     },
+     {
+      "year": 2023,
+      "days": 239,
+      "bh_tr": 0.26070081295441794,
+      "lag1": 0.10859971040011773,
+      "lag2": 0.12101719571644876
+     },
+     {
+      "year": 2024,
+      "days": 242,
+      "bh_tr": 0.48304038794561177,
+      "lag1": 0.25334366967493227,
+      "lag2": 0.2113550848110224
+     },
+     {
+      "year": 2025,
+      "days": 238,
+      "bh_tr": 0.3719216281669664,
+      "lag1": 0.35534104161002644,
+      "lag2": 0.3390666436872718
+     },
+     {
+      "year": 2026,
+      "days": 230,
+      "bh_tr": 0.3285143511793269,
+      "lag1": 0.40334252351053346,
+      "lag2": 0.3398506890117552
+     }
+    ],
+    "years_beating_bh": {
+     "lag1": 2,
+     "lag2": 2
+    },
+    "years_total": 5,
+    "deep_drawdown_stop_hit_days": 0,
+    "deep_drawdown_stop_final_actions": {}
+   },
+   "buy_and_hold": {
+    "tr": {
+     "start": "2022-12-26",
+     "end": "2026-12-15",
+     "days": 954,
+     "total_return": 2.39230223033347,
+     "cagr": 0.38079953670223965,
+     "ann_vol": 0.26167414497979724,
+     "sharpe_rf0": 1.3644899973930367,
+     "sortino_rf0": 2.0494817460433037,
+     "max_drawdown": -0.27510729613733875,
+     "mdd_peak": "2026-10-06",
+     "mdd_trough": "2026-11-20"
+    },
+    "price": {
+     "start": "2022-12-26",
+     "end": "2026-12-15",
+     "days": 954,
+     "total_return": 2.0715268631340438,
+     "cagr": 0.34503969923497446,
+     "ann_vol": 0.26152290789192084,
+     "sharpe_rf0": 1.2646986618932639,
+     "sortino_rf0": 1.887674898946947,
+     "max_drawdown": -0.2847358121330723,
+     "mdd_peak": "2025-01-07",
+     "mdd_trough": "2025-04-09"
+    },
+    "note": "Buy & Hold not charged costs"
+   },
+   "diff_B_minus_A": {
+    "P1": {
+     "lag1": {
+      "point_pp_per_year": 4.480158596779138,
+      "ci95_by_block": {
+       "block20": [
+        0.44768952923133787,
+        9.594580276525726
+       ],
+       "block60": [
+        0.19598944378715855,
+        9.699932046408195
+       ],
+       "block120": [
+        0.042325751382001585,
+        9.808492308445096
+       ]
+      },
+      "ci95_envelope": [
+       0.042325751382001585,
+       9.808492308445096
+      ],
+      "class_by_block": {
+       "block20": "improve",
+       "block60": "improve",
+       "block120": "improve"
+      },
+      "class_envelope": "improve",
+      "divergent_days": 70,
+      "divergence_episodes": 8,
+      "episodes": [
+       [
+        "2023-01-12",
+        "2023-04-19"
+       ],
+       [
+        "2023-05-25",
+        "2023-05-25"
+       ],
+       [
+        "2023-08-09",
+        "2023-08-10"
+       ],
+       [
+        "2023-09-18",
+        "2023-09-18"
+       ],
+       [
+        "2024-01-23",
+        "2024-01-24"
+       ],
+       [
+        "2024-08-22",
+        "2024-08-22"
+       ],
+       [
+        "2025-01-22",
+        "2025-02-21"
+       ],
+       [
+        "2026-08-10",
+        "2026-08-25"
+       ]
+      ],
+      "delta_identically_zero": false,
+      "time_in_market": {
+       "A": 0.639412997903564,
+       "B": 0.7127882599580713,
+       "B_minus_A": 0.07337526205450728
+      },
+      "sharpe_diff": {
+       "block20": [
+        0.21705644701843618,
+        0.007048628857752351,
+        0.4946926547794518
+       ],
+       "block60": [
+        0.21705644701843618,
+        -0.002005845244983073,
+        0.538788546537174
+       ],
+       "block120": [
+        0.21705644701843618,
+        -0.005488768387761725,
+        0.5817747924194145
+       ]
+      },
+      "mdd_diff": {
+       "block20": [
+        0.04057808762514048,
+        -0.012690384819910704,
+        0.0908611944160648
+       ],
+       "block60": [
+        0.04057808762514048,
+        -0.015719437396585656,
+        0.12532003170044048
+       ],
+       "block120": [
+        0.04057808762514048,
+        -0.009046100104371603,
+        0.142382835903188
+       ]
+      },
+      "point_excluding_last_60_days_pp": 4.780840381797873
+     },
+     "lag2": {
+      "point_pp_per_year": 1.4783609460032117,
+      "ci95_by_block": {
+       "block20": [
+        -2.3063019448708295,
+        5.50018502894842
+       ],
+       "block60": [
+        -2.0318256084071002,
+        5.432773144951222
+       ],
+       "block120": [
+        -2.32079988082634,
+        5.704007748113258
+       ]
+      },
+      "ci95_envelope": [
+       -2.32079988082634,
+       5.704007748113258
+      ],
+      "class_by_block": {
+       "block20": "undetermined",
+       "block60": "undetermined",
+       "block120": "undetermined"
+      },
+      "class_envelope": "undetermined",
+      "divergent_days": 70,
+      "divergence_episodes": 8,
+      "episodes": [
+       [
+        "2023-01-13",
+        "2023-04-20"
+       ],
+       [
+        "2023-05-26",
+        "2023-05-26"
+       ],
+       [
+        "2023-08-10",
+        "2023-08-11"
+       ],
+       [
+        "2023-09-19",
+        "2023-09-19"
+       ],
+       [
+        "2024-01-24",
+        "2024-01-25"
+       ],
+       [
+        "2024-08-23",
+        "2024-08-23"
+       ],
+       [
+        "2025-02-03",
+        "2025-02-24"
+       ],
+       [
+        "2026-08-11",
+        "2026-08-26"
+       ]
+      ],
+      "delta_identically_zero": false,
+      "time_in_market": {
+       "A": 0.639412997903564,
+       "B": 0.7127882599580713,
+       "B_minus_A": 0.07337526205450728
+      },
+      "sharpe_diff": {
+       "block20": [
+        0.030294636262791608,
+        -0.201503210306988,
+        0.25058481150440104
+       ],
+       "block60": [
+        0.030294636262791608,
+        -0.17959480614251727,
+        0.23195992619614464
+       ],
+       "block120": [
+        0.030294636262791608,
+        -0.18806814763923052,
+        0.255201855359383
+       ]
+      },
+      "mdd_diff": {
+       "block20": [
+        -0.02781409885963515,
+        -0.039004495410454386,
+        0.03288685243379931
+       ],
+       "block60": [
+        -0.02781409885963515,
+        -0.04911443914638919,
+        0.031658835588580334
+       ],
+       "block120": [
+        -0.02781409885963515,
+        -0.05877312333132613,
+        0.036503599039324486
+       ]
+      },
+      "point_excluding_last_60_days_pp": 1.5775798014396687
+     }
+    },
+    "S1": {
+     "h5": {
+      "mean_diff": {
+       "block20": [
+        -0.00112948166870525,
+        -0.00512083351801673,
+        0.0019624066141943654
+       ],
+       "block60": [
+        -0.00112948166870525,
+        -0.0057889094824827335,
+        0.0023517735053289364
+       ],
+       "block120": [
+        -0.00112948166870525,
+        -0.00508067425560934,
+        0.0026251573844370928
+       ]
+      },
+      "up_rate_diff": {
+       "block20": [
+        -0.012053661804557136,
+        -0.07862041944901914,
+        0.0454713772944036
+       ],
+       "block60": [
+        -0.012053661804557136,
+        -0.09128505400097847,
+        0.05640567336552206
+       ],
+       "block120": [
+        -0.012053661804557136,
+        -0.08760553397688822,
+        0.05897378159111005
+       ]
+      }
+     },
+     "h20": {
+      "mean_diff": {
+       "block20": [
+        -0.011601138560272898,
+        -0.024610396005222475,
+        -0.0017420587444475126
+       ],
+       "block60": [
+        -0.011601138560272898,
+        -0.025231792900159495,
+        -0.0013431301014214215
+       ],
+       "block120": [
+        -0.011601138560272898,
+        -0.02313979492029824,
+        -0.0012510545239807166
+       ]
+      },
+      "up_rate_diff": {
+       "block20": [
+        -0.0801137271104857,
+        -0.18513286795211825,
+        0.006825449465312728
+       ],
+       "block60": [
+        -0.0801137271104857,
+        -0.17452572292115892,
+        0.006257254438380104
+       ],
+       "block120": [
+        -0.0801137271104857,
+        -0.17009016093639553,
+        0.010183457711328916
+       ]
+      }
+     },
+     "h60": {
+      "mean_diff": {
+       "block20": [
+        -0.03337680080052188,
+        -0.05649521590203348,
+        -0.01476034394143899
+       ],
+       "block60": [
+        -0.03337680080052188,
+        -0.05273034391399421,
+        -0.011614521393070827
+       ],
+       "block120": [
+        -0.03337680080052188,
+        -0.053044775548455894,
+        -0.009904076225982347
+       ]
+      },
+      "up_rate_diff": {
+       "block20": [
+        -0.07835369382514445,
+        -0.16696432666352964,
+        -0.001614697887272089
+       ],
+       "block60": [
+        -0.07835369382514445,
+        -0.15420699600690946,
+        -0.004305570411923171
+       ],
+       "block120": [
+        -0.07835369382514445,
+        -0.13961012569211878,
+        -0.0013626124703878047
+       ]
+      }
+     }
+    }
+   },
+   "disagreement": {
+    "days_differ": 103,
+    "dates": [
+     "2023-01-09",
+     "2023-01-10",
+     "2023-01-11",
+     "2023-01-12",
+     "2023-01-13",
+     "2023-01-16",
+     "2023-01-17",
+     "2023-01-30",
+     "2023-01-31",
+     "2023-02-07",
+     "2023-02-09",
+     "2023-02-10",
+     "2023-02-13",
+     "2023-02-15",
+     "2023-02-16",
+     "2023-02-17",
+     "2023-02-20",
+     "2023-02-21",
+     "2023-02-22",
+     "2023-02-23",
+     "2023-02-24",
+     "2023-03-01",
+     "2023-03-02",
+     "2023-03-03",
+     "2023-03-06",
+     "2023-03-07",
+     "2023-03-08",
+     "2023-03-09",
+     "2023-03-10",
+     "2023-03-13",
+     "2023-03-14",
+     "2023-03-15",
+     "2023-03-16",
+     "2023-03-17",
+     "2023-03-20",
+     "2023-03-21",
+     "2023-03-22",
+     "2023-03-27",
+     "2023-03-28",
+     "2023-03-29",
+     "2023-03-30",
+     "2023-03-31",
+     "2023-04-06",
+     "2023-04-07",
+     "2023-04-10",
+     "2023-04-11",
+     "2023-04-12",
+     "2023-04-13",
+     "2023-04-14",
+     "2023-04-17",
+     "2023-04-18",
+     "2023-05-17",
+     "2023-05-24",
+     "2023-07-21",
+     "2023-07-24",
+     "2023-07-28",
+     "2023-07-31",
+     "2023-08-01",
+     "2023-08-02",
+     "2023-08-08",
+     "2023-08-09",
+     "2023-09-15",
+     "2024-01-18",
+     "2024-01-22",
+     "2024-01-23",
+     "2024-01-25",
+     "2024-01-26",
+     "2024-01-29",
+     "2024-02-19",
+     "2024-02-20",
+     "2024-02-21",
+     "2024-04-10",
+     "2024-08-21",
+     "2025-01-21",
+     "2025-02-03",
+     "2025-02-04",
+     "2025-02-05",
+     "2025-02-06",
+     "2025-02-07",
+     "2025-02-10",
+     "2025-02-11",
+     "2025-02-12",
+     "2025-02-14",
+     "2025-02-17",
+     "2025-02-18",
+     "2025-02-19",
+     "2025-02-26",
+     "2025-07-22",
+     "2025-07-23",
+     "2025-07-24",
+     "2025-07-25",
+     "2025-07-28",
+     "2025-07-31",
+     "2025-08-08",
+     "2025-08-14",
+     "2025-08-15",
+     "2025-08-19",
+     "2026-07-24",
+     "2026-07-27",
+     "2026-08-03",
+     "2026-08-07",
+     "2026-08-20",
+     "2026-08-24"
+    ],
+    "pairs": {
+     "hold->add": 36,
+     "reduce->hold": 29,
+     "reduce->add": 21,
+     "add->hold": 15,
+     "reduce->take_profit": 1,
+     "hold->reduce": 1
+    },
+    "A_def_B_not": {
+     "days": 50,
+     "h5": {
+      "n_days": 50,
+      "mean": 0.004914173603027729,
+      "up_rate": 0.62,
+      "nonoverlap_n": 19,
+      "nonoverlap_wilson95": [
+       0.46010407675327475,
+       0.8463562091220773
+      ],
+      "unconditional_mean": 0.007257931599879012,
+      "unconditional_up_rate": 0.5968421052631578
+     },
+     "h20": {
+      "n_days": 50,
+      "mean": 0.009799448184088311,
+      "up_rate": 0.64,
+      "nonoverlap_n": 11,
+      "nonoverlap_wilson95": [
+       0.280091537409322,
+       0.7872872837754024
+      ],
+      "unconditional_mean": 0.02978804910980484,
+      "unconditional_up_rate": 0.6877005347593583
+     },
+     "h60": {
+      "n_days": 50,
+      "mean": 0.03384342612485855,
+      "up_rate": 0.76,
+      "nonoverlap_n": 7,
+      "nonoverlap_wilson95": [
+       0.4868721707256811,
+       0.9743203756552565
+      ],
+      "unconditional_mean": 0.09987064289664327,
+      "unconditional_up_rate": 0.7988826815642458
+     }
+    },
+    "A_not_B_def": {
+     "days": 1,
+     "h5": {
+      "n_days": 1,
+      "mean": -0.03435582822085892,
+      "up_rate": 0.0,
+      "nonoverlap_n": 1,
+      "nonoverlap_wilson95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "unconditional_mean": 0.007257931599879012,
+      "unconditional_up_rate": 0.5968421052631578
+     },
+     "h20": {
+      "n_days": 1,
+      "mean": -0.015337423312883569,
+      "up_rate": 0.0,
+      "nonoverlap_n": 1,
+      "nonoverlap_wilson95": [
+       0.0,
+       0.7934506856227626
+      ],
+      "unconditional_mean": 0.02978804910980484,
+      "unconditional_up_rate": 0.6877005347593583
+     },
+     "h60": {
+      "n_days": 1,
+      "mean": 0.17668711656441705,
+      "up_rate": 1.0,
+      "nonoverlap_n": 1,
+      "nonoverlap_wilson95": [
+       0.20654931437723745,
+       1.0
+      ],
+      "unconditional_mean": 0.09987064289664327,
+      "unconditional_up_rate": 0.7988826815642458
+     }
+    },
+    "other": {
+     "days": 52,
+     "h5": {
+      "n_days": 52,
+      "mean": 0.0016635891498483918,
+      "up_rate": 0.46153846153846156,
+      "nonoverlap_n": 17,
+      "nonoverlap_wilson95": [
+       0.26165106442409436,
+       0.6903676493999558
+      ],
+      "unconditional_mean": 0.007257931599879012,
+      "unconditional_up_rate": 0.5968421052631578
+     },
+     "h20": {
+      "n_days": 52,
+      "mean": 0.003018369388809548,
+      "up_rate": 0.46153846153846156,
+      "nonoverlap_n": 8,
+      "nonoverlap_wilson95": [
+       0.30574239460262737,
+       0.8631557141764026
+      ],
+      "unconditional_mean": 0.02978804910980484,
+      "unconditional_up_rate": 0.6877005347593583
+     },
+     "h60": {
+      "n_days": 52,
+      "mean": 0.05499572121443318,
+      "up_rate": 0.6153846153846154,
+      "nonoverlap_n": 5,
+      "nonoverlap_wilson95": [
+       0.37553462976252533,
+       0.9637758913675698
+      ],
+      "unconditional_mean": 0.09987064289664327,
+      "unconditional_up_rate": 0.7988826815642458
+     }
+    },
+    "nonoverlap_n_h20": 14
+   },
+   "mechanism_S4": {
+    "post_ex_window_trading_days": 60,
+    "card_days_in_window": 480,
+    "defensive_share": {
+     "A_in": 0.36875,
+     "B_in": 0.275,
+     "A_out": 0.2168421052631579,
+     "B_out": 0.20842105263157895
+    },
+    "rule_hits_A": {
+     "drawdown_protection": 113,
+     "bollinger_upper_breach": 84,
+     "macd_histogram_positive": 460,
+     "uptrend_ma_stack": 519,
+     "volume_spike_watch": 69,
+     "rsi_overbought": 168,
+     "kd_high_level_weakening": 48,
+     "price_below_ma60": 215,
+     "downtrend_ma_stack": 124
+    },
+    "rule_hits_B": {
+     "drawdown_protection": 33,
+     "bollinger_upper_breach": 84,
+     "macd_histogram_positive": 459,
+     "uptrend_ma_stack": 540,
+     "volume_spike_watch": 69,
+     "rsi_overbought": 189,
+     "kd_high_level_weakening": 57,
+     "price_below_ma60": 200,
+     "downtrend_ma_stack": 116
+    },
+    "rule_flip_days": {
+     "drawdown_protection": 80,
+     "rsi_overbought": 21,
+     "macd_histogram_positive": 21,
+     "uptrend_ma_stack": 21,
+     "price_below_ma60": 15,
+     "kd_high_level_weakening": 9,
+     "downtrend_ma_stack": 8,
+     "bollinger_upper_breach": 4
+    },
+    "direction_reversed": false
+   },
+   "appendix_split_effect": {
+    "days_differ_A_vs_A_nosplit": 311,
+    "lag1_point_pp_per_year_A_minus_A_nosplit": 17.62429927442346,
+    "lag2_point_pp_per_year_A_minus_A_nosplit": 17.128990635542465
+   },
+   "endpoint": {
+    "r60": -0.19999999999999984,
+    "dd120": -0.2703862660944203,
+    "triggered": "sharp_drop",
+    "bh_tr_cagr_excluding_last_60": 0.5026308104567112,
+    "p1_point_excluding_last_60_pp": {
+     "lag1": 4.780840381797873,
+     "lag2": 1.5775798014396687
+    }
+   },
+   "post_freeze_trading_days": 49
+  }
+ },
+ "pooled": {
+  "symbols": [
+   "0050"
+  ],
+  "note": "single eligible symbol: P1 is that symbol's own P1 (nothing combined)",
+  "P1": {
+   "lag1": {
+    "point_pp_per_year": 4.480158596779138,
+    "ci95_by_block": {
+     "block20": [
+      0.44768952923133787,
+      9.594580276525726
+     ],
+     "block60": [
+      0.19598944378715855,
+      9.699932046408195
+     ],
+     "block120": [
+      0.042325751382001585,
+      9.808492308445096
+     ]
+    },
+    "ci95_envelope": [
+     0.042325751382001585,
+     9.808492308445096
+    ],
+    "class_by_block": {
+     "block20": "improve",
+     "block60": "improve",
+     "block120": "improve"
+    },
+    "class_envelope": "improve",
+    "divergent_days": 70,
+    "divergence_episodes": 8,
+    "episodes": [
+     [
+      "2023-01-12",
+      "2023-04-19"
+     ],
+     [
+      "2023-05-25",
+      "2023-05-25"
+     ],
+     [
+      "2023-08-09",
+      "2023-08-10"
+     ],
+     [
+      "2023-09-18",
+      "2023-09-18"
+     ],
+     [
+      "2024-01-23",
+      "2024-01-24"
+     ],
+     [
+      "2024-08-22",
+      "2024-08-22"
+     ],
+     [
+      "2025-01-22",
+      "2025-02-21"
+     ],
+     [
+      "2026-08-10",
+      "2026-08-25"
+     ]
+    ],
+    "delta_identically_zero": false,
+    "time_in_market": {
+     "A": 0.639412997903564,
+     "B": 0.7127882599580713,
+     "B_minus_A": 0.07337526205450728
+    },
+    "sharpe_diff": {
+     "block20": [
+      0.21705644701843618,
+      0.007048628857752351,
+      0.4946926547794518
+     ],
+     "block60": [
+      0.21705644701843618,
+      -0.002005845244983073,
+      0.538788546537174
+     ],
+     "block120": [
+      0.21705644701843618,
+      -0.005488768387761725,
+      0.5817747924194145
+     ]
+    },
+    "mdd_diff": {
+     "block20": [
+      0.04057808762514048,
+      -0.012690384819910704,
+      0.0908611944160648
+     ],
+     "block60": [
+      0.04057808762514048,
+      -0.015719437396585656,
+      0.12532003170044048
+     ],
+     "block120": [
+      0.04057808762514048,
+      -0.009046100104371603,
+      0.142382835903188
+     ]
+    },
+    "point_excluding_last_60_days_pp": 4.780840381797873
+   },
+   "lag2": {
+    "point_pp_per_year": 1.4783609460032117,
+    "ci95_by_block": {
+     "block20": [
+      -2.3063019448708295,
+      5.50018502894842
+     ],
+     "block60": [
+      -2.0318256084071002,
+      5.432773144951222
+     ],
+     "block120": [
+      -2.32079988082634,
+      5.704007748113258
+     ]
+    },
+    "ci95_envelope": [
+     -2.32079988082634,
+     5.704007748113258
+    ],
+    "class_by_block": {
+     "block20": "undetermined",
+     "block60": "undetermined",
+     "block120": "undetermined"
+    },
+    "class_envelope": "undetermined",
+    "divergent_days": 70,
+    "divergence_episodes": 8,
+    "episodes": [
+     [
+      "2023-01-13",
+      "2023-04-20"
+     ],
+     [
+      "2023-05-26",
+      "2023-05-26"
+     ],
+     [
+      "2023-08-10",
+      "2023-08-11"
+     ],
+     [
+      "2023-09-19",
+      "2023-09-19"
+     ],
+     [
+      "2024-01-24",
+      "2024-01-25"
+     ],
+     [
+      "2024-08-23",
+      "2024-08-23"
+     ],
+     [
+      "2025-02-03",
+      "2025-02-24"
+     ],
+     [
+      "2026-08-11",
+      "2026-08-26"
+     ]
+    ],
+    "delta_identically_zero": false,
+    "time_in_market": {
+     "A": 0.639412997903564,
+     "B": 0.7127882599580713,
+     "B_minus_A": 0.07337526205450728
+    },
+    "sharpe_diff": {
+     "block20": [
+      0.030294636262791608,
+      -0.201503210306988,
+      0.25058481150440104
+     ],
+     "block60": [
+      0.030294636262791608,
+      -0.17959480614251727,
+      0.23195992619614464
+     ],
+     "block120": [
+      0.030294636262791608,
+      -0.18806814763923052,
+      0.255201855359383
+     ]
+    },
+    "mdd_diff": {
+     "block20": [
+      -0.02781409885963515,
+      -0.039004495410454386,
+      0.03288685243379931
+     ],
+     "block60": [
+      -0.02781409885963515,
+      -0.04911443914638919,
+      0.031658835588580334
+     ],
+     "block120": [
+      -0.02781409885963515,
+      -0.05877312333132613,
+      0.036503599039324486
+     ]
+    },
+    "point_excluding_last_60_days_pp": 1.5775798014396687
+   }
+  },
+  "eligible_symbols": [
+   "0050"
+  ],
+  "descriptive_only_symbols": [],
+  "exclusion_reasons": {}
+ },
+ "verdict": {
+  "provisional": true,
+  "descriptive_only": true,
+  "phase": 0,
+  "per_lag": {
+   "lag1": "improve",
+   "lag2": "undetermined"
+  },
+  "reasons": [
+   "reason1_interval_spans_0_and_beyond_delta",
+   "reason2_lags_disagree",
+   "sparse_divergence_episodes_lt_10"
+  ],
+  "combined_before_guards": "undetermined",
+  "category": "undetermined",
+  "s1_h20_point_negative": true,
+  "min_divergence_episodes": 8
+ }
+}

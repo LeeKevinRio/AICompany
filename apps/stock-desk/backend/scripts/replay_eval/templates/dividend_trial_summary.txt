@@ -1,0 +1,193 @@
+# summary.md template for the dividend-adjustment trial (target advice_card).
+# Fixed text is risk-compliance final text 3 (RC-2050..2060), sliced verbatim from
+# the risk review 回測量測工具摘要字面審-RC2050起 (2026-12-16) lines 113-128, and
+# RC-2070..2072 sliced from the risk review Phase0說明與分支句型-RC2070起 (2026-12-16)
+# lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names), and
+# RC-2082..2088 sliced from the risk review T9渲染樣本核對-RC2080起 (2026-12-16)
+# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129, and RC-2106, RC-2108 and
+# RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,
+# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences), and RC-2120..2123
+# sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,
+# 51, 54-56 and 72 (RC-2123 replaces RC-2108), and RC-2140 (replacing the withdrawn
+# RC-2122 sentence) sliced from the risk review RC2122改字-RC2140起 (2026-12-16) line 34,
+# and RC-2153 (re-worded RC-2121 / RC-2123) sliced from the risk review
+# T9第三版核對-RC2150起 (2026-12-16) lines 71 and 73,
+# plus the R2-1 reading format and the R2-4 pending sentence of the spec.
+# {name} fields are filled by report.py. Changing any character needs a new risk
+# review (RC-2050 / RC-2059); tests pin this file's sha256.
+@@ provisional_mark
+【暫定結果】
+@@ head
+這是歷史統計，不代表未來，也不構成買賣建議。量測的是建議卡改吃含息價格前後的差別，量測本身不會提高準確度。測的是 {symbols_periods}{pooled_clause}{excluded_clause}；{review_status}；手續費率{fee_status}；除息因子用的是{factor_source}{unrestorable_clause}。比較的是照卡片進出的含息報酬（扣手續費與稅、未計滑價），兩個版本用同一份資料、同一段期間、同一套成本；成交時點兩種假設並列：訊號日收盤成交（偏樂觀）、次一交易日收盤成交（偏保守）；95% 區間取三種計算設定中最寬的一個。
+@@ symbol_period
+{symbol}（卡片期間 {first}～{last}）
+@@ list_separator
+、
+@@ pooled_clause
+，{n} 檔等權合併判定
+@@ excluded_clause
+；{symbols_periods}未達事先規定的卡片期間門檻（至少 2 年的連續卡片），不參與判定
+@@ excluded_clause_g2
+；{symbols_periods}未達事先規定的卡片期間門檻（至少 2 年的連續卡片），證交所官方除息資料也沒有通過事先規定的核對，不參與判定
+@@ excluded_clause_g3
+；{symbols_periods}的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻），不參與判定
+@@ symbol_no_cards
+{symbol}（沒有卡片）
+@@ review_not_reviewed
+品管尚未審查
+@@ review_reviewed
+品管已審查，{rerun}重跑程式，{n} 位審查者
+@@ rerun_yes
+已
+@@ rerun_no
+未
+@@ fee_verified
+已查證
+@@ fee_unverified
+尚未查證
+@@ factor_official
+證交所官方資料
+@@ factor_approx
+近似估計
+@@ unrestorable_clause
+，其中 {k} 次除息無法還原，當作沒有除息處理
+@@ category_identical_cards
+改用含息價格之後，在這段資料上沒有任何一張卡片改變，所以兩個版本照卡片進出的報酬完全相同。這只說明這段資料裡的除息缺口沒有讓任何規則的結果改變，不代表其他標的或期間也一樣，也不代表建議卡準或不準。
+@@ category_identical_positions
+改用含息價格之後，在這段資料上有 {d} 個交易日的卡片不同，但在兩種成交時點假設下，照卡片進出的持有與空手時點都沒有改變，所以兩個版本照卡片進出的報酬完全相同。卡片本身有改變，使用者看到的卡片內容會不同；這只說明這段資料裡卡片的改變沒有影響進出時點，不代表其他標的或期間也一樣，也不代表建議卡準或不準。
+@@ category_identical_positions_multi
+改用含息價格之後，在這段資料上有 {d} 個交易日（{n} 檔加總）的卡片不同，但在兩種成交時點假設下，照卡片進出的持有與空手時點都沒有改變，所以兩個版本照卡片進出的報酬完全相同。卡片本身有改變，使用者看到的卡片內容會不同；這只說明這段資料裡卡片的改變沒有影響進出時點，不代表其他標的或期間也一樣，也不代表建議卡準或不準。
+@@ category_equivalent
+改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交 {pt2} 個百分點（{lo2}～{hi2}），兩種假設下都落在正負 1 個百分點以內；研究部門事先定義這個範圍為實務上無差異。這個修正處理的是『除息日被當成下跌』的計算問題；在這段資料上，照卡片進出的報酬看不出實務上的差別。這不代表建議卡準或不準。
+@@ category_undetermined
+改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交 {pt2} 個百分點（{lo2}～{hi2}）。{reasons}。依事先定的規則，這種情況不下結論：不能說改後的報酬較高，也不能說較低。
+@@ reason_separator
+；
+@@ reason4
+分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）在訊號日收盤成交有 {n1} 段、次一交易日收盤成交有 {n2} 段{multi}，至少一種假設下少於事先規定的 10 段，段數這麼少時，算出來的區間本身不可靠
+@@ reason4_multi
+（{n} 檔加總）
+@@ reason1
+至少一種成交時點假設下，區間同時包含 0 和超出正負 1 個百分點的值
+@@ reason2
+兩種成交時點假設得出的結論不一致
+@@ reason3
+合併來看改後較高，但 {symbols} 單獨看，改後每年低超過 1 個百分點
+@@ reason5
+合併來看改後較低，但 {symbols} 單獨看，改後每年高超過 1 個百分點（這是單一標的的點估計，不確定的範圍很寬）
+@@ where_single
+在 {symbols}、{period} 上，
+@@ where_multi
+在 {symbols_periods}，{n} 檔等權合併的結果上，
+@@ category_improve
+{where}改用含息價格之後，照卡片進出的報酬換算每年比改前高：訊號日收盤成交高 {abs_pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交高 {abs_pt2} 個百分點（{lo2}～{hi2}），兩種假設下區間都不含 0。{small_clause}{s1_clause}這只說明在這段資料上改後的跟卡報酬較高，不代表建議卡判斷漲跌的能力已經得到驗證，也不能直接套到您自己的持股。
+@@ improve_small_clause
+兩種假設下區間上緣都不到 1 個百分點，有差但每年不到 1 個百分點。
+@@ s1_negative_clause
+報酬差為正，但加碼與防禦類卡片之後的漲跌分辨力沒有變好。
+@@ category_worse
+{where}改用含息價格之後，照卡片進出的報酬換算每年比改前低：訊號日收盤成交低 {abs_pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交低 {abs_pt2} 個百分點（{lo2}～{hi2}），兩種假設下區間都整個低於 0，有統計證據顯示在這段資料上改後的跟卡報酬較低。修正除息的計算問題和跟卡報酬高低是兩件事；這不代表建議卡判斷漲跌的能力已被否定，也不能直接套到您自己的持股。
+@@ direction_reversed_appendix
+另外，改變的方向與設計時的預期相反：改後在除息之後一段期間，防禦類卡片反而比改前多。研究部門已檢查程式，沒有發現錯誤，原因尚未查明。
+@@ direction_reversed_withheld
+結果出現與設計預期相反的情形，研究部門正在檢查程式，暫不提供類別與數字。
+@@ gate_failed
+這次量測沒有通過事先設定的{failed}檢查，結果作廢，不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。
+@@ gate_Q1
+資料品質
+@@ gate_Q2
+除權息與分割資料
+@@ gate_V1
+防止偷看未來資料
+@@ gate_V2
+防止偷看未來資料
+@@ gate_V3
+防止偷看未來資料
+@@ gate_V4
+成交時點對齊
+@@ gate_V5
+與先前結果的一致性
+@@ gate_V6
+還原計算與產品的一致性
+@@ gate_V7
+風險上限輸入一致性
+@@ gate_V8
+防止偷看未來資料
+@@ gate_RC130
+產品預測程式隔離
+@@ tail_single_lead
+對照數字（換算每年報酬／最大跌幅）：改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}；改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}；一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}。一直抱著只是對照基準，不是建議，而且沒有扣成本。{bh_uncertain}滑價每次 10 bps 時，換算每年報酬：改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}（訊號日收盤成交／次一交易日收盤成交）。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆。
+@@ multi_compare_lead
+對照數字（換算每年報酬／最大跌幅，各標的分列，不是合併後的數字）：
+@@ multi_compare_item
+{symbol} 改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}；改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}；一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}。
+@@ multi_compare_disclaimer
+一直抱著只是對照基準，不是建議，而且沒有扣成本。
+@@ multi_bh_uncertain
+{symbols} 和一直抱著相比，報酬高低不確定。
+@@ multi_slip_lead
+滑價每次 10 bps 時，換算每年報酬（訊號日收盤成交／次一交易日收盤成交）：
+@@ multi_slip_item
+{symbol} 改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}
+@@ multi_item_separator
+；
+@@ multi_cards
+。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆（都是 {n} 檔加總）。
+@@ divergence_full
+分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）在訊號日收盤成交有 {n1} 段，次一交易日收盤成交有 {n2} 段{multi}；這些區段裡兩個版本實際一個持有、一個空手的交易日，訊號日收盤成交共 {d1} 個，次一交易日收盤成交共 {d2} 個{multi}；依事先的規定，少於 10 段時不下結論。
+@@ divergence_short
+分歧區段裡兩個版本實際一個持有、一個空手的交易日：訊號日收盤成交共 {d1} 個，次一交易日收盤成交共 {d2} 個{multi}。
+@@ divergence_multi
+（{n} 檔加總）
+@@ tail_rest
+樣本最後一天是 {end}；{endpoint}{post_freeze}{phase0}不論結果是哪一類，都不等於可以改產品；要改產品，另外走審查和風控。修正了計算偏誤，不等於準確度提高。
+@@ bh_uncertain
+和一直抱著相比，報酬高低不確定。
+@@ endpoint_triggered
+終點落在{state}之中（{reading}），所有報酬數字都受終點影響，兩個版本與一直抱著都一樣，之後行情不同，數字可能改變。
+@@ endpoint_sharp_drop
+急跌
+@@ endpoint_sharp_rise
+急漲
+@@ endpoint_reading
+最後 60 個交易日含息漲跌 {r60}%，距最後 120 個交易日內最高點 {dd120}%
+@@ endpoint_multi_lead
+各標的的終點：
+@@ endpoint_multi_item
+{symbol}：{state}（{reading}）
+@@ endpoint_multi_drop
+落在急跌之中
+@@ endpoint_multi_rise
+落在急漲之中
+@@ endpoint_multi_none
+未達急跌或急漲的門檻
+@@ endpoint_multi_end
+。有標的終點落在急跌或急漲之中，所有報酬數字都受終點影響，兩個版本與一直抱著都一樣，之後行情不同，數字可能改變。
+@@ endpoint_generic
+報酬數字對樣本終點敏感，之後行情不同，數字可能改變。
+@@ post_freeze_short
+規則定版後的期間只有 {n} 個交易日，單看沒有統計意義，結論主要靠整段樣本。
+@@ phase0
+這是用近似除息因子、只有 0050 約 {years} 年卡片的暫定結果；正式判定要等 0050、2330、2882 的資料補齊。
+@@ no_eligible
+這次量測的標的都沒有達到事先規定的卡片期間門檻（至少 2 年的連續卡片）：{symbols_periods}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。資料補齊後會照同一套事先規定重跑，紀錄都保留。
+@@ insufficient_sample
+這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 95% 區間：{symbols_periods}{excluded_clause}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。{appendix}{official_clause}資料補齊後會照同一套事先規定重跑，紀錄都保留。
+@@ insufficient_official_clause
+證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決。
+@@ all_excluded
+這次量測沒有任何標的可以參與判定：{groups}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決{g12_clause}。紀錄都保留。
+@@ all_excluded_g12_clause
+；卡片期間不足的部分，資料補齊後會照同一套事先規定重跑
+@@ all_excluded_g1
+{symbols_periods}未達事先規定的卡片期間門檻（至少 2 年的連續卡片）
+@@ all_excluded_g2
+{symbols_periods}未達事先規定的卡片期間門檻（至少 2 年的連續卡片），證交所官方除息資料也沒有通過事先規定的核對
+@@ all_excluded_g3
+{symbols_periods}的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻）
+@@ all_excluded_separator
+；
+@@ scope_g3
+有標的因為證交所官方除息資料沒有通過核對而不參與判定。一般而言，除息次數越多的標的，越可能因為這類核對而被排除；這個試驗量的正是除息的影響，所以上面的結果只適用於參與判定的標的，不能套用到被排除的標的，也不能據此推論改用含息價格對被排除標的的影響是大是小、對報酬有利或不利。
+@@ pending
+此分支的摘要句型尚待風控核定，暫不提供摘要。
