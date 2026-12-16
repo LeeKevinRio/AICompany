@@ -23,6 +23,8 @@ factors are computed after the longest contiguous span is selected.
 Usage (backend venv; -I isolates, -B keeps __pycache__ out of the product):
   python -I -B phase0_dividend_trial.py main <raw_dir> <backend_dir> <out_dir>
   python -I -B phase0_dividend_trial.py v5 <raw_dir> <backend_dir> <out_csv>
+  python -I -B phase0_dividend_trial.py render <out_dir> none|reviewed <已|未> <n>
+      (re-render summary.md from an existing result.json; no recomputation)
 """
 from __future__ import annotations
 
@@ -797,6 +799,7 @@ def main(raw: Path, backend: Path, out_dir: Path) -> None:
         (out_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str))
         (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1, default=str))
         write_summary_void(out_dir, failed)
+        stamp_manifest(out_dir, None, "rendered at compute time")
         print("GATES FAILED", failed)
         sys.exit(2)
 
@@ -1015,6 +1018,7 @@ def main(raw: Path, backend: Path, out_dir: Path) -> None:
     (out_dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1, default=str))
     (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1, default=str))
     write_summary(out_dir, result)
+    stamp_manifest(out_dir, None, "rendered at compute time")
     print("DONE", v.get("category"), round(time.time() - t_start, 1), "s")
     if leaked:
         print("RC-130 module check FAILED", leaked)
@@ -1047,171 +1051,268 @@ def build_manifest(raw: Path, backend: Path, events: list[dict], t_start: float)
     }
 
 
-# --------------------------------------------------------------------------- summary (risk final text 3)
+# --------------------------------------------------------------------------- summary rendering
+# Risk-approved wording lives in summary_templates.json (risk final text 3 + RC-2070/2071/2072);
+# this code only fills numbers taken from result.json. Rendering never recomputes anything.
+TEMPLATE_FILE = HERE / "summary_templates.json"
 BANNED = ["接近隨機", "隨機分不出來", "方向是對的", "方向大致對", "方向對", "預測得到", "證明", "比較準", "更準", "變準",
           "準確度提高了", "提高了準確度", "比較好", "能避開", "能預測", "被高估", "被低估", "保證", "一定會", "穩賺",
           "必漲", "必跌", "顯著", "有效", "無效", "推薦", "建議改用", "建議採用", "可以上線", "應該上線", "Recommended"]
 PENDING = "此分支的摘要句型尚待風控核定，暫不提供摘要。"
-GATE_NAMES = {"Q1": "資料品質", "Q2": "除權息與分割資料", "V1": "防止偷看未來資料", "V2": "防止偷看未來資料",
-              "V3": "防止偷看未來資料", "V5": "與先前結果的一致性", "V6": "還原計算與產品的一致性"}
+MINUS = "−"
 
 
-def write_summary_void(out_dir: Path, failed: list[str]) -> None:
-    names = [GATE_NAMES.get(k) for k in failed]
-    if any(n is None for n in names):
-        body = PENDING + f"（未核定名稱的閘門：{', '.join(k for k in failed if k not in GATE_NAMES)}）"
-    else:
-        body = f"【暫定結果】這次量測沒有通過事先設定的{'、'.join(dict.fromkeys(names))}檢查，結果作廢，不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。"
-    (out_dir / "summary.md").write_text("# 含息試驗 Phase 0 摘要（暫定、描述）\n\n" + body + "\n")
+def load_templates() -> dict:
+    return json.loads(TEMPLATE_FILE.read_text(encoding="utf-8"))
 
 
-def write_summary(out_dir: Path, res: dict) -> None:
+def sgn(s: str) -> str:
+    """Typeset a leading ASCII minus as U+2212 (the glyph used in the risk-approved text)."""
+    return MINUS + s[1:] if s.startswith("-") else s
+
+
+def num2(x: float) -> str:
+    return sgn(f"{x:+.2f}")
+
+
+def pct_m(x: float) -> str:
+    return sgn(pct(x))
+
+
+def interval_m(lo: float, hi: float) -> tuple[str, str]:
+    a, b = fmt_interval(lo, hi)
+    return sgn(a), sgn(b)
+
+
+def outward_pp(lo: float, hi: float) -> tuple[str, str]:
+    """Fractions -> percentage points, rounded outward (risk 1.7 (C)); 3 decimals if 2 would
+    change whether the interval contains 0."""
+    lo, hi = lo * 100, hi * 100
+    for nd in (2, 3):
+        q = 10 ** nd
+        lo_r, hi_r = math.floor(lo * q) / q, math.ceil(hi * q) / q
+        if (lo_r <= 0 <= hi_r) == (lo <= 0 <= hi) or nd == 3:
+            return sgn(f"{lo_r:+.{nd}f}"), sgn(f"{hi_r:+.{nd}f}")
+    raise AssertionError
+
+
+def qa_text(T: dict, qa: dict | None) -> str:
+    return T["qa_not_reviewed"] if qa is None else T["qa_reviewed"].format(rerun=qa["rerun"], n=qa["n"])
+
+
+def render_void(T: dict, failed: list[str]) -> str:
+    names = list(dict.fromkeys(T["gate_names"][k] for k in T["gate_order"] if k in failed))
+    return T["gate_void"].format(prefix=T["provisional_prefix"], failed=T["gate_name_sep"].join(names))
+
+
+def render_plain(res: dict, T: dict, qa: dict | None) -> str | None:
+    """Plain-language part (head, category sentence, tail). None = no approved sentence."""
     ps = res["per_symbol"][SYMBOL]
     v = res["verdict"]
     p1 = ps["diff_B_minus_A"]["P1"]
     A, B, bh = ps["A"], ps["B"], ps["buy_and_hold"]
-    unusable = [x for x in ps["corporate_actions"] if x["kind"] == "div" and not x["usable"]]
-    years = (pd.Timestamp(A["last_card"]) - pd.Timestamp(A["first_card"])).days / 365.25
-    head = ("【暫定結果】這是歷史統計，不代表未來，也不構成買賣建議。量測的是建議卡改吃含息價格前後的差別，量測本身不會提高準確度。"
-            f"測的是 0050（卡片期間 {A['first_card']}～{A['last_card']}）；品管尚未審查；手續費率尚未查證；除息因子用的是近似估計"
-            + (f"，其中 {len(unusable)} 次除息無法還原，當作沒有除息處理" if unusable else "")
-            + "。比較的是照卡片進出的含息報酬（扣手續費與稅、未計滑價），兩個版本用同一份資料、同一段期間、同一套成本；"
-              "成交時點兩種假設並列：訊號日收盤成交（偏樂觀）、次一交易日收盤成交（偏保守）；95% 區間取三種計算設定中最寬的一個。")
-    lo1, hi1 = fmt_interval(*p1["lag1"]["ci95_envelope"])
-    lo2, hi2 = fmt_interval(*p1["lag2"]["ci95_envelope"])
-    pt1, pt2 = p1["lag1"]["point_pp_per_year"], p1["lag2"]["point_pp_per_year"]
     cat = v.get("category")
-    sparse = any(r.startswith("sparse") for r in v["reasons"])
+    if cat is None and v.get("withheld", "").startswith("direction_reversed"):
+        return T["direction_reversed_checking"]
+    if "guard_worse_symmetric" in v["reasons"]:
+        return None  # no approved reason sentence for the symmetric (worse-side) guard yet
+    unusable = [x for x in ps["corporate_actions"] if x["kind"] == "div" and not x["usable"]]
+    head = T["head"].format(
+        prefix=T["provisional_prefix"] if v.get("provisional") else "",
+        symbols_periods=T["symbol_period"].format(symbol=SYMBOL, start=A["first_card"], end=A["last_card"]),
+        multi_clause="", qa_status=qa_text(T, qa), fee_status=T["fee_unverified"],
+        factor_source=T["factor_approx"],
+        unusable_clause=T["unusable_clause"].format(k=len(unusable)) if unusable else "")
+    lo1, hi1 = interval_m(*p1["lag1"]["ci95_envelope"])
+    lo2, hi2 = interval_m(*p1["lag2"]["ci95_envelope"])
+    pt1, pt2 = p1["lag1"]["point_pp_per_year"], p1["lag2"]["point_pp_per_year"]
+    nums = {"pt1": num2(pt1), "pt2": num2(pt2), "lo1": lo1, "hi1": hi1, "lo2": lo2, "hi2": hi2,
+            "apt1": f"{abs(pt1):.2f}", "apt2": f"{abs(pt2):.2f}", "symbols": SYMBOL,
+            "period": f"{A['first_card']}～{A['last_card']}"}
     if cat == "identical_cards":
-        body = "改用含息價格之後，在這段資料上沒有任何一張卡片改變，所以兩個版本照卡片進出的報酬完全相同。這只說明這段資料裡的除息缺口沒有讓任何規則的結果改變，不代表其他標的或期間也一樣，也不代表建議卡準或不準。"
-    elif cat is None or cat == "identical_positions" or sparse or "guard_worse_symmetric" in v["reasons"]:
-        body = None
+        body = T["cat_identical_cards"]
+    elif cat == "identical_positions":
+        body = T["cat_identical_positions"].format(d=ps["disagreement"]["days_differ"])
     elif cat == "equivalent":
-        body = (f"改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1:+.2f} 個百分點（95% 區間 {lo1}～{hi1}），"
-                f"次一交易日收盤成交 {pt2:+.2f} 個百分點（{lo2}～{hi2}），兩種假設下都落在正負 1 個百分點以內；研究部門事先定義這個範圍為實務上無差異。"
-                "這個修正處理的是『除息日被當成下跌』的計算問題；在這段資料上，照卡片進出的報酬看不出實務上的差別。這不代表建議卡準或不準。")
+        body = T["cat_equivalent"].format(**nums)
     elif cat == "undetermined":
         rs = []
+        if any(r.startswith("sparse_divergence_episodes") for r in v["reasons"]):
+            rs.append(T["reason4"].format(n1=p1["lag1"]["divergence_episodes"], n2=p1["lag2"]["divergence_episodes"],
+                                          multi=""))
         if "reason1_interval_spans_0_and_beyond_delta" in v["reasons"]:
-            rs.append("至少一種成交時點假設下，區間同時包含 0 和超出正負 1 個百分點的值")
+            rs.append(T["reason1"])
         if "reason2_lags_disagree" in v["reasons"]:
-            rs.append("兩種成交時點假設得出的結論不一致")
+            rs.append(T["reason2"])
         if "reason3_symbol_guard_improve" in v["reasons"]:
-            rs.append("合併來看改後較高，但 0050 單獨看，改後每年低超過 1 個百分點")
-        body = (f"改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1:+.2f} 個百分點（95% 區間 {lo1}～{hi1}），"
-                f"次一交易日收盤成交 {pt2:+.2f} 個百分點（{lo2}～{hi2}）。{'；'.join(rs)}。依事先定的規則，這種情況不下結論：不能說改後的報酬較高，也不能說較低。")
+            rs.append(T["reason3"].format(symbol=SYMBOL))
+        body = T["cat_undetermined"].format(reasons=T["reason_sep"].join(rs), **nums)
     elif cat in {"improve", "improve_small"}:
-        body = (f"在 0050、{A['first_card']}～{A['last_card']} 上，改用含息價格之後，照卡片進出的報酬換算每年比改前高：訊號日收盤成交高 {abs(pt1):.2f} 個百分點（95% 區間 {lo1}～{hi1}），"
-                f"次一交易日收盤成交高 {abs(pt2):.2f} 個百分點（{lo2}～{hi2}），兩種假設下區間都不含 0。"
-                + ("兩種假設下區間上緣都不到 1 個百分點，有差但每年不到 1 個百分點。" if cat == "improve_small" else "")
-                + ("報酬差為正，但加碼與防禦類卡片之後的漲跌分辨力沒有變好。" if v.get("s1_h20_point_negative") else "")
-                + "這只說明在這段資料上改後的跟卡報酬較高，不代表建議卡判斷漲跌的能力已經得到驗證，也不能直接套到您自己的持股。")
-    else:  # worse
-        body = (f"在 0050、{A['first_card']}～{A['last_card']} 上，改用含息價格之後，照卡片進出的報酬換算每年比改前低：訊號日收盤成交低 {abs(pt1):.2f} 個百分點（95% 區間 {lo1}～{hi1}），"
-                f"次一交易日收盤成交低 {abs(pt2):.2f} 個百分點（{lo2}～{hi2}），兩種假設下區間都整個低於 0，有統計證據顯示在這段資料上改後的跟卡報酬較低。"
-                "修正除息的計算問題和跟卡報酬高低是兩件事；這不代表建議卡判斷漲跌的能力已被否定，也不能直接套到您自己的持股。")
+        body = T["cat_improve"].format(
+            small_clause=T["improve_small_clause"] if cat == "improve_small" else "",
+            s1_clause=T["improve_s1_clause"] if v.get("s1_h20_point_negative") else "", **nums)
+    elif cat == "worse":
+        body = T["cat_worse"].format(**nums)
+    else:
+        return None
 
-    def cm(blk):  # type: ignore[no-untyped-def]
-        return f"{pct(blk['cagr'])}／{pct(blk['max_drawdown'])}"
+    def cagr(blk):  # type: ignore[no-untyped-def]
+        return pct_m(blk["cagr"])
+
+    def mdd(blk):  # type: ignore[no-untyped-def]
+        return pct_m(blk["max_drawdown"])
     fA, fB = A["follow_card"], B["follow_card"]
+    blocks = [fA["lag1"]["slip0"]["tr"], fA["lag2"]["slip0"]["tr"], fB["lag1"]["slip0"]["tr"],
+              fB["lag2"]["slip0"]["tr"], bh["tr"], bh["price"]]
+    tail = T["tail_compare"].format(**{f"a{i + 1}": cagr(b) for i, b in enumerate(blocks)},
+                                    **{f"b{i + 1}": mdd(b) for i, b in enumerate(blocks)})
     dir_diff = any(
         (fv["lag1"]["slip0"]["tr"]["cagr"] > bh["tr"]["cagr"]) != (fv["lag2"]["slip0"]["tr"]["cagr"] > bh["tr"]["cagr"])
         for fv in (fA, fB))
+    if dir_diff:
+        tail += T["tail_bh_direction"]
+    tail += T["tail_slip"].format(x1=cagr(fA["lag1"]["slip10"]["tr"]), y1=cagr(fA["lag2"]["slip10"]["tr"]),
+                                  x2=cagr(fB["lag1"]["slip10"]["tr"]), y2=cagr(fB["lag2"]["slip10"]["tr"]))
+    tail += T["tail_cards"].format(d=ps["disagreement"]["days_differ"], n=ps["disagreement"]["nonoverlap_n_h20"],
+                                   end=ps["span"][1])
     ep = ps["endpoint"]
-    tail = (f"對照數字（換算每年報酬／最大跌幅）：改前：訊號日收盤成交 {cm(fA['lag1']['slip0']['tr'])}，次一交易日收盤成交 {cm(fA['lag2']['slip0']['tr'])}；"
-            f"改後：訊號日收盤成交 {cm(fB['lag1']['slip0']['tr'])}，次一交易日收盤成交 {cm(fB['lag2']['slip0']['tr'])}；"
-            f"一直抱著：含息 {cm(bh['tr'])}，不含息 {cm(bh['price'])}。一直抱著只是對照基準，不是建議，而且沒有扣成本。"
-            + ("和一直抱著相比，報酬高低不確定。" if dir_diff else "")
-            + f"滑價每次 10 bps 時，換算每年報酬：改前 {pct(fA['lag1']['slip10']['tr']['cagr'])}／{pct(fA['lag2']['slip10']['tr']['cagr'])}，"
-              f"改後 {pct(fB['lag1']['slip10']['tr']['cagr'])}／{pct(fB['lag2']['slip10']['tr']['cagr'])}（訊號日收盤成交／次一交易日收盤成交）。"
-              f"兩個版本有 {ps['disagreement']['days_differ']} 個交易日的卡片不同，以互不重疊的樣本計約 {ps['disagreement']['nonoverlap_n_h20']} 筆。"
-              f"樣本最後一天是 {ps['span'][1]}；"
-            + (f"終點落在{'急跌' if ep['triggered'] == 'sharp_drop' else '急漲'}之中（最後 60 個交易日含息漲跌 {pct(ep['r60'])}，距最後 120 個交易日內最高點 {pct(ep['dd120'])}），所有報酬數字都受終點影響，兩個版本與一直抱著都一樣，之後行情不同，數字可能改變。"
-               if ep["triggered"] else "報酬數字對樣本終點敏感，之後行情不同，數字可能改變。")
-            + (f"規則定版後的期間只有 {ps['post_freeze_trading_days']} 個交易日，單看沒有統計意義，結論主要靠整段樣本。"
-               if ps["post_freeze_trading_days"] < POST_FREEZE_N_MIN else "")
-            + f"這是用近似除息因子、只有 0050 約 {years:.1f} 年卡片的暫定結果；正式判定要等 0050、2330、2882 的資料補齊。"
-              "不論結果是哪一類，都不等於可以改產品；要改產品，另外走審查和風控。修正了計算偏誤，不等於準確度提高。")
-    lines = ["# 含息試驗 Phase 0 摘要（暫定、描述）", "",
-             "> 狀態：暫定（Phase 0，近似因子，單一標的，未經 qa 審查）。本檔不直接轉給 CEO；"
-             "白話段落依規格修訂 2 的風控定稿三渲染，轉送前仍須送風控（RC-2044／RC-2059）。", "",
-             "## 白話摘要（範本渲染）", ""]
-    if body is None:
-        lines += [PENDING, "",
-                  f"（分支：category={cat}，reasons={v['reasons']}；依規格修訂 2 R2-4，此分支沒有核定句型。）"]
+    if ep["triggered"]:
+        tail += T["tail_end_triggered"].format(
+            state=T["end_state_drop"] if ep["triggered"] == "sharp_drop" else T["end_state_rise"],
+            reading=T["end_reading"].format(r60=pct_m(ep["r60"]), dd120=pct_m(ep["dd120"])))
     else:
-        lines += [head, "", body, "", tail]
-    lines += ["", "## 研究部門技術附註（非白話摘要，不轉 CEO；數字全文見 result.json）", ""]
-    lines += technical_notes(res, years)
+        tail += T["tail_end_generic"]
+    if ps["post_freeze_trading_days"] < POST_FREEZE_N_MIN:
+        tail += T["tail_post_freeze"].format(n=ps["post_freeze_trading_days"])
+    if v.get("phase") == 0:
+        years = (pd.Timestamp(A["last_card"]) - pd.Timestamp(A["first_card"])).days / 365.25
+        tail += T["tail_phase0"].format(y=f"{round(years, 1):g}")
+    tail += T["tail_closing"]
+    return "\n\n".join([head, body, tail])
+
+
+def _status_line(qa: dict | None) -> str:
+    review = "未經 qa 審查" if qa is None else f"qa 已審查（{qa['rerun']}重跑程式，{qa['n']} 位審查者）"
+    return (f"> 狀態：暫定（Phase 0，近似因子，單一標的）；{review}。白話段落由 `summary_templates.json`"
+            "（風控定稿三＋RC-2070～RC-2072）只從 `result.json` 渲染；轉送 CEO 依 RC-2073／RC-2074 由 coordinator 處理。")
+
+
+def _check_and_write(out_dir: Path, lines: list[str]) -> None:
     text = "\n".join(lines) + "\n"
     hits = [w for w in BANNED if w in text]
     if hits:
         raise AssertionError(f"banned wording in summary: {hits}")
-    (out_dir / "summary.md").write_text(text)
+    (out_dir / "summary.md").write_text(text, encoding="utf-8")
 
 
-def technical_notes(res: dict, years: float) -> list[str]:
+def write_summary_void(out_dir: Path, failed: list[str], qa: dict | None = None) -> None:
+    T = load_templates()
+    _check_and_write(out_dir, ["# 含息試驗 Phase 0 摘要（暫定、描述）", "", _status_line(qa), "",
+                               "## 白話摘要（範本渲染）", "", render_void(T, failed)])
+
+
+def write_summary(out_dir: Path, res: dict, qa: dict | None = None) -> None:
+    T = load_templates()
+    plain = render_plain(res, T, qa)
+    v = res["verdict"]
+    lines = ["# 含息試驗 Phase 0 摘要（暫定、描述）", "", _status_line(qa), "", "## 白話摘要（範本渲染）", ""]
+    if plain is None:
+        lines += [PENDING, "", f"（分支：category={v.get('category')}，reasons={v['reasons']}。）"]
+    else:
+        lines += [plain]
+    lines += ["", "## 研究部門技術附註（非白話摘要，不轉 CEO；數字全文見 result.json）", ""]
+    lines += technical_notes(res)
+    _check_and_write(out_dir, lines)
+
+
+def stamp_manifest(out_dir: Path, qa: dict | None, mode: str) -> None:
+    """Add template provenance to manifest.json; existing keys are kept untouched."""
+    path = out_dir / "manifest.json"
+    man = json.loads(path.read_text(encoding="utf-8"))
+    man.update({
+        "summary_template_file": str(TEMPLATE_FILE.relative_to(REPO)),
+        "summary_template_sha256": sha256(TEMPLATE_FILE),
+        "summary_rendered_utc": datetime.now(timezone.utc).isoformat(),
+        "summary_render_mode": mode,
+        "summary_render_tool_sha256": sha256(Path(__file__)),
+        "summary_qa_status": qa,
+        "tool_sha256_note": "tool_sha256 is the script version that computed result.json; "
+                            "summary_render_tool_sha256 is the version that rendered summary.md",
+    })
+    path.write_text(json.dumps(man, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+
+
+def technical_notes(res: dict) -> list[str]:
     ps = res["per_symbol"][SYMBOL]
     v = res["verdict"]
     g = res["gates"]
     p1 = ps["diff_B_minus_A"]["P1"]
     A, B, bh = ps["A"], ps["B"], ps["buy_and_hold"]
+    years = (pd.Timestamp(A["last_card"]) - pd.Timestamp(A["first_card"])).days / 365.25
     names = {"improve": "改後報酬較高", "improve_small": "改後報酬較高（幅度小）", "worse": "改後報酬較低",
              "equivalent": "實務上無差異", "undetermined": "無法判定", "identical_cards": "卡片完全相同",
-             "identical_positions": "跟卡部位完全相同", None: "不給類別"}
+             "identical_positions": "跟卡進出完全相同", None: "不給類別"}
     reason_txt = {"reason1_interval_spans_0_and_beyond_delta": "理由一：至少一端區間同時含 0 與超出 ±1.0",
                   "reason2_lags_disagree": "理由二：兩種成交時點結論不一致",
                   "reason3_symbol_guard_improve": "理由三：單一標的守門（改善側）",
                   "guard_worse_symmetric": "單一標的守門（變差側）",
-                  f"sparse_divergence_episodes_lt_{MIN_EPISODES}": f"分歧區段少於 {MIN_EPISODES} 段"}
-    out = [f"- 暫定類別（Phase 0，近似因子，單一標的，未經 qa 審查；只作描述）：**{names[v.get('category')]}**；"
-           f"成立的理由：{'；'.join(reason_txt.get(r, r) for r in v['reasons']) or '無'}。",
+                  f"sparse_divergence_episodes_lt_{MIN_EPISODES}": f"理由四：分歧區段少於 {MIN_EPISODES} 段"}
+    order = [f"sparse_divergence_episodes_lt_{MIN_EPISODES}", "reason1_interval_spans_0_and_beyond_delta",
+             "reason2_lags_disagree", "reason3_symbol_guard_improve", "guard_worse_symmetric"]
+    rs = [r for r in order if r in v["reasons"]]
+    out = [f"- 暫定類別（Phase 0，近似因子，單一標的；只作描述）：**{names[v.get('category')]}**；"
+           f"成立的理由：{'；'.join(reason_txt[r] for r in rs) or '無'}。",
            f"- 閘門：{'、'.join(k + ('通過' if g[k]['passed'] else '失敗') for k in ('Q1', 'Q2', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8'))}。",
            "", "| 成交時點 | P1 點估計（個百分點／年） | 區塊 20 | 區塊 60 | 區塊 120 | 包絡（判定用） | 該端類別 | 分歧區段 | 分歧天數 | 在場比例 A → B |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for k, lab in (("lag1", "訊號日收盤成交"), ("lag2", "次一交易日收盤成交")):
         p = p1[k]
-        cells = [f"{fmt_interval(*p['ci95_by_block'][f'block{b}'])[0]}～{fmt_interval(*p['ci95_by_block'][f'block{b}'])[1]}" for b in BLOCKS]
-        env = fmt_interval(*p["ci95_envelope"])
+        cells = ["～".join(interval_m(*p["ci95_by_block"][f"block{b}"])) for b in BLOCKS]
         tim = p["time_in_market"]
-        out.append(f"| {lab} | {p['point_pp_per_year']:+.2f} | {' | '.join(cells)} | {env[0]}～{env[1]} | "
+        out.append(f"| {lab} | {num2(p['point_pp_per_year'])} | {' | '.join(cells)} | {'～'.join(interval_m(*p['ci95_envelope']))} | "
                    f"{names[p['class_envelope']]} | {p['divergence_episodes']} | {p['divergent_days']} | "
-                   f"{tim['A'] * 100:.1f}% → {tim['B'] * 100:.1f}%（{tim['B_minus_A'] * 100:+.1f} 個百分點） |")
+                   f"{tim['A'] * 100:.1f}% → {tim['B'] * 100:.1f}%（{sgn(f'{tim['B_minus_A'] * 100:+.1f}')} 個百分點） |")
+    s4 = ps["mechanism_S4"]
     out += ["", f"- 分歧區段（訊號日收盤成交）：{'、'.join(a + '～' + b for a, b in p1['lag1']['episodes'])}。",
             f"- 卡片不同的交易日 {ps['disagreement']['days_differ']} 天（互不重疊、間隔 20 個交易日計 {ps['disagreement']['nonoverlap_n_h20']} 筆）；"
             f"A → B 動作組合：{ps['disagreement']['pairs']}。",
-            f"- 機制檢查（S4，除息日起 60 個交易日內的防禦類比例）：A {ps['mechanism_S4']['defensive_share']['A_in'] * 100:.1f}%、"
-            f"B {ps['mechanism_S4']['defensive_share']['B_in'] * 100:.1f}%（其他日子 A {ps['mechanism_S4']['defensive_share']['A_out'] * 100:.1f}%、"
-            f"B {ps['mechanism_S4']['defensive_share']['B_out'] * 100:.1f}%）；與事先預期的方向一致。翻轉最多的規則：{ps['mechanism_S4']['rule_flip_days']}。",
-            ]
-    s1 = ps["diff_B_minus_A"]["S1"]["h20"]
-    m20 = s1["mean_diff"]
-    out.append(f"- S1（只描述）：h = 20 的「加碼 − 防禦類」平均含息報酬差，B − A 點估計 {m20['block20'][0] * 100:+.2f} 個百分點"
-               f"（區塊 20／60／120 的 95% 區間："
-               + "、".join(f"{m20[f'block{b}'][1] * 100:+.2f}～{m20[f'block{b}'][2] * 100:+.2f}" for b in BLOCKS)
+            f"- 機制檢查（S4，除息日起 60 個交易日內的防禦類比例）：A {s4['defensive_share']['A_in'] * 100:.1f}%、"
+            f"B {s4['defensive_share']['B_in'] * 100:.1f}%（其他日子 A {s4['defensive_share']['A_out'] * 100:.1f}%、"
+            f"B {s4['defensive_share']['B_out'] * 100:.1f}%）；"
+            + ("與事先預期的方向一致。" if not s4["direction_reversed"] else "與事先預期的方向相反。")
+            + f"兩版觸發與否不同的規則天數：{s4['rule_flip_days']}。"]
+    m20 = ps["diff_B_minus_A"]["S1"]["h20"]["mean_diff"]
+    out.append(f"- S1（只描述）：h = 20 的「加碼 − 防禦類」平均含息報酬差，B − A 點估計 {num2(m20['block20'][0] * 100)} 個百分點"
+               "（區塊 20／60／120 的 95% 區間，向外捨入："
+               + "、".join("～".join(outward_pp(m20[f"block{b}"][1], m20[f"block{b}"][2])) for b in BLOCKS)
                + "）；跟卡報酬差的點估計為正，但加碼與防禦類卡片之後的漲跌分辨力在這段資料上沒有變好。")
 
     def cm(blk):  # type: ignore[no-untyped-def]
-        return f"{pct(blk['cagr'])}／{pct(blk['max_drawdown'])}"
+        return f"{pct_m(blk['cagr'])}／{pct_m(blk['max_drawdown'])}"
     fA, fB = A["follow_card"], B["follow_card"]
+    ep = ps["endpoint"]
     out += [f"- 對照（換算每年報酬／最大跌幅，含息，滑價 0）：A 訊號日 {cm(fA['lag1']['slip0']['tr'])}、次一日 {cm(fA['lag2']['slip0']['tr'])}；"
             f"B 訊號日 {cm(fB['lag1']['slip0']['tr'])}、次一日 {cm(fB['lag2']['slip0']['tr'])}；"
             f"一直抱著含息 {cm(bh['tr'])}、不含息 {cm(bh['price'])}（不扣成本，只是對照基準）。"
-            f"滑價 10 bps：A {pct(fA['lag1']['slip10']['tr']['cagr'])}／{pct(fA['lag2']['slip10']['tr']['cagr'])}，"
-            f"B {pct(fB['lag1']['slip10']['tr']['cagr'])}／{pct(fB['lag2']['slip10']['tr']['cagr'])}。",
-            f"- 終點效應（R2-1）：最後 60 個交易日含息 {pct(ps['endpoint']['r60'])}，距最後 120 個交易日內最高點 {pct(ps['endpoint']['dd120'])}"
-            f"，判定為{'急跌' if ps['endpoint']['triggered'] == 'sharp_drop' else ('急漲' if ps['endpoint']['triggered'] else '未觸發')}；"
-            f"去掉最後 60 個交易日的 P1 點估計：訊號日 {ps['endpoint']['p1_point_excluding_last_60_pp']['lag1']:+.2f}、"
-            f"次一日 {ps['endpoint']['p1_point_excluding_last_60_pp']['lag2']:+.2f} 個百分點／年（描述）。",
+            f"滑價 10 bps：A {pct_m(fA['lag1']['slip10']['tr']['cagr'])}／{pct_m(fA['lag2']['slip10']['tr']['cagr'])}，"
+            f"B {pct_m(fB['lag1']['slip10']['tr']['cagr'])}／{pct_m(fB['lag2']['slip10']['tr']['cagr'])}。",
+            f"- 終點效應（R2-1）：最後 60 個交易日含息 {pct_m(ep['r60'])}，距最後 120 個交易日內最高點 {pct_m(ep['dd120'])}"
+            f"，判定為{'急跌' if ep['triggered'] == 'sharp_drop' else ('急漲' if ep['triggered'] else '未觸發')}；"
+            f"去掉最後 60 個交易日的 P1 點估計：訊號日 {num2(ep['p1_point_excluding_last_60_pp']['lag1'])}、"
+            f"次一日 {num2(ep['p1_point_excluding_last_60_pp']['lag2'])} 個百分點／年（描述，不進白話摘要）。",
             f"- 規則定版後（2026-10-04 之後）只有 {ps['post_freeze_trading_days']} 個交易日，低於 {POST_FREEZE_N_MIN}，單看沒有統計意義。",
-            f"- 因子：近似法（規格 2.3），與事先釘住的表逐筆相符；2021-07-21 因 f > 1 當作沒有除息（截斷偏誤方向：保留事件的隱含股息偏高，偏向 B 較高，見修訂 1 R1-1 第 4 點）。"
+            "- 因子：近似法（規格 2.3），與事先釘住的表逐筆相符；2021-07-21 因 f > 1 當作沒有除息（截斷偏誤方向：保留事件的隱含股息偏高，偏向 B 較高，見修訂 1 R1-1 第 4 點）。"
             "本程式沒有使用 `twse_load.load_stock`（除息日 `X0.00` 缺陷），自行解析原始檔並保留 `X`／`**` 旗標，先取最長連續區段再算因子。",
             f"- 分割附錄（只描述，不進判定）：A 不做分割還原時有 {ps['appendix_split_effect']['days_differ_A_vs_A_nosplit']} 天卡片不同，"
-            f"跟卡報酬差（A − 不還原）點估計 {ps['appendix_split_effect']['lag1_point_pp_per_year_A_minus_A_nosplit']:+.2f}／"
-            f"{ps['appendix_split_effect']['lag2_point_pp_per_year_A_minus_A_nosplit']:+.2f} 個百分點／年。",
+            f"跟卡報酬差（A − 不還原）點估計 {num2(ps['appendix_split_effect']['lag1_point_pp_per_year_A_minus_A_nosplit'])}／"
+            f"{num2(ps['appendix_split_effect']['lag2_point_pp_per_year_A_minus_A_nosplit'])} 個百分點／年。",
             f"- 卡片 {A['cards']} 張（{A['first_card']}～{A['last_card']}，約 {years:.1f} 年）；成本為產品預設、尚未查證；現金報酬 0%。",
-            "- 事後修改紀錄：第一次執行後只修了 V8 的附屬診斷欄位（`v1_assertion_also_stops_leaky_run` 原本選到洩漏因子本身不可用的日子，等於沒測到），"
-            "並加上本附註；閘門條件、P1、判定程式都沒有改，數字與第一次執行相同（見 run.log）。"]
+            "- `manifest.json` 的 `product_app_files_changed_since_v5_ref` 列出的 `app/data/providers/twse.py` 異動與 V5 無關："
+            "V5 以 `git archive` 取 `ad6eae48` 版本的 `app/` 執行，沒有用到 HEAD 的這個檔案。",
+            "- 事後修改紀錄：(1) 第一次執行後只修了 V8 的附屬診斷欄位（`v1_assertion_also_stops_leaky_run` 原本選到洩漏因子本身不可用的日子，等於沒測到）並加上本附註；"
+            "閘門條件、P1、判定程式都沒有改，兩次的 `result.json` 逐欄比對只差該診斷欄位、時間戳、腳本雜湊與執行秒數。"
+            "(2) 依 RC-2075 把範本抽成 `summary_templates.json`、補 RC-2070～RC-2072 句型，並只從既有 `result.json` 重新渲染本檔（沒有重新計算）；"
+            "依 RC-2076 把本附註的 S1 區間改為向外捨入。"]
     return out
 
 
@@ -1221,5 +1322,17 @@ if __name__ == "__main__":
         main(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif mode == "v5":
         run_v5(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
+    elif mode == "render":
+        # render <out_dir> none | render <out_dir> reviewed <已|未> <n>
+        install_guard()
+        od = Path(sys.argv[2])
+        qa_arg = None if sys.argv[3] == "none" else {"rerun": sys.argv[4], "n": int(sys.argv[5])}
+        res_ = json.loads((od / "result.json").read_text(encoding="utf-8"))
+        if res_["gates"]["all_passed"]:
+            write_summary(od, res_, qa_arg)
+        else:
+            write_summary_void(od, res_["verdict"]["failed_gates"], qa_arg)
+        stamp_manifest(od, qa_arg, "render-only from existing result.json (no recomputation)")
+        print("rendered", od / "summary.md")
     else:
-        raise SystemExit("mode must be main or v5")
+        raise SystemExit("mode must be main, v5 or render")

@@ -376,5 +376,15 @@
  "run_started_utc": "2026-12-16T07:15:23.242148+00:00",
  "prereg": "work/research/2026-12-16-回測量測工具規格-quant.md#2.6 (+ 修訂 1、修訂 2)",
  "runtime_seconds": 294.9,
- "rc130_forbidden_modules_loaded": []
+ "rc130_forbidden_modules_loaded": [],
+ "summary_template_file": "work/research/2026-12-16-含息試驗-phase0/summary_templates.json",
+ "summary_template_sha256": "8c76b40afe7ddaba770838340e2312f2f9b954774cb066ea12893da54f2b086e",
+ "summary_rendered_utc": "2026-12-16T07:30:10.876366+00:00",
+ "summary_render_mode": "render-only from existing result.json (no recomputation)",
+ "summary_render_tool_sha256": "61b9b1bde76f305aa0630394454e27358d3b0328d23a7017b16a351c63032035",
+ "summary_qa_status": {
+  "rerun": "未",
+  "n": 1
+ },
+ "tool_sha256_note": "tool_sha256 is the script version that computed result.json; summary_render_tool_sha256 is the version that rendered summary.md"
 }
