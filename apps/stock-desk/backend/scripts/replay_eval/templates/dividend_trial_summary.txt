@@ -1,6 +1,8 @@
 # summary.md template for the dividend-adjustment trial (target advice_card).
 # Fixed text is risk-compliance final text 3 (RC-2050..2060), sliced verbatim from
-# work/reviews/2026-12-16-回測量測工具摘要字面審-RC2050起-風控.md lines 113-128,
+# work/reviews/2026-12-16-回測量測工具摘要字面審-RC2050起-風控.md lines 113-128, and
+# RC-2070..2072 sliced from work/reviews/2026-12-16-Phase0說明與分支句型-RC2070起-風控.md
+# lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names),
 # plus the R2-1 reading format and the R2-4 pending sentence of the spec.
 # {name} fields are filled by report.py. Changing any character needs a new risk
 # review (RC-2050 / RC-2059); tests pin this file's sha256.
@@ -34,12 +36,18 @@
 ，其中 {k} 次除息無法還原，當作沒有除息處理
 @@ category_identical_cards
 改用含息價格之後，在這段資料上沒有任何一張卡片改變，所以兩個版本照卡片進出的報酬完全相同。這只說明這段資料裡的除息缺口沒有讓任何規則的結果改變，不代表其他標的或期間也一樣，也不代表建議卡準或不準。
+@@ category_identical_positions
+改用含息價格之後，在這段資料上有 {d} 個交易日的卡片不同，但在兩種成交時點假設下，照卡片進出的持有與空手時點都沒有改變，所以兩個版本照卡片進出的報酬完全相同。卡片本身有改變，使用者看到的卡片內容會不同；這只說明這段資料裡卡片的改變沒有影響進出時點，不代表其他標的或期間也一樣，也不代表建議卡準或不準。
 @@ category_equivalent
 改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交 {pt2} 個百分點（{lo2}～{hi2}），兩種假設下都落在正負 1 個百分點以內；研究部門事先定義這個範圍為實務上無差異。這個修正處理的是『除息日被當成下跌』的計算問題；在這段資料上，照卡片進出的報酬看不出實務上的差別。這不代表建議卡準或不準。
 @@ category_undetermined
 改用含息價格之後，照卡片進出的報酬與改前的差距換算每年：訊號日收盤成交 {pt1} 個百分點（95% 區間 {lo1}～{hi1}），次一交易日收盤成交 {pt2} 個百分點（{lo2}～{hi2}）。{reasons}。依事先定的規則，這種情況不下結論：不能說改後的報酬較高，也不能說較低。
 @@ reason_separator
 ；
+@@ reason4
+分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）在訊號日收盤成交有 {n1} 段、次一交易日收盤成交有 {n2} 段{multi}，至少一種假設下少於事先規定的 10 段，段數這麼少時，算出來的區間本身不可靠
+@@ reason4_multi
+（{n} 檔加總）
 @@ reason1
 至少一種成交時點假設下，區間同時包含 0 和超出正負 1 個百分點的值
 @@ reason2
@@ -70,10 +78,16 @@
 防止偷看未來資料
 @@ gate_V3
 防止偷看未來資料
+@@ gate_V4
+成交時點對齊
 @@ gate_V5
 與先前結果的一致性
 @@ gate_V6
 還原計算與產品的一致性
+@@ gate_V7
+風險上限輸入一致性
+@@ gate_V8
+防止偷看未來資料
 @@ tail
 對照數字（換算每年報酬／最大跌幅）：改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}；改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}；一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}。一直抱著只是對照基準，不是建議，而且沒有扣成本。{bh_uncertain}滑價每次 10 bps 時，換算每年報酬：改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}（訊號日收盤成交／次一交易日收盤成交）。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆。樣本最後一天是 {end}；{endpoint}{post_freeze}{phase0}不論結果是哪一類，都不等於可以改產品；要改產品，另外走審查和風控。修正了計算偏誤，不等於準確度提高。
 @@ bh_uncertain

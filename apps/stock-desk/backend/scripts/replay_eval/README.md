@@ -6,7 +6,7 @@
 - 只量測、不改產品：`app/` 不 import 本工具（C1），本工具也不隨 wheel 發佈。
 - 第一版只支援乾淨的 HEAD：版本設定檔的 `product_ref` 不是 HEAD、或 backend 工作區有未 commit 的變更，一律以結束碼 3 拒絕。
 - 不連網、不讀 `.env*`、不開 `*.db`、不碰大盤 3/5 日方向規則檔（執行期攔截，RC-130）。
-- `summary.md` 只由 `templates/dividend_trial_summary.txt` 渲染；該檔是風控定稿三的逐字切片，sha256 由測試釘住，改任何一個字都要重送風控。
+- `summary.md` 只由 `templates/dividend_trial_summary.txt` 渲染；該檔是風控定稿三與 RC-2070～RC-2072 的逐字切片，sha256 由測試釘住，改任何一個字都要重送風控。
 
 ## 執行方式
 
@@ -46,4 +46,6 @@ uv run python -m scripts.replay_eval.run \
 
 - `m1_switch`、`backtest_page` 兩個 target（規格 3.5 第 7 點允許順延）。
 - 跨版本執行（`ref_runner.py`）：待 tech-architect 的 ADR。
-- 風控尚未定稿的摘要分支（跟卡部位完全相同、分歧區段不足、V4／V7／V8 失敗名稱）：工具輸出待核定句，測試以 `xfail(strict=True)` 標記 TODO。
+- 仍無核定句型的分支（「改後報酬較低」側的單一標的守門、沒有任何標的達卡片期間門檻）：工具只輸出待核定句。「跟卡進出完全相同」、理由四（分歧區段不足）與 V4／V7／V8 失敗名稱已依 RC-2070～RC-2072 補入範本。
+- 必說標記「分歧區段」目前只在理由四有核定位置，其他分支以 `xfail(strict=True)` 標記 TODO。
+- 多標的的終點讀數填空字面（「{標的}：{讀數}」，以「；」連接）待風控核定。

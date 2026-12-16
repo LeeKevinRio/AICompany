@@ -1,16 +1,17 @@
 """Outputs: ``result.json``, ``manifest.json``, card / factor CSVs and ``summary.md``.
 
 ``summary.md`` is rendered *only* from ``templates/dividend_trial_summary.txt``
-(R4 / RC-2059): the fixed text there is the risk-compliance final text 3,
-sliced verbatim; this module only picks sections and fills numbers. Branches
-that have no approved wording yet (spec revision 2 R2-4) render the approved
-pending sentence and nothing else -- this module must never compose wording of
-its own. The template's sha256 goes into the manifest and is pinned by a test.
+(R4 / RC-2059): the fixed text there is the risk-compliance final text 3 plus
+RC-2070..2072, sliced verbatim; this module only picks sections and fills
+numbers. Branches that still have no approved wording (the worse-side symbol
+guard; no eligible symbol) render the approved pending sentence and nothing
+else -- this module must never compose wording of its own. The template's
+sha256 goes into the manifest and is pinned by a test.
 
 Number format (final text 2 (C)): differences in percentage points with two
 decimals and a sign; interval ends rounded outwards, switching to three
 decimals when two would change "contains 0" or "within +/-1"; returns in % with
-one decimal.
+one decimal. Negative numbers use U+2212, the glyph of the approved text.
 
 Never imports ``app`` (constraint C2).
 """
@@ -66,16 +67,10 @@ BANNED = (
     "Recommended",
 )
 
-#: Gates whose failure name is still awaiting risk wording (R2-4 item 3).
-#: TODO(risk R2-4): fill in once risk-compliance publishes the fixed names; do not
-#: invent them here. Until then a failure of any of these renders ``pending``.
-PENDING_GATE_NAMES: tuple[str, ...] = ("V4", "V7", "V8")
-#: Verdict branches without approved wording (R2-4 items 1-2, plus the
-#: worse-side symbol guard, which final text 3 has no reason sentence for).
-#: TODO(risk R2-4): replace with the approved sentences when they are handed over.
-PENDING_CATEGORY_IDENTICAL_POSITIONS: str | None = None
-PENDING_REASON_SPARSE_EPISODES: str | None = None
-PENDING_REASON_WORSE_GUARD: str | None = None
+#: Order in which failed gates are named (RC-2072: Q1, Q2, V1-V8; one name once).
+GATE_NAME_ORDER = ("Q1", "Q2", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8")
+#: Typographic minus used by the risk-approved text (e.g. "−2.33", "−27.6%").
+MINUS = "\u2212"
 
 
 class BannedWording(AssertionError):
@@ -114,17 +109,28 @@ def fmt_interval(lo: float, hi: float, delta: float = 1.0) -> tuple[str, str]:
             (lo_r <= 0 <= hi_r) == (lo <= 0 <= hi)
         )
         if same or nd == 3:
-            return f"{lo_r:+.{nd}f}", f"{hi_r:+.{nd}f}"
+            return signed(lo_r, nd), signed(hi_r, nd)
     raise AssertionError("unreachable")
 
 
+def signed(x: float, nd: int = 2) -> str:
+    """``+1.23`` / ``−1.23``: explicit sign, negative typeset with U+2212."""
+    text = f"{x:+.{nd}f}"
+    return MINUS + text[1:] if text.startswith("-") else text
+
+
 def pct(x: float, nd: int = 1) -> str:
-    return f"{x * 100:+.{nd}f}%"
+    return signed(x * 100, nd) + "%"
 
 
 def pct_number(x: float, nd: int = 1) -> str:
     """A signed percentage without the ``%`` (the template carries it)."""
-    return f"{x * 100:+.{nd}f}"
+    return signed(x * 100, nd)
+
+
+def years_text(years: float) -> str:
+    """Card-span years, one decimal at most (``4`` rather than ``4.0``)."""
+    return f"{round(years, 1):g}"
 
 
 # --------------------------------------------------------------------------- summary
@@ -165,6 +171,8 @@ class SummaryInputs:
     post_freeze_days: int | None = None
     post_freeze_min: int = 252
     years: float = 0.0
+    #: Divergence episodes per lag (summed over the pooled symbols; RC-2070).
+    episodes: dict[str, int] = field(default_factory=dict)
     delta_pp: float = 1.0
 
 
@@ -173,20 +181,23 @@ def _sep(t: Mapping[str, str], items: Sequence[str]) -> str:
 
 
 def _gate_names(t: Mapping[str, str], failed: Sequence[str]) -> list[str] | None:
-    names = []
-    for k in failed:
-        if k in PENDING_GATE_NAMES or f"gate_{k}" not in t:
-            return None
-        names.append(t[f"gate_{k}"])
-    return list(dict.fromkeys(names))
+    """RC-2072: names in Q1, Q2, V1-V8 order, each distinct name once."""
+    if any(f"gate_{k}" not in t for k in failed):
+        return None
+    ordered = [k for k in GATE_NAME_ORDER if k in failed]
+    ordered += [k for k in failed if k not in GATE_NAME_ORDER]
+    return list(dict.fromkeys(t[f"gate_{k}"] for k in ordered))
 
 
 def _is_pending(si: SummaryInputs) -> bool:
+    """Branches that still have no approved wording render only ``pending``.
+
+    The worse-side symbol guard has no reason sentence in final text 3 or in
+    RC-2070..2072; a run without any eligible symbol has no category at all.
+    """
     if si.withheld is not None and si.withheld.startswith("direction_reversed"):
         return False
-    if si.category is None or si.category == "identical_positions":
-        return True
-    if any(r.startswith("sparse") for r in si.reasons):
+    if si.category is None:
         return True
     return "guard_worse_symmetric" in si.reasons
 
@@ -235,8 +246,8 @@ def _numbers(si: SummaryInputs) -> dict[str, str]:
     lo1s, hi1s = fmt_interval(lo1, hi1, si.delta_pp)
     lo2s, hi2s = fmt_interval(lo2, hi2, si.delta_pp)
     return {
-        "pt1": f"{pt1:+.2f}",
-        "pt2": f"{pt2:+.2f}",
+        "pt1": signed(pt1),
+        "pt2": signed(pt2),
         "abs_pt1": f"{abs(pt1):.2f}",
         "abs_pt2": f"{abs(pt2):.2f}",
         "lo1": lo1s,
@@ -250,6 +261,8 @@ def _category_sentence(si: SummaryInputs, t: Mapping[str, str]) -> str:
     cat = si.category
     if cat == "identical_cards":
         return t["category_identical_cards"]
+    if cat == "identical_positions":
+        return t["category_identical_positions"].format(d=si.days_differ)
     n = _numbers(si)
     names = _sep(t, [s for s, _f, _l in si.symbols])
     period = f"{min(f for _s, f, _l in si.symbols)}～{max(last for _s, _f, last in si.symbols)}"
@@ -257,6 +270,15 @@ def _category_sentence(si: SummaryInputs, t: Mapping[str, str]) -> str:
         return t["category_equivalent"].format(**n)
     if cat == "undetermined":
         rs = []
+        if any(r.startswith("sparse_divergence_episodes") for r in si.reasons):
+            # RC-2070: reason four always comes first.
+            rs.append(
+                t["reason4"].format(
+                    n1=si.episodes["lag1"],
+                    n2=si.episodes["lag2"],
+                    multi=t["reason4_multi"].format(n=si.pooled_n) if si.pooled_n > 1 else "",
+                )
+            )
         if "reason1_interval_spans_0_and_beyond_delta" in si.reasons:
             rs.append(t["reason1"])
         if "reason2_lags_disagree" in si.reasons:
@@ -321,7 +343,7 @@ def _tail(si: SummaryInputs, t: Mapping[str, str]) -> str:
         end=si.end,
         endpoint=endpoint,
         post_freeze=t["post_freeze_short"].format(n=si.post_freeze_days or 0) if short else "",
-        phase0=t["phase0"].format(years=f"{si.years:.1f}") if si.phase == 0 else "",
+        phase0=t["phase0"].format(years=years_text(si.years)) if si.phase == 0 else "",
     )
 
 
@@ -376,6 +398,7 @@ def summary_inputs(result: Mapping[str, Any], run_info: Mapping[str, Any]) -> Su
     si.p1 = {
         k: (pooled[k]["point_pp_per_year"], *pooled[k]["ci95_envelope"]) for k in ("lag1", "lag2")
     }
+    si.episodes = {k: int(pooled[k]["divergence_episodes"]) for k in ("lag1", "lag2")}
     first = per[syms[0]]
     fa, fb, bh = first["A"]["follow_card"], first["B"]["follow_card"], first["buy_and_hold"]
 
