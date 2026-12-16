@@ -1,0 +1,224 @@
+{
+ "return_leg": "price",
+ "quality": {
+  "taiex": {
+   "rows": 2306,
+   "first": "2017-07-03",
+   "last": "2026-12-15",
+   "duplicates": 0,
+   "nonpositive_or_nan": 0,
+   "max_calendar_gap_days": 13,
+   "future_dates": 0,
+   "abs_daily_logret_gt_10pct": 1
+  },
+  "return_leg": {
+   "rows": 2306,
+   "first": "2017-07-03",
+   "last": "2026-12-15",
+   "duplicates": 0,
+   "nonpositive_or_nan": 0,
+   "max_calendar_gap_days": 13,
+   "future_dates": 0,
+   "abs_daily_logret_gt_10pct": 1
+  }
+ },
+ "lookahead_truncation_mismatches_of_60": 0,
+ "dates_in_tr_not_in_price": 0,
+ "conditional_forward_returns": {
+  "h5": {
+   "share_of_sessions_in_defense": 0.2790091264667536,
+   "mean_fwd_defense": 0.0018734920506218253,
+   "mean_fwd_normal": 0.0037208635915662123,
+   "median_fwd_defense": 0.006793949580665148,
+   "median_fwd_normal": 0.00429816241281511,
+   "diff_mean_defense_minus_normal": -0.001847371540944387,
+   "diff_block_bootstrap_95": [
+    -0.007569983782309837,
+    0.0038414658336078764
+   ],
+   "nonoverlap_up_rate_defense": [
+    72,
+    128,
+    0.5625,
+    [
+     0.47598101173634194,
+     0.6453768687294696
+    ]
+   ],
+   "nonoverlap_up_rate_normal": [
+    198,
+    333,
+    0.5945945945945946,
+    [
+     0.5410734145192834,
+     0.6459581944179523
+    ]
+   ],
+   "sd_fwd_defense": 0.03774539312319196,
+   "sd_fwd_normal": 0.0238172821006901
+  },
+  "h20": {
+   "share_of_sessions_in_defense": 0.2773403324584427,
+   "mean_fwd_defense": 0.012486322821944267,
+   "mean_fwd_normal": 0.013498376419518055,
+   "median_fwd_defense": 0.01769568591326387,
+   "median_fwd_normal": 0.01513916472979282,
+   "diff_mean_defense_minus_normal": -0.001012053597573788,
+   "diff_block_bootstrap_95": [
+    -0.014350595959549899,
+    0.012963854674932166
+   ],
+   "nonoverlap_up_rate_defense": [
+    23,
+    33,
+    0.696969696969697,
+    [
+     0.5266186485419944,
+     0.8262446857594641
+    ]
+   ],
+   "nonoverlap_up_rate_normal": [
+    52,
+    82,
+    0.6341463414634146,
+    [
+     0.52607266837636,
+     0.7302137496580033
+    ]
+   ],
+   "sd_fwd_defense": 0.06900681997787718,
+   "sd_fwd_normal": 0.05099108342595691
+  }
+ },
+ "timing_proxy": {
+  "full": {
+   "buy_and_hold_tr_no_cost": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 2.4670880714966663,
+    "cagr": 0.1456000821207577,
+    "ann_vol": 0.20191285208373433,
+    "sharpe_rf0": 0.7746443283012302,
+    "sortino_rf0": 1.086223425148242,
+    "max_drawdown": -0.31631864884340366,
+    "mdd_peak": "2022-01-04",
+    "mdd_trough": "2022-10-25"
+   },
+   "lag1_trade_at_signal_close_slip0bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 2.0321423366769946,
+    "cagr": 0.1289338657464627,
+    "ann_vol": 0.13639302357689914,
+    "sharpe_rf0": 0.9576540270283231,
+    "sortino_rf0": 1.385529391856247,
+    "max_drawdown": -0.2107984938854014,
+    "mdd_peak": "2018-01-23",
+    "mdd_trough": "2019-01-14",
+    "switches": 131,
+    "time_in_market": 0.7197396963123645,
+    "round_trips": 66,
+    "win_rate": 0.4393939393939394,
+    "win_rate_wilson": [
+     0.3262812091954944,
+     0.5591736462000862
+    ],
+    "payoff_ratio": 3.6558408067943606
+   },
+   "lag1_trade_at_signal_close_slip10bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 1.6569848415933346,
+    "cagr": 0.11274952482277278,
+    "ann_vol": 0.13650213537992711,
+    "sharpe_rf0": 0.8511668445412144,
+    "sortino_rf0": 1.2272819550121714,
+    "max_drawdown": -0.22646030150671947,
+    "mdd_peak": "2018-01-23",
+    "mdd_trough": "2019-01-14",
+    "switches": 131,
+    "time_in_market": 0.7197396963123645,
+    "round_trips": 66,
+    "win_rate": 0.4393939393939394,
+    "win_rate_wilson": [
+     0.3262812091954944,
+     0.5591736462000862
+    ],
+    "payoff_ratio": 3.6558408067943606
+   },
+   "lag2_trade_next_close_slip0bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 1.599233637742834,
+    "cagr": 0.1100793448110251,
+    "ann_vol": 0.13736390126716602,
+    "sharpe_rf0": 0.8292172112524603,
+    "sortino_rf0": 1.1873791982501,
+    "max_drawdown": -0.23132536179773344,
+    "mdd_peak": "2017-08-07",
+    "mdd_trough": "2018-12-18",
+    "switches": 132,
+    "time_in_market": 0.7197396963123645,
+    "round_trips": 66,
+    "win_rate": 0.48484848484848486,
+    "win_rate_wilson": [
+     0.3684696267060676,
+     0.6028940871428276
+    ],
+    "payoff_ratio": 2.681649745753187
+   },
+   "lag2_trade_next_close_slip10bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 1.2773018301558778,
+    "cagr": 0.09414761383290737,
+    "ann_vol": 0.1375830044343228,
+    "sharpe_rf0": 0.7230055420143581,
+    "sortino_rf0": 1.0318160457173875,
+    "max_drawdown": -0.25147668498442577,
+    "mdd_peak": "2017-08-07",
+    "mdd_trough": "2019-01-14",
+    "switches": 132,
+    "time_in_market": 0.7197396963123645,
+    "round_trips": 66,
+    "win_rate": 0.48484848484848486,
+    "win_rate_wilson": [
+     0.3684696267060676,
+     0.6028940871428276
+    ],
+    "payoff_ratio": 2.681649745753187
+   },
+   "PLACEBO_lookahead_lag0_slip0bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 7.240497217057442,
+    "cagr": 0.2593282386515321,
+    "ann_vol": 0.13708743446003585,
+    "sharpe_rf0": 1.7513145635820406,
+    "sortino_rf0": 2.6664287889787377,
+    "max_drawdown": -0.11974575371502982,
+    "mdd_peak": "2018-01-23",
+    "mdd_trough": "2018-12-06",
+    "switches": 131,
+    "time_in_market": 0.7193058568329718,
+    "round_trips": 66,
+    "win_rate": 0.5454545454545454,
+    "win_rate_wilson": [
+     0.42615011343389175,
+     0.6597587450194226
+    ],
+    "payoff_ratio": 7.266285773631814
+   },
+   "PLACEBO_lookahead_lag0_slip10bps": {
+    "start": "2017-07-04",
+    "end": "2026-12-15",
+    "days": 2305,
+    "total_return": 6.22434784671401,
+    "cagr": 0.241338860098385,
+    "ann_vol": 0.13685991086

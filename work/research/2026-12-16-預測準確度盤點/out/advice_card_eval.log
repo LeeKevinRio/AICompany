@@ -1,0 +1,119 @@
+TAIEX done 51.4 s
+{
+ "TAIEX": {
+  "quality": {
+   "rows": 2306,
+   "first": "2017-07-03",
+   "last": "2026-12-15",
+   "duplicates": 0,
+   "nonpositive_or_nan": 0,
+   "max_calendar_gap_days": 13,
+   "future_dates": 0,
+   "abs_daily_logret_gt_10pct": 1
+  },
+  "corporate_action_days": 0,
+  "corporate_action_sample": [],
+  "cards": 1935,
+  "first_card": "2018-12-25",
+  "last_card": "2026-12-15",
+  "action_share": {
+   "add": 0.3711,
+   "reduce": 0.3318,
+   "hold": 0.2884,
+   "take_profit": 0.0088
+  },
+  "conditional": {
+   "h5": {
+    "unconditional_mean": 0.003988083139581502,
+    "unconditional_up_rate": 0.6,
+    "by_action": {
+     "add": {
+      "n_days": 718,
+      "mean": 0.00672186388727968,
+      "median": 0.0071046474380370706,
+      "up_rate": 0.6295264623955432,
+      "nonoverlap_n": 194,
+      "nonoverlap_up_rate": 0.6494845360824743,
+      "nonoverlap_wilson95": [
+       0.5800331137775324,
+       0.7131309194121239
+      ]
+     },
+     "hold": {
+      "n_days": 558,
+      "mean": 0.002865906079187971,
+      "median": 0.004532568974698892,
+      "up_rate": 0.5913978494623656,
+      "nonoverlap_n": 162,
+      "nonoverlap_up_rate": 0.5802469135802469,
+      "nonoverlap_wilson95": [
+       0.5032538870943596,
+       0.6535223507950508
+      ]
+     },
+     "reduce": {
+      "n_days": 637,
+      "mean": 0.001907345131346456,
+      "median": 0.005991590020950843,
+      "up_rate": 0.5745682888540031,
+      "nonoverlap_n": 154,
+      "nonoverlap_up_rate": 0.5584415584415584,
+      "nonoverlap_wilson95": [
+       0.47953851124673014,
+       0.6344999684688417
+      ]
+     },
+     "take_profit": {
+      "n_days": 17,
+      "mean": 0.003326338086523926,
+      "median": 0.006565070145478247,
+      "up_rate": 0.5882352941176471,
+      "nonoverlap_n": 10,
+      "nonoverlap_up_rate": 0.6,
+      "nonoverlap_wilson95": [
+       0.31267376973365824,
+       0.8318196702937638
+      ]
+     }
+    },
+    "add_minus_defensive_mean_diff_boot95": [
+     0.004777633617954605,
+     -0.0018558071027507592,
+     0.01146012853873896
+    ]
+   },
+   "h20": {
+    "unconditional_mean": 0.016437537472333872,
+    "unconditional_up_rate": 0.6548302872062663,
+    "by_action": {
+     "add": {
+      "n_days": 718,
+      "mean": 0.019647234227601795,
+      "median": 0.02475206197973845,
+      "up_rate": 0.6671309192200557,
+      "nonoverlap_n": 67,
+      "nonoverlap_up_rate": 0.7014925373134329,
+      "nonoverlap_wilson95": [
+       0.5834478625635624,
+       0.7976848872339728
+      ]
+     },
+     "hold": {
+      "n_days": 558,
+      "mean": 0.02017948696276827,
+      "median": 0.021102922575823913,
+      "up_rate": 0.6774193548387096,
+      "nonoverlap_n": 61,
+      "nonoverlap_up_rate": 0.6229508196721312,
+      "nonoverlap_wilson95": [
+       0.49747857841819165,
+       0.7338548966888299
+      ]
+     },
+     "reduce": {
+      "n_days": 622,
+      "mean": 0.009123028180538244,
+      "median": 0.017389332059212337,
+      "up_rate": 0.6189710610932476,
+      "nonoverlap_n": 52,
+      "nonoverl
