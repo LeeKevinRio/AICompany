@@ -200,6 +200,23 @@ export function decideAfterResolve(symbol: string, resolved: DirectoryItem | nul
 /** Prompt shown above the two-button TW/US picker (Q1(b)'s "縮小版市場選擇"). */
 export const MARKET_PICKER_PROMPT = "查無此代號對應的市場，請手動選擇。";
 
+/** The NavBar market picker, remembered together with the page it was opened on. */
+export interface PendingMarketPicker {
+  symbol: string;
+  pathname: string;
+}
+
+/**
+ * Symbol the market picker should show for, or `null` when it is closed or was
+ * opened on another page (the picker must not outlive a route change).
+ */
+export function visiblePendingSymbol(
+  pending: PendingMarketPicker | null,
+  currentPathname: string,
+): string | null {
+  return pending !== null && pending.pathname === currentPathname ? pending.symbol : null;
+}
+
 /** What NavBar's `handleSubmit` should do with a given submit attempt, as data rather than side effects. */
 export type SubmitDecision =
   | { kind: "selectCandidate"; item: DirectoryItem }

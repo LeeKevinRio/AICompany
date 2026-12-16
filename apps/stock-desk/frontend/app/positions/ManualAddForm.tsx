@@ -13,6 +13,7 @@ import {
   SECTOR_US_DISABLED_HINT,
 } from "../lib/format";
 import { fieldErrorAria, fieldErrorId } from "../lib/fieldErrorA11y";
+import { currencyAfterMarketChange } from "../lib/positionFormDefaults";
 import { unmappedFieldMessages } from "../lib/inventoryEdit";
 import { ADD_FAILED_LABEL, ADD_PENDING_LABEL, ADD_SUBMIT_LABEL } from "../lib/inventoryWording";
 import { shouldBlockPositionSubmit, submitButtonState } from "../lib/positionFormSubmit";
@@ -77,6 +78,9 @@ function FieldError({ fieldId, message }: { fieldId: string; message: string | u
  */
 export function ManualAddForm({ onSuccess }: { onSuccess?: (symbol: string) => void } = {}) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  // The currency is a default derived from the market until the user picks one
+  // by hand; after that their choice is never overwritten.
+  const [currencyChosenByUser, setCurrencyChosenByUser] = useState(false);
   const createMutation = useCreatePosition();
   const sectors = useSectors(true);
 
@@ -93,8 +97,19 @@ export function ManualAddForm({ onSuccess }: { onSuccess?: (symbol: string) => v
   // AC-12.6: a sector only ever applies to a TW position, so switching market
   // away from TW clears whatever is selected rather than submitting a value
   // the backend would reject. Mirrors `EditPositionModal`'s handler.
+  // The currency follows the market (TW -> TWD, else USD) until the user
+  // picks a currency themselves. Quantity and price are never pre-filled.
   function handleMarketChange(value: Market) {
-    setForm((prev) => ({ ...prev, market: value, sector: value === "TW" ? prev.sector : "" }));
+    setForm((prev) => ({
+      ...prev,
+      market: value,
+      currency: currencyAfterMarketChange({
+        nextMarket: value,
+        currentCurrency: prev.currency,
+        currencyChosenByUser,
+      }),
+      sector: value === "TW" ? prev.sector : "",
+    }));
   }
 
   // Picking a candidate fills 代號/市場 and offers the directory's 產業別 as the
@@ -103,6 +118,11 @@ export function ManualAddForm({ onSuccess }: { onSuccess?: (symbol: string) => v
   function handleSelectSymbolCandidate(item: DirectoryItem) {
     setForm((prev) => ({
       ...applyDirectorySelection(prev, item),
+      currency: currencyAfterMarketChange({
+        nextMarket: item.market,
+        currentCurrency: prev.currency,
+        currencyChosenByUser,
+      }),
       sector: sectorAfterDirectorySelection({
         item,
         previousSymbol: prev.symbol,
@@ -137,6 +157,7 @@ export function ManualAddForm({ onSuccess }: { onSuccess?: (symbol: string) => v
     createMutation.mutate(payload, {
       onSuccess: (created) => {
         setForm(EMPTY_FORM);
+        setCurrencyChosenByUser(false);
         onSuccess?.(created.symbol);
       },
     });
@@ -218,7 +239,10 @@ export function ManualAddForm({ onSuccess }: { onSuccess?: (symbol: string) => v
             {...fieldErrorAria("currency", fieldErrors.currency)}
             required
             value={form.currency}
-            onChange={(e) => updateField("currency", e.target.value as Currency)}
+            onChange={(e) => {
+              setCurrencyChosenByUser(true);
+              updateField("currency", e.target.value as Currency);
+            }}
             className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-100"
           >
             <option value="" disabled>

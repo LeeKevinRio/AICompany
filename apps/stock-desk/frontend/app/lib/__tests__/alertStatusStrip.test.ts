@@ -64,7 +64,7 @@ describe("AlertStatusStripView — 四態（B.4 + R-A3）", () => {
     const html = renderStrip([], []);
     expect(html).toContain("尚未設定警示規則");
     expect(html).toContain("去設定");
-    expect(html).toContain('href="/settings"');
+    expect(html).toContain('href="/settings#alert-rules"');
     // Not the amber "有事件" treatment.
     expect(html).not.toContain("amber-950");
   });

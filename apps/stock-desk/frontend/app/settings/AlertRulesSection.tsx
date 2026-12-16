@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ALERT_RULES_ANCHOR_ID } from "../lib/alertRulesAnchor";
 import { ApiError } from "../lib/api";
 import {
   ALERT_TYPE_OPTIONS,
@@ -248,7 +249,7 @@ export function AlertRulesSection() {
   }
 
   return (
-    <section className="rounded-lg border border-neutral-800 p-5">
+    <section id={ALERT_RULES_ANCHOR_ID} className="scroll-mt-4 rounded-lg border border-neutral-800 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-neutral-100">警示規則</h2>
         <button

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
+import { ALERT_RULES_ANCHOR_ID, shouldScrollToAlertRules } from "../lib/alertRulesAnchor";
 import { ApiError } from "../lib/api";
 import { useSettings } from "../lib/queries";
 import { SkeletonBlock } from "../components/SkeletonBlock";
@@ -14,6 +16,15 @@ import { KellyInputsSection } from "./KellyInputsSection";
 
 export default function SettingsPage() {
   const settings = useSettings(true);
+  const settingsLoaded = !settings.isPending;
+
+  // Sections above the alert rules change height once settings load, which
+  // moves the target after the browser already honoured the URL hash; scroll
+  // again when loading has finished.
+  useEffect(() => {
+    if (!shouldScrollToAlertRules(window.location.hash, settingsLoaded)) return;
+    document.getElementById(ALERT_RULES_ANCHOR_ID)?.scrollIntoView();
+  }, [settingsLoaded]);
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
