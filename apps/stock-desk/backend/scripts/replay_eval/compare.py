@@ -321,7 +321,8 @@ def pooled_p1(
         only = symbols[0]
         return {
             "symbols": symbols,
-            "note": "single symbol: pooled P1 equals the symbol's own P1",
+            # RC-2127: one symbol is not a pooled result; nothing is combined here
+            "note": "single eligible symbol: P1 is that symbol's own P1 (nothing combined)",
             "P1": per_symbol_p1[only],
         }
     out: dict[str, Any] = {"symbols": symbols, "P1": {}}
@@ -591,7 +592,11 @@ def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
     v["reasons"] = []
     if not vi.eligible_symbols:
         v["category"] = None
-        v["withheld"] = "no symbol meets the pre-registered card-span minimum"
+        # RC-2127: the reason may be the card span or the official factors;
+        # pooled.exclusion_reasons lists it per symbol.
+        v["withheld"] = (
+            "no symbol is eligible for the pooled verdict (see pooled.exclusion_reasons)"
+        )
     elif vi.identical_cards:
         v["category"] = "identical_cards"
     elif vi.direction_reversed and not vi.direction_reversed_checked:
@@ -599,8 +604,6 @@ def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
         v["withheld"] = "direction_reversed: check code before any category"
     elif vi.delta_identically_zero:
         v["category"] = "identical_positions"
-        if vi.direction_reversed:  # RC-2103: reached only after the code check
-            v["direction_reversed_checked_no_error"] = True
     elif vi.insufficient_sample:
         v["category"] = None
         v["withheld"] = "insufficient_sample: a block length is >= n/2, no interval"
@@ -635,7 +638,10 @@ def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
         v["category"] = cat
         if vi.s1_point is not None:
             v["s1_h20_point_negative"] = bool(vi.s1_point < 0)
-        if vi.direction_reversed:
-            v["direction_reversed_checked_no_error"] = True
+    # Spec revision 4 R4-1 (RC-2103): once the gates pass and some symbol is
+    # eligible, a reversed direction that was checked is disclosed whatever the
+    # category (identical positions and insufficient sample included).
+    if vi.eligible_symbols and vi.direction_reversed and vi.direction_reversed_checked:
+        v["direction_reversed_checked_no_error"] = True
     v["min_divergence_episodes"] = vi.min_episodes_found
     return v
