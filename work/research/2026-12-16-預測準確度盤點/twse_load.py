@@ -1,5 +1,19 @@
 """Parse the raw TWSE monthly JSON cache into tidy daily frames.
 
+WARNING (2026-12-16, see work/research/2026-12-16-回測量測工具規格-quant.md
+section 2.3): ``load_stock``'s ``adj_close`` / ``event_factor`` are WRONG for
+individual stocks and ETFs and must not be used for them.
+1. On ex-dividend days TWSE STOCK_DAY publishes the change column as ``X0.00``
+   ("not compared"), so ``close - change`` is NOT the reference price: the
+   derived factor equals close/prev_close, wiping out the whole market move of
+   the ex-date (total return forced to 0 that day), can exceed 1, or is dropped
+   as noise when |f - 1| < 1e-3.
+2. Factors are computed before ``longest_contiguous`` is applied, so the first
+   row of the kept span can carry a spurious cross-gap factor.
+Split days (note ``**``) are fine: there the change is relative to the
+adjusted reference price. Index loaders (``load_taiex``, ``load_taiex_tr``)
+are unaffected. The rest of this docstring describes the original intent.
+
 Only official TWSE pages are read (see fetch_twse.py). Nothing is interpolated:
 a day missing from the official pages is simply absent.
 
