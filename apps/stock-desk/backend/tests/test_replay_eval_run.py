@@ -16,8 +16,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from scripts.replay_eval import guard, report, run, twse_raw
 from scripts.replay_eval import replay_advice as ra
-from scripts.replay_eval import report, run, twse_raw
 from scripts.replay_eval.variants import VariantError, check_pair, parse_variant
 from tests import replay_eval_helpers as h
 
@@ -236,7 +236,16 @@ def passed_run(
     raw_dir: Path, v5_reference: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> tuple[int, dict[str, Any], Path]:
     out = tmp_path_factory.mktemp("out")
-    code, result = run.execute(_config(raw_dir, out, v5_reference=v5_reference, v5_expected=None))
+    # Other tests in this process may already have imported app.forecast /
+    # app.outlook; only modules this run loads count here. The real RC-130
+    # check on a fresh process is test_t12_fresh_process_loads_no_direction_modules.
+    before = set(guard.forbidden_modules_loaded())
+    real = guard.forbidden_modules_loaded
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: sorted(set(real()) - before))
+        code, result = run.execute(
+            _config(raw_dir, out, v5_reference=v5_reference, v5_expected=None)
+        )
     return code, result, out
 
 
@@ -259,9 +268,7 @@ def test_end_to_end_all_gates_pass(passed_run: tuple[int, dict[str, Any], Path])
     )
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["summary_template_sha256"] == report.template_sha256()
-    assert manifest["rc130_forbidden_modules_loaded"] == [] or isinstance(
-        manifest["rc130_forbidden_modules_loaded"], list
-    )
+    assert manifest["rc130_forbidden_modules_loaded"] == []
     assert "scripts/replay_eval" not in manifest["tool_files_sha256"]
     assert "run.py" in manifest["tool_files_sha256"]
     text = (out / "summary.md").read_text(encoding="utf-8")
