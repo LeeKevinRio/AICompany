@@ -16,7 +16,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from scripts.replay_eval import guard, report, run, twse_raw
+from scripts.replay_eval import compare, guard, report, run, twse_raw
 from scripts.replay_eval import replay_advice as ra
 from scripts.replay_eval.variants import VariantError, check_pair, parse_variant
 from tests import replay_eval_helpers as h
@@ -145,8 +145,12 @@ def test_c6_out_dir_rules(tmp_path: Path) -> None:
     (empty / "x").write_text("x", encoding="utf-8")
     with pytest.raises(run.Refused):
         run.check_out_dir(empty)
+    # L6: only the repository's own apps/ is off limits
+    run.check_out_dir(tmp_path / "apps" / "out")
     with pytest.raises(run.Refused):
-        run.check_out_dir(tmp_path / "apps" / "out")
+        run.check_out_dir(run.APPS_DIR / "stock-desk" / "out")
+    with pytest.raises(run.Refused):
+        run.check_out_dir(tmp_path / "x", apps_dir=tmp_path)
 
 
 def test_costs_and_tax(tmp_path: Path) -> None:
@@ -253,7 +257,8 @@ def test_end_to_end_all_gates_pass(passed_run: tuple[int, dict[str, Any], Path])
     code, result, out = passed_run
     failed = {k: v for k, v in result["gates"].items() if k != "all_passed" and not v["passed"]}
     assert failed == {} and code == run.EXIT_OK
-    assert set(result["gates"]) == {*run.GATE_ORDER, "all_passed"}
+    assert set(result["gates"]) == {*run.GATE_ORDER, "RC130", "all_passed"}
+    assert result["gates"]["RC130"]["passed"] is True and "void" not in result
     for name in ("result.json", "manifest.json", "summary.md", "factors_0050.csv",
                  "cards_0050_A.csv", "cards_0050_B.csv", "cards_TAIEX_A_v5.csv"):  # fmt: skip
         assert (out / name).is_file(), name
@@ -269,6 +274,8 @@ def test_end_to_end_all_gates_pass(passed_run: tuple[int, dict[str, Any], Path])
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["summary_template_sha256"] == report.template_sha256()
     assert manifest["rc130_forbidden_modules_loaded"] == []
+    assert manifest["raw_pages_skipped"] == []
+    assert "self-declaration" in manifest["review"]["source"]
     assert "scripts/replay_eval" not in manifest["tool_files_sha256"]
     assert "run.py" in manifest["tool_files_sha256"]
     text = (out / "summary.md").read_text(encoding="utf-8")
@@ -285,3 +292,68 @@ def test_end_to_end_gate_failure_voids_the_run(raw_dir: Path, tmp_path: Path) ->
     summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
     assert summary.startswith("【暫定結果】這次量測沒有通過事先設定的與先前結果的一致性檢查")
     assert not (tmp_path / "o" / "cards_0050_A.csv").exists()
+
+
+def test_m1_symbol_params_take_fee_and_tax_from_costs() -> None:
+    costs = run.load_costs(COSTS)
+    costs["fee"] = {**costs["fee"], "value": 0.004}
+    sp = run.symbol_params(h.FAST, "2330", costs)
+    assert sp.fee == 0.004 and sp.tax == 0.003
+    assert run.symbol_params(h.FAST, "0050", costs).tax == 0.001
+
+
+@pytest.fixture(scope="module")
+def costly_leaky_run(
+    raw_dir: Path, v5_reference: Path, tmp_path_factory: pytest.TempPathFactory
+) -> tuple[int, dict[str, Any], Path, list[Any]]:
+    """One run with a 0.4% fee in costs.yaml and a forced RC-130 leak (M1 + M2)."""
+    out = tmp_path_factory.mktemp("costly")
+    costs = run.load_costs(COSTS)
+    costs["fee"] = {**costs["fee"], "value": 0.004}
+    seen: list[Any] = []
+    real_strategies = compare.strategies
+
+    def spy(cards: Any, legs: Any, p: Any) -> Any:
+        seen.append((p, real_strategies(cards, legs, p)[0]))
+        return real_strategies(cards, legs, p)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(compare, "strategies", spy)
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: ["app.forecast"])
+        code, result = run.execute(_config(raw_dir, out, v5_reference=v5_reference, costs=costs))
+    return code, result, out, seen
+
+
+def test_m1_fee_from_yaml_reaches_the_strategy(
+    costly_leaky_run: tuple[int, dict[str, Any], Path, list[Any]],
+    passed_run: tuple[int, dict[str, Any], Path],
+) -> None:
+    _code, _result, _out, seen = costly_leaky_run
+    (params, strat) = seen[0]
+    assert params.fee == 0.004
+    base = passed_run[1]["per_symbol"]["0050"]["A"]["follow_card"]["lag1"]["slip0"]["tr"]
+    costly = strat["A"]["lag1"]["slip0"]["tr"]
+    assert costly["round_trips"] == base["round_trips"] > 0
+    assert costly["total_return"] < base["total_return"]
+
+
+def test_m2_rc130_leak_voids_the_result(
+    costly_leaky_run: tuple[int, dict[str, Any], Path, list[Any]],
+) -> None:
+    code, result, out, _seen = costly_leaky_run
+    assert code == run.EXIT_GATE_FAILED
+    doc = json.loads((out / "result.json").read_text(encoding="utf-8"))
+    for res in (result, doc):
+        assert res["void"] is True and res["gates"]["all_passed"] is False
+        assert res["gates"]["RC130"] == {
+            "forbidden_modules_loaded": ["app.forecast"],
+            "rule": "no app.forecast / app.outlook module may be loaded by the run",
+            "passed": False,
+        }
+        assert res["verdict"]["category"] is None and res["verdict"]["failed_gates"] == ["RC130"]
+        assert "per_symbol" not in res and "pooled" not in res
+    assert not (out / "cards_0050_A.csv").exists() and not (out / "cards_0050_B.csv").exists()
+    # RC-130 has no approved failure name yet: only the pending sentence
+    assert (out / "summary.md").read_text(encoding="utf-8") == (
+        report.load_template()["pending"] + "\n"
+    )

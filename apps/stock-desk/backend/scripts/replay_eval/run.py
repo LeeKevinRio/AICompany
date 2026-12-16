@@ -128,10 +128,14 @@ def check_clean_head(variants: Sequence[Variant], cwd: Path = BACKEND_DIR) -> st
     return head
 
 
-def check_out_dir(out_dir: Path) -> None:
-    """C6: never under ``apps/``, never an existing non-empty directory."""
+#: The repository's ``apps/`` directory (C6 forbids writing results below it).
+APPS_DIR = BACKEND_DIR.parents[1]
+
+
+def check_out_dir(out_dir: Path, apps_dir: Path = APPS_DIR) -> None:
+    """C6: never under the repository's ``apps/``, never an existing non-empty directory."""
     resolved = out_dir.resolve()
-    if "apps" in resolved.parts:
+    if resolved == apps_dir or apps_dir in resolved.parents:
         raise Refused(f"--out-dir must not be under apps/: {resolved}")
     if resolved.exists() and (not resolved.is_dir() or any(resolved.iterdir())):
         raise Refused(f"--out-dir exists and is not an empty directory: {resolved}")
@@ -188,6 +192,11 @@ def costs_verified(costs: dict[str, Any]) -> bool:
     return all(costs[k]["verified_on"] for k in ("fee", "tax_etf", "tax_stock"))
 
 
+def symbol_params(p: Any, symbol: str, costs: dict[str, Any]) -> Any:
+    """``p`` with the fee and the symbol's tax taken from ``costs.yaml`` (qa M1)."""
+    return dataclasses.replace(p, fee=float(costs["fee"]["value"]), tax=tax_for(symbol, costs))
+
+
 def tax_for(symbol: str, costs: dict[str, Any]) -> float:
     """ETFs (``00xx``) and the index pay the ETF tax; other symbols the stock tax."""
     key = "tax_etf" if symbol.startswith("00") or symbol == "TAIEX" else "tax_stock"
@@ -209,7 +218,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
     from scripts.replay_eval.paths import index_from_returns, return_series
 
     t_start = time.time()
-    p: compare.Params = cfg.params
+    p: compare.Params = dataclasses.replace(cfg.params, fee=float(cfg.costs["fee"]["value"]))
     out = cfg.out_dir
     out.mkdir(parents=True, exist_ok=True)
     as_of = datetime(cfg.today.year, cfg.today.month, cfg.today.day, tzinfo=UTC)
@@ -256,7 +265,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
     sym_gates: dict[str, dict[str, Any]] = {}
     sym_state: dict[str, dict[str, Any]] = {}
     for sym in cfg.symbols:
-        sp = dataclasses.replace(p, tax=tax_for(sym, cfg.costs))
+        sp = symbol_params(p, sym, cfg.costs)
         rp = ra.Replayer(sym, as_of=as_of, factor_source=main_source, official=official)
         if sym == "TAIEX":
             st_raw, dups = twse_raw.taiex_as_stock(tx_all), tx_dups
@@ -521,6 +530,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         },
         s1_point=float(np.mean(s1_points)) if s1_points else None,
         eligible_symbols=eligible,
+        insufficient_sample=any("insufficient_sample" in v for v in pooled["P1"].values()),
     )
     result["variants"] = {
         "A": cfg.variant_a.describe(
@@ -578,10 +588,41 @@ def finish(
     t_start: float,
     report: Any,
 ) -> tuple[int, dict[str, Any]]:
-    """Write every output file; return the exit code."""
+    """Write every output file; return the exit code.
+
+    RC-130 is a gate (qa M2): when a forbidden module was loaded, the result is
+    voided exactly like any other failed gate -- no category, no per-symbol
+    figures, no card files -- before anything is written.
+    """
     manifest["runtime_seconds"] = round(time.time() - t_start, 1)
     leaked = guard.forbidden_modules_loaded()
     manifest["rc130_forbidden_modules_loaded"] = leaked
+    gates = result["gates"]
+    gates.pop("all_passed", None)
+    gates["RC130"] = {
+        "forbidden_modules_loaded": leaked,
+        "rule": "no app.forecast / app.outlook module may be loaded by the run",
+        "passed": not leaked,
+    }
+    gates["all_passed"] = all(g["passed"] for k, g in gates.items() if k != "all_passed")
+    failed = [k for k in gates if k != "all_passed" and not gates[k]["passed"]]
+    if failed:
+        result["void"] = True
+    if leaked:
+        verdict = result.get("verdict", {})
+        result["verdict"] = {
+            "provisional": verdict.get("provisional", True),
+            "descriptive_only": verdict.get("descriptive_only", True),
+            **({"phase": verdict["phase"]} if "phase" in verdict else {}),
+            "category": None,
+            "void": True,
+            "failed_gates": failed,
+        }
+        result.pop("per_symbol", None)
+        result.pop("pooled", None)
+        for sym in cfg.symbols:
+            for v in ("A", "B"):
+                (cfg.out_dir / f"cards_{sym}_{v}.csv").unlink(missing_ok=True)
     report.write_json(cfg.out_dir / "result.json", result)
     report.write_json(cfg.out_dir / "manifest.json", manifest)
     if cfg.variant_b is None:
@@ -589,14 +630,8 @@ def finish(
     else:
         text = report.render_summary(report.summary_inputs(result, run_info))
     (cfg.out_dir / "summary.md").write_text(text, encoding="utf-8")
-    if not result["gates"]["all_passed"]:
-        print(
-            "GATES FAILED",
-            [k for k in result["gates"] if k != "all_passed" and not result["gates"][k]["passed"]],
-        )
-        return EXIT_GATE_FAILED, result
-    if leaked:
-        print("RC-130 module check FAILED", leaked)
+    if failed:
+        print("GATES FAILED", failed)
         return EXIT_GATE_FAILED, result
     print("DONE", result["verdict"].get("category"), manifest["runtime_seconds"], "s")
     return EXIT_OK, result
@@ -660,7 +695,12 @@ def build_manifest(
         "run_started_utc": datetime.fromtimestamp(t_start, UTC).isoformat(),
         "prereg": cfg.prereg,
         "summary_template_sha256": report.template_sha256(),
-        "review": cfg.review,
+        "review": {
+            **cfg.review,
+            "source": "command-line self-declaration (--review-status / --review-rerun / "
+            "--reviewers); not verified by the tool (qa L3)",
+        },
+        "raw_pages_skipped": twse_raw.skipped_pages(cfg.raw_dir, list(cfg.symbols)),
         "guards": "open/io.open/sqlite3.connect refuse .env*, *.db, h3.yaml, h5.yaml",
     }
 
