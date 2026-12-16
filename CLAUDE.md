@@ -9,7 +9,8 @@
 
 1. **語言規則**：所有說明文字、討論、commit message、文件一律使用**繁體中文（台灣用語）**；
    技術名詞保留英文；**程式碼與註解一律用英文**。
-2. **跨廠商分工**：開發使用 Claude Code，code review 由 qa-reviewer 加呼叫 **OpenAI Codex CLI**（`/review`）做第二意見。
+2. **跨廠商分工**：開發使用 Claude Code，code review 由 qa-reviewer 加呼叫 **OpenAI Codex CLI**（`/review`）做第二意見；
+   Codex 不可用時依 `docs/codex-setup.md` 降級為強化人工複查並在報告註明，不因此卡住審查。
 3. **安全第一**：任何祕密（API key、token、密碼）**絕不**寫進檔案或 commit，只透過環境變數 / 已被 `.gitignore` 的 `.env` 讀取。
 4. **回報格式**：每一次回應都必須走 [`回報格式.md`](回報格式.md) 的四段式——本次結論、各部門回報、驗證、下一步。
 5. **風險閘門**：任何**面向使用者的建議類文案**（投資、健康、法律等建議性質內容）必須經
@@ -53,7 +54,7 @@
 - **Conventional Commits**：`<type>: <繁中簡短描述>`，type 用 `feat` / `fix` / `docs` / `refactor` / `test` / `chore` / `ci`。
 - 一個 commit 一個語意，不要巨型 commit。
 - **禁止 force push main**；push 被拒先 `git pull --rebase`，衝突逐檔說明後處理。
-- 每個 PR 必須通過 qa-reviewer 審查（含 Codex 第二意見）且 CI 綠燈才可合併。
+- 每個 PR 必須通過 qa-reviewer 審查（含 Codex 第二意見，或註明降級原因）且 CI 綠燈才可合併。
 - Commit 前確認無任何祕密夾帶；不確定要不要 commit 就先問 CEO。
 
 ---
