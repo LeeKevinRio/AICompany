@@ -380,6 +380,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         "post_freeze_min": p.post_freeze_n_min,
         "min_episodes": p.min_episodes,
         "min_card_span_days": p.min_card_span_days,
+        "factor_source": main_source,
     }
     if not gates["all_passed"] or not two:
         verdict_inputs = compare.VerdictInputs(
@@ -488,31 +489,48 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         report.write_cards(out, sym, "A", c_a)
         report.write_cards(out, sym, "B", c_b)
 
-    exclusion: dict[str, str] = {}
+    # RC-2120 / RC-2126: the two facts behind an exclusion, recorded per symbol.
+    exclusion: dict[str, list[str]] = {}
     for name in cfg.symbols:
         span = compare.card_span_days(
             per_symbol[name]["A"]["first_card"], per_symbol[name]["A"]["last_card"]
         )
+        reasons = []
         if span < p.min_card_span_days:
-            exclusion[name] = "card_span_below_minimum"
-        elif main_source == "official" and not per_symbol[name].get(
-            "official_factors_usable", False
-        ):
-            # qa N1 / RC-2104: a different reason; the summary stops on it until
-            # risk-compliance approves a sentence for it
-            exclusion[name] = "official_factors_unusable"
+            reasons.append("card_span_below_minimum")
+        if main_source == "official" and not per_symbol[name].get("official_factors_usable", False):
+            reasons.append("official_factors_unusable")
+        if reasons:
+            exclusion[name] = reasons
+            per_symbol[name]["exclusion"] = {
+                "reasons": reasons,
+                "note": (
+                    "descriptive only, not part of the verdict"
+                    + (
+                        "; not results under official factors (the official ex-dividend "
+                        "data did not pass the pre-registered checks)"
+                        if "official_factors_unusable" in reasons
+                        else ""
+                    )
+                ),
+            }
     eligible = [name for name in cfg.symbols if name not in exclusion]
-    pooled = compare.pooled_p1(
-        {s: deltas[s] for s in eligible} or {cfg.symbols[0]: deltas[cfg.symbols[0]]},
-        {s: per_symbol[s]["diff_B_minus_A"]["P1"] for s in cfg.symbols},
-        p,
-    )
-    if not eligible:  # qa N2: the fallback symbol is not a pooled one
-        pooled["symbols"] = []
-        pooled["note"] = "no eligible symbol: P1 shown for the first symbol, description only"
+    if eligible:
+        pooled = compare.pooled_p1(
+            {s: deltas[s] for s in eligible},
+            {s: per_symbol[s]["diff_B_minus_A"]["P1"] for s in cfg.symbols},
+            p,
+        )
+    else:  # qa N2 / RC-2127: nothing is pooled from excluded symbols
+        pooled = {
+            "symbols": [],
+            "P1": None,
+            "note": "no eligible symbol: no pooled P1 is computed",
+        }
     pooled["eligible_symbols"] = eligible
     pooled["descriptive_only_symbols"] = [s for s in cfg.symbols if s not in eligible]
     pooled["exclusion_reasons"] = exclusion
+    pooled_p1_doc: dict[str, Any] = pooled["P1"] or {}
     s1_points = [
         per_symbol[s]["diff_B_minus_A"]["S1"]["h20"]["mean_diff"][f"block{p.blocks[0]}"][0]
         for s in eligible
@@ -523,7 +541,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         failed_gates=[],
         provisional=provisional,
         phase=cfg.phase,
-        lag_classes={k: v["class_envelope"] for k, v in pooled["P1"].items()},
+        lag_classes={k: v["class_envelope"] for k, v in pooled_p1_doc.items()},
         identical_cards=all(per_symbol[s]["disagreement"]["days_differ"] == 0 for s in eligible),
         direction_reversed=any(
             per_symbol[s]["mechanism_S4"]["direction_reversed"] for s in eligible
@@ -553,7 +571,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         },
         s1_point=float(np.mean(s1_points)) if s1_points else None,
         eligible_symbols=eligible,
-        insufficient_sample=any("insufficient_sample" in v for v in pooled["P1"].values()),
+        insufficient_sample=any("insufficient_sample" in v for v in pooled_p1_doc.values()),
     )
     result["variants"] = {
         "A": cfg.variant_a.describe(
