@@ -10,6 +10,8 @@
 # sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,
 # 51, 54-56 and 72 (RC-2123 replaces RC-2108), and RC-2140 (replacing the withdrawn
 # RC-2122 sentence) sliced from the risk review RC2122改字-RC2140起 (2026-12-16) line 34,
+# and RC-2153 (re-worded RC-2121 / RC-2123) sliced from the risk review
+# T9第三版核對-RC2150起 (2026-12-16) lines 71 and 73,
 # plus the R2-1 reading format and the R2-4 pending sentence of the spec.
 # {name} fields are filled by report.py. Changing any character needs a new risk
 # review (RC-2050 / RC-2059); tests pin this file's sha256.
@@ -172,9 +174,9 @@
 @@ insufficient_sample
 這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 95% 區間：{symbols_periods}{excluded_clause}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。{appendix}{official_clause}資料補齊後會照同一套事先規定重跑，紀錄都保留。
 @@ insufficient_official_clause
-證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決。
+證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決。
 @@ all_excluded
-這次量測沒有任何標的可以參與判定：{groups}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決{g12_clause}。紀錄都保留。
+這次量測沒有任何標的可以參與判定：{groups}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。證交所官方除息資料沒有通過核對的原因要先查明，可能不會隨時間解決{g12_clause}。紀錄都保留。
 @@ all_excluded_g12_clause
 ；卡片期間不足的部分，資料補齊後會照同一套事先規定重跑
 @@ all_excluded_g1

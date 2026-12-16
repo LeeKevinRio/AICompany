@@ -277,6 +277,27 @@ rc14 = Path(sys.argv[8]).read_text(encoding="utf-8").splitlines()
 assert rc14[30 - 1].startswith("**RC-2140")
 scope_g3 = inner(rc14[34 - 1])
 assert scope_g3 != scope_g3_withdrawn
+# ---- RC-2153 (argv[9]): RC-2121 / RC-2123 re-worded ("不一定會" -> "可能不會")
+rc15 = Path(sys.argv[9]).read_text(encoding="utf-8").splitlines()
+assert rc15[70 - 1].strip() == "- **RC-2121 全文**：" and rc15[72 - 1].strip() == "- **RC-2123 全文**："
+all_out_v2 = inner(rc15[71 - 1])
+all_out_v2 = must_replace(all_out_v2, "{暫定時：【暫定結果】}", "")
+all_out_v2 = must_replace(all_out_v2, "{分組列舉}", "{groups}")
+g12_v2, whole = cut(all_out_v2, "{有 G1 或 G2 標的時：")
+all_out_v2 = must_replace(all_out_v2, whole, "{g12_clause}")
+assert g12_v2 == g12_clause
+insuff_v2 = inner(rc15[73 - 1])
+insuff_v2 = must_replace(insuff_v2, "{暫定時：【暫定結果】}", "")
+insuff_v2 = must_replace(insuff_v2, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
+insuff_v2 = must_replace(insuff_v2, "{有被排除的標的時：接 RC-2120 的分組子句}", "{excluded_clause}")
+insuff_v2 = must_replace(insuff_v2, "{方向相反且已查過程式時：direction_reversed_appendix 原句}", "{appendix}")
+official_v2, whole = cut(insuff_v2, "{有 G2 或 G3 標的時：")
+insuff_v2 = must_replace(insuff_v2, whole, "{official_clause}")
+# RC-2153: only "不一定會" -> "可能不會" in exactly these two template lines
+assert insuff_v2 == insuff
+assert all_out_v2 == all_out.replace("不一定會", "可能不會") and all_out_v2 != all_out
+assert official_v2 == official_clause.replace("不一定會", "可能不會") and official_v2 != official_clause
+all_out, official_clause = all_out_v2, official_v2
 
 sections = [
     ("provisional_mark", "【暫定結果】"),
@@ -381,6 +402,8 @@ hdr = [
     "# sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,",
     "# 51, 54-56 and 72 (RC-2123 replaces RC-2108), and RC-2140 (replacing the withdrawn",
     "# RC-2122 sentence) sliced from the risk review RC2122改字-RC2140起 (2026-12-16) line 34,",
+    "# and RC-2153 (re-worded RC-2121 / RC-2123) sliced from the risk review",
+    "# T9第三版核對-RC2150起 (2026-12-16) lines 71 and 73,",
     "# plus the R2-1 reading format and the R2-4 pending sentence of the spec.",
     "# {name} fields are filled by report.py. Changing any character needs a new risk",
     "# review (RC-2050 / RC-2059); tests pin this file's sha256.",

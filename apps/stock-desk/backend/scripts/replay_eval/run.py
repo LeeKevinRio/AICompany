@@ -868,6 +868,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             return EXIT_REFUSED
         code, _ = execute(cfg)
         return code
+    except NoCards as exc:
+        # RC-2157: same exit code, but say it is about the data, not a bug
+        print(
+            f"資料不足、非程式錯誤（insufficient data, not a program error）: {exc}",
+            file=sys.stderr,
+        )
+        return EXIT_ERROR
     except Exception as exc:  # exit code 1 = program error, traceback kept
         import traceback
 

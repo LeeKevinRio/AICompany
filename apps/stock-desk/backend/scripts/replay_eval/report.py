@@ -309,6 +309,11 @@ def check_consistency(si: SummaryInputs) -> None:
             problems.append("reason four must appear exactly when min(N1, N2) < 10")
     if si.pooled_n > 1 and len({s.end for s in si.symbols}) > 1:
         problems.append("pooled symbols end on different days")
+    # qa N12: every sentence with figures needs both pooled P1 intervals
+    needs_p1 = si.category in DIVERGENCE_CATEGORIES or bool(guards)
+    if needs_p1 and any(k not in si.p1 for k in ("lag1", "lag2")):
+        problems.append("pooled P1 figures are missing")
+        raise SummaryInconsistent("; ".join(problems))
     # RC-2102: the symbol guards only exist after an "improve" / "worse" combination
     if "reason3_symbol_guard_improve" in si.reasons and not all(
         si.p1[k][1] > 0 for k in ("lag1", "lag2")
@@ -425,24 +430,19 @@ def _is_pending(si: SummaryInputs) -> bool:
     return si.category is None
 
 
-def render_summary(
-    si: SummaryInputs,
-    template: Mapping[str, str] | None = None,
-    *,
-    enforce_banned: bool = True,
-) -> str:
+def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None) -> str:
     """Render ``summary.md`` (template text only, numbers filled in).
 
     Raises :class:`SummaryInconsistent` (RC-2081) before rendering anything
     when the inputs contradict each other, and :class:`BannedWording` when the
-    result contains a banned string. ``enforce_banned=False`` exists only to
-    show risk-compliance a blocked branch (T9 samples); ``run.py`` never uses it.
+    result contains a banned string. The banned-wording check cannot be turned
+    off (RC-2154).
     """
     t = template if template is not None else load_template()
     check_consistency(si)
     text = _render(si, t)
     hits = banned_hits(text)
-    if hits and enforce_banned:
+    if hits:
         raise BannedWording(f"banned wording in summary: {hits}")
     return text
 
