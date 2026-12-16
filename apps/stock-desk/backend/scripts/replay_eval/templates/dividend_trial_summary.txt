@@ -4,7 +4,9 @@
 # RC-2070..2072 sliced from the risk review Phase0說明與分支句型-RC2070起 (2026-12-16)
 # lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names), and
 # RC-2082..2088 sliced from the risk review T9渲染樣本核對-RC2080起 (2026-12-16)
-# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129,
+# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129, and RC-2106, RC-2108 and
+# RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,
+# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences),
 # plus the R2-1 reading format and the R2-4 pending sentence of the spec.
 # {name} fields are filled by report.py. Changing any character needs a new risk
 # review (RC-2050 / RC-2059); tests pin this file's sha256.
@@ -102,6 +104,8 @@
 風險上限輸入一致性
 @@ gate_V8
 防止偷看未來資料
+@@ gate_RC130
+產品預測程式隔離
 @@ tail_single_lead
 對照數字（換算每年報酬／最大跌幅）：改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}；改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}；一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}。一直抱著只是對照基準，不是建議，而且沒有扣成本。{bh_uncertain}滑價每次 10 bps 時，換算每年報酬：改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}（訊號日收盤成交／次一交易日收盤成交）。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆。
 @@ multi_compare_lead
@@ -121,9 +125,9 @@
 @@ multi_cards
 。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆（都是 {n} 檔加總）。
 @@ divergence_full
-分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）在訊號日收盤成交有 {n1} 段、共 {d1} 個交易日，次一交易日收盤成交有 {n2} 段、共 {d2} 個交易日{multi}；依事先的規定，少於 10 段時不下結論。
+分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）在訊號日收盤成交有 {n1} 段，次一交易日收盤成交有 {n2} 段{multi}；這些區段裡兩個版本實際一個持有、一個空手的交易日，訊號日收盤成交共 {d1} 個，次一交易日收盤成交共 {d2} 個{multi}；依事先的規定，少於 10 段時不下結論。
 @@ divergence_short
-分歧區段的天數：訊號日收盤成交共 {d1} 個交易日，次一交易日收盤成交共 {d2} 個交易日{multi}。
+分歧區段裡兩個版本實際一個持有、一個空手的交易日：訊號日收盤成交共 {d1} 個，次一交易日收盤成交共 {d2} 個{multi}。
 @@ divergence_multi
 （{n} 檔加總）
 @@ tail_rest
@@ -158,5 +162,7 @@
 這是用近似除息因子、只有 0050 約 {years} 年卡片的暫定結果；正式判定要等 0050、2330、2882 的資料補齊。
 @@ no_eligible
 這次量測的標的都沒有達到事先規定的卡片期間門檻（至少 2 年的連續卡片）：{symbols_periods}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。資料補齊後會照同一套事先規定重跑，紀錄都保留。
+@@ insufficient_sample
+這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 95% 區間：{symbols_periods}{excluded_clause}。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。資料補齊後會照同一套事先規定重跑，紀錄都保留。
 @@ pending
 此分支的摘要句型尚待風控核定，暫不提供摘要。

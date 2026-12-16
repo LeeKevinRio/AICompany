@@ -213,6 +213,28 @@ noelig = must_replace(noelig, "{標的}（卡片期間 {起}～{迄}）{、下�
 l129 = E(129)
 assert l129[l129.index("「") + 1: l129.index("」")] == "{標的}（沒有卡片）"
 
+# ---- RC-2100..2112 (argv[6])
+rc10 = Path(sys.argv[6]).read_text(encoding="utf-8").splitlines()
+F = lambda n: rc10[n - 1]
+assert F(103).startswith("- `gate_RC130`：「")
+gate_rc130 = F(103)[F(103).index("「") + 1: F(103).index("」")]
+insuff = inner(F(117))
+insuff = must_replace(insuff, "{暫定時：【暫定結果】}", "")
+insuff = must_replace(insuff, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
+insuff = must_replace(insuff, "{有標的未達門檻時：接 RC-2085 的 excluded_clause，以「；」開頭}", "{excluded_clause}")
+assert F(131).strip() == "- 完整版：" and F(133).strip() == "- 簡短版："
+div_full2 = inner(F(132))
+assert div_full2.count("{多標的時：（{檔數} 檔加總）}") == 2
+div_full2 = div_full2.replace("{多標的時：（{檔數} 檔加總）}", "{multi}")
+div_short2 = inner(F(134))
+div_short2 = must_replace(div_short2, "{多標的時：（{檔數} 檔加總）}", "{multi}")
+for a, b in (("{N1}", "{n1}"), ("{N2}", "{n2}"), ("{D1}", "{d1}"), ("{D2}", "{d2}")):
+    div_full2 = must_replace(div_full2, a, b)
+for a, b in (("{D1}", "{d1}"), ("{D2}", "{d2}")):
+    div_short2 = must_replace(div_short2, a, b)
+# RC-2110 replaces the RC-2086 sentences
+div_full, div_short = div_full2, div_short2
+
 sections = [
     ("provisional_mark", "【暫定結果】"),
     ("head", head),
@@ -261,6 +283,7 @@ sections = [
     ("gate_V6", names["V6"]),
     ("gate_V7", names["V7"]),
     ("gate_V8", names["V8"]),
+    ("gate_RC130", gate_rc130),
     ("tail_single_lead", tail_single_lead),
     ("multi_compare_lead", cmp_lead),
     ("multi_compare_item", cmp_item),
@@ -289,6 +312,7 @@ sections = [
     ("post_freeze_short", postf),
     ("phase0", ph0),
     ("no_eligible", noelig),
+    ("insufficient_sample", insuff),
     ("pending", "此分支的摘要句型尚待風控核定，暫不提供摘要。"),
 ]
 hdr = [
@@ -298,7 +322,9 @@ hdr = [
     "# RC-2070..2072 sliced from the risk review Phase0說明與分支句型-RC2070起 (2026-12-16)",
     "# lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names), and",
     "# RC-2082..2088 sliced from the risk review T9渲染樣本核對-RC2080起 (2026-12-16)",
-    "# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129,",
+    "# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129, and RC-2106, RC-2108 and",
+    "# RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,",
+    "# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences),",
     "# plus the R2-1 reading format and the R2-4 pending sentence of the spec.",
     "# {name} fields are filled by report.py. Changing any character needs a new risk",
     "# review (RC-2050 / RC-2059); tests pin this file's sha256.",

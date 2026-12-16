@@ -31,8 +31,8 @@ from scripts.replay_eval.report import (
 )
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (RC-2050..2060 final text 3, RC-2070..2072 and RC-2082..2088).
-TEMPLATE_SHA256 = "076cd1b06475ca3d104c5d201e4a67ce5d01f0464dfc0e87f54b8163ef84abb7"
+#: (RC-2050..2060 final text 3, RC-2070..2072, RC-2082..2088 and RC-2106/2108/2110).
+TEMPLATE_SHA256 = "d784ec38315fca6c268725f85224b5fedb577f36c0193ac617f4e340fd2d49a0"
 MINUS = "−"
 MUST_SAY = (
     "不代表未來",
@@ -86,7 +86,7 @@ def fig(
         comparison={"A": a, "B": b, "bh": dict(_BH)},
         slip10={"A": dict(_SLIP_A), "B": dict(_SLIP_A) if same else dict(_SLIP_B)},
         days_differ=days_differ,
-        nonoverlap_n=14 if days_differ else 0,
+        nonoverlap_n=min(14, days_differ),  # RC-2111: never above days_differ
         end="2026-12-15",
         endpoint=endpoint,
         post_freeze_days=post_freeze,
@@ -165,7 +165,25 @@ def _formal(**kw: Any) -> dict[str, Any]:
 
 
 REASON_SETS_SINGLE = [[R1], [R1, R2], [R2], [SPARSE], [R1, R2, SPARSE]]
-REASON_SETS_MULTI = [*REASON_SETS_SINGLE, [R3], [R5], [R1, R3, SPARSE], [R2, R5], [R5, SPARSE]]
+#: RC-2102: reasons three / five only after "improve" / "worse", never with one or two.
+REASON_SETS_MULTI = [*REASON_SETS_SINGLE, [R3], [R3, SPARSE], [R5], [R5, SPARSE]]
+#: Intervals that actually produce each reason set (compare.decide).
+REASON_INTERVALS: dict[str, dict[str, tuple[float, float, float]]] = {
+    "R1": {"lag1": (1.0, -0.5, 2.5), "lag2": (1.2, -0.4, 2.8)},  # both undetermined
+    "R1+R2": INTERVALS["undetermined"],  # improve + undetermined
+    "R2": {"lag1": (2.0, 0.5, 3.5), "lag2": (0.31, -0.42, 0.95)},  # improve + equivalent
+    "SPARSE": INTERVALS["improve"],
+    "R1+R2+SPARSE": INTERVALS["undetermined"],
+    "R3": INTERVALS["improve"],
+    "R3+SPARSE": INTERVALS["improve"],
+    "R5": INTERVALS["worse"],
+    "R5+SPARSE": INTERVALS["worse"],
+}
+_KEY = {R1: "R1", R2: "R2", R3: "R3", R5: "R5", SPARSE: "SPARSE"}
+
+
+def reason_intervals(reasons: list[str]) -> dict[str, tuple[float, float, float]]:
+    return REASON_INTERVALS["+".join(_KEY[r] for r in reasons)]
 
 
 def _branches() -> list[tuple[str, SummaryInputs]]:
@@ -223,7 +241,7 @@ def _branches() -> list[tuple[str, SummaryInputs]]:
             "category": "undetermined",
             "reasons": reasons,
             "guard_symbols": ["2330"] if {R3, R5} & set(reasons) else [],
-            "p1": INTERVALS["undetermined"],
+            "p1": reason_intervals(reasons),
             "episodes": {"lag1": 8, "lag2": 9} if sparse else {"lag1": 12, "lag2": 11},
         }
         if is_multi:
@@ -288,19 +306,20 @@ def test_fmt_interval_rounds_outwards_and_keeps_the_reading() -> None:
     assert report.years_text(3.98) == "4" and report.years_text(4.26) == "4.3"
 
 
-def test_rc2091_point_estimate_can_print_minus_zero() -> None:
-    """Recorded, not changed: a point in (-0.005, 0) prints as −0.00 (reported to coordinator)."""
-    assert report.signed(-0.004) == f"{MINUS}0.00"
-    assert report.signed(0.004) == "+0.00"
+def test_rc2091_rc2107_point_estimate_never_prints_signed_zero() -> None:
+    """RC-2091 asked; RC-2107 decided: a point that rounds to zero prints as 0.00."""
+    assert report.signed(-0.004) == "0.00"
+    assert report.signed(0.004) == "0.00"
 
 
 # --------------------------------------------------------------------------- RC-2086
 def test_rc2086_full_divergence_sentence_single_and_multi() -> None:
     single = render_summary(_inputs())
-    full = (
+    full = (  # RC-2110 wording (replaces RC-2086)
         "分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）"
-        "在訊號日收盤成交有 12 段、共 70 個交易日，次一交易日收盤成交有 11 段、共 72 個交易日"
-        "{multi}；依事先的規定，少於 10 段時不下結論。"
+        "在訊號日收盤成交有 12 段，次一交易日收盤成交有 11 段{multi}；這些區段裡兩個版本實際"
+        "一個持有、一個空手的交易日，訊號日收盤成交共 70 個，次一交易日收盤成交共 72 個{multi}；"
+        "依事先的規定，少於 10 段時不下結論。"
     )
     assert "約 14 筆。" + full.format(multi="") + "樣本最後一天是" in single
     many = render_summary(_inputs(symbols=multi(), phase=None))
@@ -314,7 +333,10 @@ def test_rc2086_short_sentence_when_reason_four_holds() -> None:
         "episodes": {"lag1": 8, "lag2": 8},
         "p1": INTERVALS["undetermined"],
     }
-    short = "分歧區段的天數：訊號日收盤成交共 70 個交易日，次一交易日收盤成交共 72 個交易日{m}。"
+    short = (  # RC-2110 wording (replaces RC-2086)
+        "分歧區段裡兩個版本實際一個持有、一個空手的交易日：訊號日收盤成交共 70 個，"
+        "次一交易日收盤成交共 72 個{m}。"
+    )
     assert short.format(m="") + "樣本最後一天是" in render_summary(_inputs(**kw))
     many = render_summary(_inputs(**kw, symbols=multi(), phase=None))
     assert short.format(m="（3 檔加總）") in many
@@ -377,27 +399,69 @@ def test_rc2085_excluded_symbols_are_disclosed() -> None:
     )
 
 
-def test_rc2087_reason_five_last_and_alone() -> None:
+def test_rc2087_reason_five_after_reason_four() -> None:
     text = render_summary(
         _inputs(
             category="undetermined",
-            reasons=[R5, R2, SPARSE, R1],
+            reasons=[R5, SPARSE],
             guard_symbols=["2882"],
             episodes={"lag1": 8, "lag2": 9},
-            p1=INTERVALS["undetermined"],
+            p1=INTERVALS["worse"],
             symbols=multi(),
             phase=None,
         )
     )
     body = text.split("\n\n")[1]
-    order = [
-        body.index("分歧區段（"),
-        body.index("至少一種成交時點假設下"),
-        body.index("兩種成交時點假設得出"),
-        body.index("合併來看改後較低，但 2882 單獨看，改後每年高超過 1 個百分點"),
-    ]
-    assert order == sorted(order)
+    four = body.index("分歧區段（")
+    five = body.index("合併來看改後較低，但 2882 單獨看，改後每年高超過 1 個百分點")
+    assert four < five
     assert "（這是單一標的的點估計，不確定的範圍很寬）。依事先定的規則" in body
+
+
+# --------------------------------------------------------------------------- RC-2102
+@pytest.mark.parametrize(
+    ("reasons", "p1", "match"),
+    [
+        ([R5], INTERVALS["undetermined"], "reason five needs both upper bounds"),
+        ([R3], INTERVALS["undetermined"], "reason three needs both lower bounds"),
+        ([R3], INTERVALS["worse"], "reason three needs both lower bounds"),
+        ([R5], INTERVALS["improve"], "reason five needs both upper bounds"),
+        ([R1, R3], INTERVALS["improve"], "cannot appear with reason one or two"),
+        ([R2, R3], INTERVALS["improve"], "cannot appear with reason one or two"),
+        ([R1, R5], INTERVALS["worse"], "cannot appear with reason one or two"),
+        ([R2, R5], INTERVALS["worse"], "cannot appear with reason one or two"),
+    ],
+)
+def test_rc2102_symbol_guards_match_the_pooled_intervals(
+    reasons: list[str], p1: dict[str, tuple[float, float, float]], match: str
+) -> None:
+    _expect_stop(
+        _inputs(
+            category="undetermined",
+            reasons=reasons,
+            guard_symbols=["2330"],
+            p1=p1,
+            symbols=multi(),
+            phase=None,
+        ),
+        match,
+    )
+
+
+def test_rc2102_former_samples_now_stop() -> None:
+    """T9 second edition samples 14, 15 and 405-414 (contradictory) must stop."""
+    many: dict[str, Any] = {"symbols": multi(), "phase": None, "p1": INTERVALS["undetermined"]}
+    for reasons in ([R5, R2, SPARSE, R1], [R3], [R1, R3, SPARSE], [R2, R5], [R5, SPARSE], [R5]):
+        sparse = SPARSE in reasons
+        si = _inputs(
+            category="undetermined",
+            reasons=reasons,
+            guard_symbols=["2330"],
+            episodes={"lag1": 8, "lag2": 9} if sparse else {"lag1": 12, "lag2": 11},
+            **many,
+        )
+        with pytest.raises(SummaryInconsistent):
+            render_summary(si)
 
 
 def test_rc2088_no_eligible_symbol_replaces_everything() -> None:
@@ -448,9 +512,14 @@ def test_rc2081_identical_positions_conditions() -> None:
 
 
 def test_rc2081_symbol_guards_need_a_pool() -> None:
-    kw: dict[str, Any] = {"category": "undetermined", "p1": INTERVALS["undetermined"]}
+    kw: dict[str, Any] = {"category": "undetermined", "p1": INTERVALS["improve"]}
     _expect_stop(_inputs(**kw, reasons=[R3], guard_symbols=["0050"]), "symbol guard")
-    _expect_stop(_inputs(**kw, reasons=[R5], guard_symbols=["0050"]), "symbol guard")
+    _expect_stop(
+        _inputs(
+            category="undetermined", p1=INTERVALS["worse"], reasons=[R5], guard_symbols=["0050"]
+        ),
+        "symbol guard",
+    )
     many = {"symbols": multi(), "phase": None}
     _expect_stop(_inputs(**kw, **many, reasons=[R3], guard_symbols=["9999"]), "symbol guard")
     _expect_stop(_inputs(**kw, **many, reasons=[R3], guard_symbols=[]), "symbol guard")
@@ -515,7 +584,21 @@ def test_t9_rc2072_gate_names(failed: list[str], names: str) -> None:
 
 
 def test_t9_unknown_gate_code_renders_pending() -> None:
-    assert render_summary(_inputs(failed_gates=["Q1", "RC130"])) == PENDING
+    assert render_summary(_inputs(failed_gates=["Q1", "ZZ9"])) == PENDING
+
+
+@pytest.mark.parametrize(
+    ("failed", "names"),
+    [
+        (["RC130"], "產品預測程式隔離"),
+        (["RC130", "V2"], "防止偷看未來資料、產品預測程式隔離"),  # RC-2106: after V8
+    ],
+)
+def test_rc2106_rc130_gate_name(failed: list[str], names: str) -> None:
+    assert render_summary(_inputs(failed_gates=failed)) == (
+        f"【暫定結果】這次量測沒有通過事先設定的{names}檢查，結果作廢，"
+        "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
+    )
 
 
 def test_t9_rc2070_reason_four_first_single_and_multi() -> None:
@@ -556,9 +639,83 @@ def test_t9_reversed_direction_while_checking() -> None:
     )
 
 
-def test_t9_insufficient_sample_renders_pending() -> None:
-    si = _inputs(category=None, withheld="insufficient_sample: a block length is >= n/2")
-    assert render_summary(si) == PENDING
+INSUFF = "insufficient_sample: a block length is >= n/2, no interval"
+INSUFF_TAIL = (
+    "。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後"
+    "有差別或沒有差別。資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
+)
+INSUFF_HEAD = "這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 95% 區間："
+
+
+def test_rc2108_insufficient_sample_replaces_everything() -> None:
+    single = render_summary(_inputs(category=None, withheld=INSUFF))
+    assert single == (
+        "【暫定結果】" + INSUFF_HEAD + "0050（卡片期間 2022-12-23～2026-12-15）" + INSUFF_TAIL
+    )
+    many = render_summary(_inputs(category=None, withheld=INSUFF, symbols=multi(), **_formal()))
+    assert many.startswith(INSUFF_HEAD + "0050（卡片期間 2018-12-20～2026-12-15）、2330")
+    excl = render_summary(
+        _inputs(
+            category=None,
+            withheld=INSUFF,
+            symbols=multi()[:2],
+            excluded=[fig("2882", "2025-03-03", "2026-12-15")],
+            phase=None,
+        )
+    )
+    assert (
+        "2330（卡片期間 2018-12-20～2026-12-15）；2882（卡片期間 2025-03-03～2026-12-15）"
+        "未達事先規定的卡片期間門檻（至少 2 年的連續卡片），不參與判定" + INSUFF_TAIL
+    ) in excl
+
+
+# --------------------------------------------------------------------------- RC-2104 / 2107 / 2111
+def test_rc2104_long_excluded_symbol_stops() -> None:
+    long_excl = [fig("2882", "2018-12-20", "2026-12-15")]
+    _expect_stop(
+        _inputs(symbols=multi()[:2], excluded=long_excl, phase=None), "meet the card-span minimum"
+    )
+    _expect_stop(
+        _inputs(
+            category=None, withheld=INSUFF, symbols=multi()[:2], excluded=long_excl, phase=None
+        ),
+        "meet the card-span minimum",
+    )
+
+
+def test_rc2107_zero_is_unsigned() -> None:
+    assert report.signed(-0.004) == "0.00" and report.signed(0.004) == "0.00"
+    assert report.signed(0.0) == "0.00" and report.signed(-0.006) == f"{MINUS}0.01"
+    assert report.pct(-0.0004) == "0.0%" and report.pct(0.0004) == "0.0%"
+    assert report.pct_number(-0.00049) == "0.0"
+    assert report.fmt_interval(-0.004, 0.0) == (f"{MINUS}0.01", "0.00")
+
+
+def test_rc2107_magnitude_three_decimals_then_stop() -> None:
+    assert report.magnitude(-1.234) == "1.23"
+    assert report.magnitude(0.004) == "0.004"
+    with pytest.raises(report.UnrenderableNumber):
+        report.magnitude(0.0004)
+    small = {"lag1": (0.004, 0.001, 0.009), "lag2": (0.006, 0.002, 0.009)}
+    text = render_summary(_inputs(category="improve_small", p1=small))
+    assert (
+        "訊號日收盤成交高 0.004 個百分點" in text and "次一交易日收盤成交高 0.01 個百分點" in text
+    )
+    zero = {"lag1": (0.0004, 0.0001, 0.009), "lag2": (0.006, 0.002, 0.009)}
+    _expect_stop(_inputs(category="improve_small", p1=zero), "0.000")
+
+
+def test_rc2107_interval_that_cannot_keep_its_reading_stops() -> None:
+    # hi just below 1: three decimals round it up to 1.000 and the class changes
+    with pytest.raises(report.UnrenderableNumber):
+        report.fmt_interval(0.2, 0.99995)
+    with pytest.raises(report.UnrenderableNumber):
+        report.fmt_interval(0.00001, 2.0)
+
+
+def test_rc2111_nonoverlap_cannot_exceed_differing_days() -> None:
+    bad = replace(fig(same=True, days_differ=12), nonoverlap_n=14)
+    _expect_stop(_inputs(category="identical_positions", symbols=[bad]), "nonoverlap_n_h20")
 
 
 def test_banned_wording_is_refused() -> None:

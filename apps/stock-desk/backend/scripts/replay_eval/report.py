@@ -67,8 +67,9 @@ BANNED = (
     "Recommended",
 )
 
-#: Order in which failed gates are named (RC-2072: Q1, Q2, V1-V8; one name once).
-GATE_NAME_ORDER = ("Q1", "Q2", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8")
+#: Order in which failed gates are named (RC-2072: Q1, Q2, V1-V8, then RC130 by
+#: RC-2106; one name once).
+GATE_NAME_ORDER = ("Q1", "Q2", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "RC130")
 #: Typographic minus used by the risk-approved text (e.g. "−2.33", "−27.6%").
 MINUS = "\u2212"
 
@@ -100,23 +101,53 @@ def template_sha256(path: Path = TEMPLATE_PATH) -> str:
 
 
 # --------------------------------------------------------------------------- numbers
+class SummaryInconsistent(ValueError):
+    """RC-2081: the inputs contradict each other; no ``summary.md`` is produced."""
+
+
+class UnrenderableNumber(SummaryInconsistent):
+    """RC-2107: a figure cannot be shown without changing its reading."""
+
+
 def fmt_interval(lo: float, hi: float, delta: float = 1.0) -> tuple[str, str]:
-    """Outward-rounded interval ends (two decimals, three if two change the reading)."""
+    """Outward-rounded interval ends (two decimals, three if two change the reading).
+
+    RC-2107 item 3: if three decimals still change "contains 0" or "within
+    +/-1", rendering stops (:class:`UnrenderableNumber`) instead of returning.
+    """
     for nd in (2, 3):
         q = 10**nd
         lo_r, hi_r = math.floor(lo * q) / q, math.ceil(hi * q) / q
         same = classify_lag(lo_r, hi_r, delta) == classify_lag(lo, hi, delta) and (
             (lo_r <= 0 <= hi_r) == (lo <= 0 <= hi)
         )
-        if same or nd == 3:
+        if same:
             return signed(lo_r, nd), signed(hi_r, nd)
-    raise AssertionError("unreachable")
+    raise UnrenderableNumber(f"interval [{lo}, {hi}] changes its reading at three decimals")
 
 
 def signed(x: float, nd: int = 2) -> str:
-    """``+1.23`` / ``−1.23``: explicit sign, negative typeset with U+2212."""
+    """``+1.23`` / ``−1.23`` / ``0.00``: explicit sign, U+2212 for negatives.
+
+    RC-2107 item 1: a value that rounds to zero at the shown precision is
+    written without a sign (``0.00``), never ``+0.00`` or ``−0.00``.
+    """
     text = f"{x:+.{nd}f}"
+    if float(text) == 0:
+        return text[1:]
     return MINUS + text[1:] if text.startswith("-") else text
+
+
+def magnitude(x: float) -> str:
+    """``{|pt|}`` of the higher / lower sentences (RC-2107 item 2).
+
+    Two decimals; three when two would show ``0.00``; still ``0.000`` stops.
+    """
+    for nd in (2, 3):
+        text = f"{abs(x):.{nd}f}"
+        if float(text) != 0:
+            return text
+    raise UnrenderableNumber(f"point estimate {x} shows as 0.000")
 
 
 def pct(x: float, nd: int = 1) -> str:
@@ -140,10 +171,7 @@ DIVERGENCE_CATEGORIES = frozenset(
     {"equivalent", "undetermined", "improve", "improve_small", "worse"}
 )
 SPARSE_PREFIX = "sparse_divergence_episodes"
-
-
-class SummaryInconsistent(ValueError):
-    """RC-2081: the inputs contradict each other; no ``summary.md`` is produced."""
+IMPROVE_OR_WORSE = frozenset({"improve", "improve_small", "worse"})
 
 
 @dataclass
@@ -204,6 +232,7 @@ class SummaryInputs:
     episodes: dict[str, int] = field(default_factory=dict)
     divergent_days: dict[str, int] = field(default_factory=dict)
     min_episodes: int = 10
+    min_card_span_days: int = 730
     post_freeze_min: int = 252
     years: float = 0.0
     delta_pp: float = 1.0
@@ -276,6 +305,34 @@ def check_consistency(si: SummaryInputs) -> None:
             problems.append("reason four must appear exactly when min(N1, N2) < 10")
     if si.pooled_n > 1 and len({s.end for s in si.symbols}) > 1:
         problems.append("pooled symbols end on different days")
+    # RC-2102: the symbol guards only exist after an "improve" / "worse" combination
+    if "reason3_symbol_guard_improve" in si.reasons and not all(
+        si.p1[k][1] > 0 for k in ("lag1", "lag2")
+    ):
+        problems.append("reason three needs both lower bounds > 0")
+    if "guard_worse_symmetric" in si.reasons and not all(si.p1[k][2] < 0 for k in ("lag1", "lag2")):
+        problems.append("reason five needs both upper bounds < 0")
+    if guards and (
+        "reason1_interval_spans_0_and_beyond_delta" in si.reasons
+        or "reason2_lags_disagree" in si.reasons
+    ):
+        problems.append("reasons three / five cannot appear with reason one or two")
+    # RC-2111: non-overlapping samples are drawn from the differing days
+    if any(s.nonoverlap_n > s.days_differ for s in si.symbols):
+        problems.append("nonoverlap_n_h20 exceeds days_differ")
+    # RC-2104: an excluded symbol must really be short of the card-span minimum
+    long_excluded = [
+        s.symbol
+        for s in si.excluded
+        if s.first is not None
+        and s.last is not None
+        and (pd.Timestamp(s.last) - pd.Timestamp(s.first)).days >= si.min_card_span_days
+    ]
+    if long_excluded:
+        problems.append(
+            f"excluded symbols {long_excluded} meet the card-span minimum; "
+            "their exclusion reason has no approved wording"
+        )
     if problems:
         raise SummaryInconsistent("; ".join(problems))
 
@@ -287,11 +344,12 @@ def _ab_differ(s: SymbolFigures) -> bool:
 def _is_pending(si: SummaryInputs) -> bool:
     """Branches without approved wording render only ``pending``.
 
-    Left today: a category withheld for an insufficient sample (qa M3) and any
-    other withheld reason not covered below; unknown gate codes are handled by
-    the gate-failure branch.
+    Left today: any withheld reason without an approved sentence; unknown gate
+    codes are handled by the gate-failure branch.
     """
-    if si.withheld is not None and si.withheld.startswith(("direction_reversed", "no symbol")):
+    if si.withheld is not None and si.withheld.startswith(
+        ("direction_reversed", "no symbol", "insufficient_sample")
+    ):
         return False
     return si.category is None
 
@@ -314,6 +372,18 @@ def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None)
         return _checked(t["direction_reversed_withheld"])
     if si.withheld is not None and si.withheld.startswith("no symbol"):
         return _checked(mark + t["no_eligible"].format(symbols_periods=_periods(t, si.excluded)))
+    if si.withheld is not None and si.withheld.startswith("insufficient_sample"):  # RC-2108
+        return _checked(
+            mark
+            + t["insufficient_sample"].format(
+                symbols_periods=_periods(t, si.symbols),
+                excluded_clause=(
+                    t["excluded_clause"].format(symbols_periods=_periods(t, si.excluded))
+                    if si.excluded
+                    else ""
+                ),
+            )
+        )
     if _is_pending(si):
         return _checked(t["pending"])
     head = mark + t["head"].format(
@@ -351,8 +421,8 @@ def _numbers(si: SummaryInputs) -> dict[str, str]:
     return {
         "pt1": signed(pt1),
         "pt2": signed(pt2),
-        "abs_pt1": f"{abs(pt1):.2f}",
-        "abs_pt2": f"{abs(pt2):.2f}",
+        "abs_pt1": magnitude(pt1) if si.category in IMPROVE_OR_WORSE else f"{abs(pt1):.2f}",
+        "abs_pt2": magnitude(pt2) if si.category in IMPROVE_OR_WORSE else f"{abs(pt2):.2f}",
         "lo1": lo1s,
         "hi1": hi1s,
         "lo2": lo2s,
@@ -588,11 +658,15 @@ def summary_inputs(result: Mapping[str, Any], run_info: Mapping[str, Any]) -> Su
         delta_pp=float(run_info["delta_pp"]),
         post_freeze_min=int(run_info["post_freeze_min"]),
         min_episodes=int(run_info.get("min_episodes", 10)),
+        min_card_span_days=int(run_info.get("min_card_span_days", 730)),
     )
     per = result.get("per_symbol", {})
     pooled_doc = result.get("pooled", {})
     excluded = list(pooled_doc.get("descriptive_only_symbols", []))
-    si.excluded = [_symbol_figures(s, per[s]) for s in excluded if s in per]
+    missing = [s for s in excluded if s not in per]
+    if missing:  # RC-2111: never drop an excluded symbol silently
+        raise SummaryInconsistent(f"excluded symbols {missing} have no per-symbol figures")
+    si.excluded = [_symbol_figures(s, per[s]) for s in excluded]
     if failed or (si.category is None and si.withheld is None):
         return si
     eligible = list(pooled_doc.get("eligible_symbols", pooled_doc.get("symbols", [])))
