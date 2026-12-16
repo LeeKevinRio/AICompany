@@ -20,8 +20,10 @@ import pytest
 from scripts.replay_eval import report
 from scripts.replay_eval.report import SummaryInputs, render_summary
 
-#: sha256 of templates/dividend_trial_summary.txt as approved (RC-2050..2060 final text 3).
-TEMPLATE_SHA256 = "d37195c464b701a854a1003f411d393bcbf1399bd7c88cc1023765bc718217f3"
+#: sha256 of templates/dividend_trial_summary.txt as approved
+#: (RC-2050..2060 final text 3 plus RC-2070..2072).
+TEMPLATE_SHA256 = "e95d62ffcfe7a8377fbc7d4782fc74bfc6b5e9be5ae34f224163cbf612cc4812"
+MINUS = "\u2212"
 MUST_SAY = (
     "不代表未來",
     "不構成買賣建議",
@@ -81,6 +83,13 @@ REASON_SETS = [
     ["reason2_lags_disagree"],
     ["reason3_symbol_guard_improve"],
     ["reason1_interval_spans_0_and_beyond_delta", "reason3_symbol_guard_improve"],
+    ["sparse_divergence_episodes_lt_10"],
+    [
+        "reason1_interval_spans_0_and_beyond_delta",
+        "reason2_lags_disagree",
+        "sparse_divergence_episodes_lt_10",
+    ],
+    ["reason3_symbol_guard_improve", "sparse_divergence_episodes_lt_10"],
 ]
 MULTI = [
     ("0050", "2018-12-20", "2026-12-15"),
@@ -96,7 +105,14 @@ MULTI_END = [
 
 def _branches() -> list[tuple[str, SummaryInputs]]:
     out: list[tuple[str, SummaryInputs]] = []
-    cats = ["identical_cards", "equivalent", "improve", "improve_small", "worse"]
+    cats = [
+        "identical_cards",
+        "identical_positions",
+        "equivalent",
+        "improve",
+        "improve_small",
+        "worse",
+    ]
     for cat, prov, multi, rev, s1, unc, endp in itertools.product(
         cats,
         (True, False),
@@ -112,7 +128,7 @@ def _branches() -> list[tuple[str, SummaryInputs]]:
             "category": cat,
             "provisional": prov,
             "phase": 0 if prov else 1,
-            "p1": INTERVALS[cat],
+            "p1": INTERVALS["identical_cards" if cat == "identical_positions" else cat],
             "direction_reversed_checked": rev,
             "s1_negative": s1,
             "bh_uncertain": unc,
@@ -133,6 +149,7 @@ def _branches() -> list[tuple[str, SummaryInputs]]:
             "category": "undetermined",
             "reasons": reasons,
             "guard_symbols": ["2330"],
+            "episodes": {"lag1": 8, "lag2": 9},
             "provisional": prov,
             "p1": INTERVALS["undetermined"],
         }
@@ -166,39 +183,100 @@ def test_t9_numbers_follow_final_text_c() -> None:
         _inputs(category="undetermined", reasons=REASON_SETS[1], p1=INTERVALS["undetermined"])
     )
     assert "訊號日收盤成交 +4.48 個百分點（95% 區間 +0.04～+9.81）" in text
-    assert "次一交易日收盤成交 +1.48 個百分點（-2.33～+5.71）" in text
+    assert f"次一交易日收盤成交 +1.48 個百分點（{MINUS}2.33～+5.71）" in text
     assert (
         "至少一種成交時點假設下，區間同時包含 0 和超出正負 1 個百分點的值；"
         "兩種成交時點假設得出的結論不一致。" in text
     )
     worse = render_summary(_inputs(category="worse", p1=INTERVALS["worse"]))
     assert "訊號日收盤成交低 2.00 個百分點" in worse  # absolute value, direction from the category
-    assert "最後 60 個交易日含息漲跌 -20.0%，距最後 120 個交易日內最高點 -27.0%" in worse
+    assert (
+        f"最後 60 個交易日含息漲跌 {MINUS}20.0%，距最後 120 個交易日內最高點 {MINUS}27.0%" in worse
+    )
+    assert f"改前：訊號日收盤成交 +23.7%／{MINUS}27.6%" in worse
+    assert "約 4 年卡片" in worse  # one decimal at most, "4" not "4.0" (RC-2073 text)
 
 
 def test_fmt_interval_rounds_outwards_and_keeps_the_reading() -> None:
     assert report.fmt_interval(0.4449, 9.5941) == ("+0.44", "+9.60")
     assert report.fmt_interval(0.004, 2.0) == ("+0.004", "+2.000")  # 0.00 would contain 0
     assert report.fmt_interval(0.2, 0.996) == ("+0.200", "+0.996")  # 1.00 would leave the band
-    assert report.fmt_interval(-1.004, 0.5) == ("-1.01", "+0.50")
+    assert report.fmt_interval(-1.004, 0.5) == (f"{MINUS}1.01", "+0.50")
+    assert report.years_text(3.98) == "4" and report.years_text(4.26) == "4.3"
 
 
 def test_t9_gate_failure_wording() -> None:
     text = render_summary(_inputs(failed_gates=["V2", "V3", "Q1"]))
     assert text == (
-        "【暫定結果】這次量測沒有通過事先設定的防止偷看未來資料、資料品質檢查，結果作廢，"
+        "【暫定結果】這次量測沒有通過事先設定的資料品質、防止偷看未來資料檢查，結果作廢，"
         "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
     )
     formal = render_summary(_inputs(failed_gates=["V5", "V6", "Q2"], provisional=False))
     assert formal.startswith(
-        "這次量測沒有通過事先設定的與先前結果的一致性、還原計算與產品的一致性、除權息與分割資料檢查"
+        "這次量測沒有通過事先設定的除權息與分割資料、與先前結果的一致性、還原計算與產品的一致性檢查"
     )
     assert report.banned_hits(formal) == []
 
 
-@pytest.mark.parametrize("gate", ["V4", "V7", "V8"])
-def test_t9_unnamed_gates_render_pending(gate: str) -> None:
-    assert render_summary(_inputs(failed_gates=["Q1", gate])) == PENDING
+@pytest.mark.parametrize(
+    ("failed", "names"),
+    [
+        (["V4"], "成交時點對齊"),
+        (["V7"], "風險上限輸入一致性"),
+        (["V8"], "防止偷看未來資料"),
+        # RC-2072: Q1, Q2, V1-V8 order, a shared name only once, joined by "、"
+        (["V8", "V7", "V4", "V2"], "防止偷看未來資料、成交時點對齊、風險上限輸入一致性"),
+        (
+            ["V7", "Q1", "V8", "V6"],
+            "資料品質、還原計算與產品的一致性、風險上限輸入一致性、防止偷看未來資料",
+        ),
+    ],
+)
+def test_t9_rc2072_gate_names(failed: list[str], names: str) -> None:
+    text = render_summary(_inputs(failed_gates=failed))
+    assert text == (
+        f"【暫定結果】這次量測沒有通過事先設定的{names}檢查，結果作廢，"
+        "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
+    )
+
+
+def test_t9_rc2070_reason_four_first_single_and_multi() -> None:
+    reasons = [
+        "reason1_interval_spans_0_and_beyond_delta",
+        "reason2_lags_disagree",
+        "sparse_divergence_episodes_lt_10",
+    ]
+    four = (
+        "分歧區段（照卡片進出時兩個版本一個持有、一個空手的期間，相隔不到 20 個交易日的算同一段）"
+        "在訊號日收盤成交有 8 段、次一交易日收盤成交有 9 段{multi}，"
+        "至少一種假設下少於事先規定的 10 段，"
+        "段數這麼少時，算出來的區間本身不可靠；至少一種成交時點假設下"
+    )
+    single = render_summary(
+        _inputs(category="undetermined", reasons=reasons, episodes={"lag1": 8, "lag2": 9})
+    )
+    assert four.format(multi="") in single
+    multi = render_summary(
+        _inputs(
+            category="undetermined",
+            reasons=reasons,
+            episodes={"lag1": 8, "lag2": 9},
+            symbols=MULTI,
+            pooled_n=3,
+            endpoints=MULTI_END,
+        )
+    )
+    assert four.format(multi="（3 檔加總）") in multi
+    assert "分歧區段" in single and "分歧區段" in multi
+
+
+def test_t9_rc2071_identical_positions() -> None:
+    text = render_summary(_inputs(category="identical_positions", days_differ=7))
+    assert (
+        "改用含息價格之後，在這段資料上有 7 個交易日的卡片不同，但在兩種成交時點假設下，"
+        "照卡片進出的持有與空手時點都沒有改變，所以兩個版本照卡片進出的報酬完全相同。" in text
+    )
+    assert text.startswith("【暫定結果】這是歷史統計") and "對照數字" in text
 
 
 def test_t9_reversed_direction_while_checking() -> None:
@@ -212,18 +290,10 @@ def test_t9_reversed_direction_while_checking() -> None:
 @pytest.mark.parametrize(
     "si",
     [
-        _inputs(category="identical_positions"),
-        _inputs(
-            category="undetermined",
-            reasons=[
-                "reason1_interval_spans_0_and_beyond_delta",
-                "sparse_divergence_episodes_lt_10",
-            ],
-        ),
         _inputs(category="undetermined", reasons=["guard_worse_symmetric"]),
         _inputs(category=None, withheld="no symbol meets the pre-registered card-span minimum"),
     ],
-    ids=["identical_positions", "sparse_episodes", "worse_guard", "no_eligible_symbol"],
+    ids=["worse_guard", "no_eligible_symbol"],
 )
 def test_t9_unapproved_branches_render_only_the_pending_sentence(si: SummaryInputs) -> None:
     assert render_summary(si) == PENDING
@@ -242,35 +312,16 @@ def test_template_sections_are_single_lines(tmp_path: object) -> None:
     assert all("\n" not in v and v for v in sections.values())
 
 
-# --------------------------------------------------------------------------- TODO (R2-4)
-# Risk-compliance is still writing the wording for these branches (spec revision 2
-# R2-4). The tool renders the pending sentence until then. When the approved text
-# arrives, add it to the template, update TEMPLATE_SHA256 with that review, and
-# drop the xfail markers (strict: an accidental early pass fails the suite).
+# --------------------------------------------------------------------------- TODO
+# R1-4 item 7 lists "分歧區段" as a must-say marker for every summary. RC-2070
+# placed it only in reason four (when episodes are too few); the other branches
+# still have no approved slot for it, so this stays a strict xfail until risk
+# decides (strict: an accidental early pass fails the suite).
 
 
 @pytest.mark.xfail(
-    strict=True, reason="TODO(risk R2-4 item 1): identical-positions wording pending"
-)
-def test_todo_identical_positions_sentence() -> None:
-    assert render_summary(_inputs(category="identical_positions")) != PENDING
-
-
-@pytest.mark.xfail(strict=True, reason="TODO(risk R2-4 item 2): sparse-episodes reason pending")
-def test_todo_sparse_episodes_sentence_and_marker() -> None:
-    text = render_summary(
-        _inputs(category="undetermined", reasons=["sparse_divergence_episodes_lt_10"])
-    )
-    assert "分歧區段" in text  # R1-4 item 7 must-say marker, needs the approved sentence
-
-
-@pytest.mark.xfail(strict=True, reason="TODO(risk R2-4 item 3): V4/V7/V8 failure names pending")
-def test_todo_v4_v7_v8_gate_names() -> None:
-    assert render_summary(_inputs(failed_gates=["V7"])) != PENDING
-
-
-@pytest.mark.xfail(
-    strict=True, reason="TODO(risk R1-4 item 7): '分歧區段' must-say has no approved slot"
+    strict=True,
+    reason="TODO(risk R1-4 item 7): '分歧區段' has an approved slot only in reason four",
 )
 def test_todo_divergence_marker_in_every_summary() -> None:
     assert "分歧區段" in render_summary(_inputs())
