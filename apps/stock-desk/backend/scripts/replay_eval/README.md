@@ -53,6 +53,9 @@ uv run python -m scripts.replay_eval.run \
 
 - `m1_switch`、`backtest_page` 兩個 target（規格 3.5 第 7 點允許順延）。
 - 跨版本執行（`ref_runner.py`）：待 tech-architect 的 ADR。
-- 摘要字面來源：風控定稿三、RC-2070～RC-2072、RC-2082～RC-2088，全部由驗收目錄的 `gen_template.py` 逐字切出。
-- 摘要渲染前先做 RC-2081 的輸入一致性檢查（Phase 0 必標暫定且只限 0050、兩個「完全相同」類別的條件、理由三／五的條件與互斥、理由四若且唯若段數不足、多標的終點日相同），不符就丟 `SummaryInconsistent` 中止：`result.json`、`manifest.json` 已寫出，`summary.md` 不產出，結束碼 1。
-- 仍只輸出待核定句的情況：樣本不足而不給類別（qa M3），以及沒有核定名稱的閘門代號（例如 `RC130`）。
+- 摘要字面來源：風控定稿三、RC-2070～RC-2072、RC-2082～RC-2088、RC-2106、RC-2110、RC-2120～RC-2123，全部由驗收目錄的 `gen_template.py` 逐字切出。
+- 摘要渲染前先做一致性檢查（RC-2081、RC-2102、RC-2107、RC-2111、RC-2126），不符就丟 `SummaryInconsistent` 中止：`result.json`、`manifest.json` 已寫出，`summary.md` 不產出，結束碼 1。
+- 被排除的標的依兩項事實分組（卡片期間是否不足 730 日曆天或沒有卡片、`official_factors_usable`）：G1 只有期間不足、G2 兩者都有、G3 只有官方除息資料未通過核對。`pooled.exclusion_reasons` 逐標的記錄原因，被排除標的的 `per_symbol` 另有 `exclusion` 說明。沒有合格標的時不計算合併 P1（`pooled.P1` 為 null）。
+- 沒有卡片的標的：CLI 直接丟 `NoCards`（結束碼 1），不走 RC-2085／2088 的「沒有卡片」揭露路徑；那段字面只在合成輸入的 T9 樣本出現。
+- 待風控裁示：RC-2121、RC-2123 的「不一定會隨時間解決」含禁用字串「一定會」（定稿二 (B)），目前禁用詞檢查會擋下，這兩個分支不產出摘要。
+- 仍只輸出待核定句的情況：沒有核定名稱的閘門代號。

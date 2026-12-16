@@ -235,6 +235,44 @@ for a, b in (("{D1}", "{d1}"), ("{D2}", "{d2}")):
 # RC-2110 replaces the RC-2086 sentences
 div_full, div_short = div_full2, div_short2
 
+# ---- RC-2120..2130 (argv[7])
+rc12 = Path(sys.argv[7]).read_text(encoding="utf-8").splitlines()
+G = lambda n: rc12[n - 1]
+def grp(n, label):
+    line = G(n)
+    assert line.strip().startswith(label), (n, line)
+    q = line[line.index("「") + 1: line.rindex("」")]
+    return q
+g1 = grp(40, "「；")
+g2 = grp(42, "「；")
+g3 = grp(44, "「；")
+for name in ("g1", "g2", "g3"):
+    pass
+g1 = must_replace(g1, "{標的}（卡片期間 {起}～{迄}）{、…}", "{symbols_periods}")
+g2 = must_replace(g2, "{標的}（卡片期間 {起}～{迄}）{、…}", "{symbols_periods}")
+g3 = must_replace(g3, "{標的}（卡片期間 {起}～{迄}）{、…}", "{symbols_periods}")
+assert g1 == excl, "RC-2120 G1 must equal the RC-2085 clause"
+all_out = inner(G(51))
+all_out = must_replace(all_out, "{暫定時：【暫定結果】}", "")
+all_out = must_replace(all_out, "{分組列舉}", "{groups}")
+g12_clause, whole = cut(all_out, "{有 G1 或 G2 標的時：")
+all_out = must_replace(all_out, whole, "{g12_clause}")
+list_g1 = grp(54, "- G1：「")
+list_g2 = grp(55, "- G2：「")
+list_g3 = grp(56, "- G3：「")
+list_g1 = must_replace(list_g1, "{標的…}", "{symbols_periods}")
+list_g2 = must_replace(list_g2, "{標的…}", "{symbols_periods}")
+list_g3 = must_replace(list_g3, "{標的…}", "{symbols_periods}")
+scope_g3 = inner(G(62))
+insuff2 = inner(G(72))
+insuff2 = must_replace(insuff2, "{暫定時：【暫定結果】}", "")
+insuff2 = must_replace(insuff2, "{標的}（卡片期間 {起}～{迄}）{、下一標的同格式}", "{symbols_periods}")
+insuff2 = must_replace(insuff2, "{有被排除的標的時：接 RC-2120 的分組子句}", "{excluded_clause}")
+insuff2 = must_replace(insuff2, "{方向相反且已查過程式時：direction_reversed_appendix 原句}", "{appendix}")
+official_clause, whole = cut(insuff2, "{有 G2 或 G3 標的時：")
+insuff2 = must_replace(insuff2, whole, "{official_clause}")
+insuff = insuff2  # RC-2123 replaces RC-2108
+
 sections = [
     ("provisional_mark", "【暫定結果】"),
     ("head", head),
@@ -242,6 +280,8 @@ sections = [
     ("list_separator", "、"),
     ("pooled_clause", "，{n} 檔等權合併判定"),
     ("excluded_clause", excl),
+    ("excluded_clause_g2", g2),
+    ("excluded_clause_g3", g3),
     ("symbol_no_cards", no_cards),
     ("review_not_reviewed", "品管尚未審查"),
     ("review_reviewed", "品管已審查，{rerun}重跑程式，{n} 位審查者"),
@@ -313,6 +353,14 @@ sections = [
     ("phase0", ph0),
     ("no_eligible", noelig),
     ("insufficient_sample", insuff),
+    ("insufficient_official_clause", official_clause),
+    ("all_excluded", all_out),
+    ("all_excluded_g12_clause", g12_clause),
+    ("all_excluded_g1", list_g1),
+    ("all_excluded_g2", list_g2),
+    ("all_excluded_g3", list_g3),
+    ("all_excluded_separator", "；"),
+    ("scope_g3", scope_g3),
     ("pending", "此分支的摘要句型尚待風控核定，暫不提供摘要。"),
 ]
 hdr = [
@@ -324,7 +372,9 @@ hdr = [
     "# RC-2082..2088 sliced from the risk review T9渲染樣本核對-RC2080起 (2026-12-16)",
     "# lines 72, 84, 89, 92, 98, 100, 109, 111, 119, 127 and 129, and RC-2106, RC-2108 and",
     "# RC-2110 sliced from the risk review T9第二版核對-RC2100起 (2026-12-16) lines 103, 117,",
-    "# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences),",
+    "# 132 and 134 (RC-2110 replaces the RC-2086 divergence sentences), and RC-2120..2123",
+    "# sliced from the risk review 官方因子排除句型-RC2120起 (2026-12-16) lines 40, 42, 44,",
+    "# 51, 54-56, 62 and 72 (RC-2123 replaces RC-2108),",
     "# plus the R2-1 reading format and the R2-4 pending sentence of the spec.",
     "# {name} fields are filled by report.py. Changing any character needs a new risk",
     "# review (RC-2050 / RC-2059); tests pin this file's sha256.",

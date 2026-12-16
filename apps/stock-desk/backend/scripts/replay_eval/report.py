@@ -22,7 +22,7 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -193,6 +193,10 @@ class SymbolFigures:
     #: ``(state or None, r60, dd120)`` of R2-1.
     endpoint: tuple[str | None, float, float] = (None, 0.0, 0.0)
     post_freeze_days: int | None = None
+    #: ``per_symbol.<sym>.official_factors_usable`` (``None`` outside official runs).
+    official_usable: bool | None = None
+    #: ``pooled.exclusion_reasons[<sym>]`` as recorded by the run, if any.
+    exclusion_reasons: list[str] | None = None
 
     def bh_uncertain(self) -> bool:
         """Follow-card vs total-return Buy & Hold: direction differs between lags."""
@@ -320,21 +324,88 @@ def check_consistency(si: SummaryInputs) -> None:
     # RC-2111: non-overlapping samples are drawn from the differing days
     if any(s.nonoverlap_n > s.days_differ for s in si.symbols):
         problems.append("nonoverlap_n_h20 exceeds days_differ")
-    # RC-2104: an excluded symbol must really be short of the card-span minimum
-    long_excluded = [
-        s.symbol
-        for s in si.excluded
-        if s.first is not None
-        and s.last is not None
-        and (pd.Timestamp(s.last) - pd.Timestamp(s.first)).days >= si.min_card_span_days
-    ]
-    if long_excluded:
-        problems.append(
-            f"excluded symbols {long_excluded} meet the card-span minimum; "
-            "their exclusion reason has no approved wording"
-        )
+    # RC-2126 (replaces the RC-2104 check): exclusion groups from the two facts
+    problems.extend(_exclusion_problems(si))
     if problems:
         raise SummaryInconsistent("; ".join(problems))
+
+
+G1_REASONS = ["card_span_below_minimum"]
+G2_REASONS = ["card_span_below_minimum", "official_factors_unusable"]
+G3_REASONS = ["official_factors_unusable"]
+
+
+def _short_span(si: SummaryInputs, s: SymbolFigures) -> bool:
+    """Fact 1: card span below the minimum (``< 730`` calendar days) or no cards at all."""
+    if s.first is None or s.last is None:
+        return True
+    return (pd.Timestamp(s.last) - pd.Timestamp(s.first)).days < si.min_card_span_days
+
+
+def exclusion_groups(si: SummaryInputs) -> dict[str, list[SymbolFigures]]:
+    """RC-2120: G1 short span only, G2 both, G3 official data only (input order kept).
+
+    Grouped from the two facts alone; a symbol with neither fact is left out
+    here and refused by :func:`check_consistency`.
+    """
+    groups: dict[str, list[SymbolFigures]] = {"G1": [], "G2": [], "G3": []}
+    for s in si.excluded:
+        short, bad = _short_span(si, s), s.official_usable is False
+        if short and not bad:
+            groups["G1"].append(s)
+        elif short and bad:
+            groups["G2"].append(s)
+        elif bad:
+            groups["G3"].append(s)
+    return groups
+
+
+def _exclusion_problems(si: SummaryInputs) -> list[str]:
+    """RC-2126 items 1-6."""
+    out: list[str] = []
+    groups = exclusion_groups(si)
+    unexplained = [
+        s.symbol for s in si.excluded if not _short_span(si, s) and s.official_usable is not False
+    ]
+    if unexplained:  # item 1
+        out.append(f"excluded symbols {unexplained} have no exclusion reason")
+    if (groups["G2"] or groups["G3"]) and not si.factor_official:  # item 2
+        out.append("official-data exclusions (G2 / G3) in a run without official factors")
+    expected = {"G1": G1_REASONS, "G2": G2_REASONS, "G3": G3_REASONS}
+    for name, members in groups.items():
+        for s in members:
+            if s.exclusion_reasons is not None and s.exclusion_reasons != expected[name]:
+                out.append(f"{s.symbol}: recorded exclusion reasons disagree with the facts")
+    for s in si.excluded:  # item 3
+        no_cards = s.first is None or s.last is None
+        if no_cards and s.exclusion_reasons == G3_REASONS:
+            out.append(f"{s.symbol}: a symbol without cards cannot be in G3")
+    if si.factor_official:  # item 4
+        bad_pooled = [s.symbol for s in si.symbols if s.official_usable is False]
+        if bad_pooled:
+            out.append(f"eligible symbols {bad_pooled} have unusable official factors")
+    if not si.failed_gates:  # item 5: which replacement sentence applies
+        no_symbol = si.withheld is not None and si.withheld.startswith("no symbol")
+        if no_symbol and si.symbols:
+            out.append("'no eligible symbol' with eligible symbols")
+        if no_symbol and not si.excluded:
+            out.append("'no eligible symbol' without any excluded symbol to list")
+        if not si.symbols and not no_symbol and si.withheld is not None:
+            out.append("no eligible symbol but a different withheld reason")
+        if not si.symbols and si.category is not None:
+            out.append("a category without any eligible symbol")
+    if not si.symbols and si.direction_reversed_checked:  # item 6
+        out.append("reversed-direction flag without any eligible symbol")
+    return out
+
+
+def _excluded_clause(t: Mapping[str, str], si: SummaryInputs) -> str:
+    """RC-2120: G1, G2 then G3, each group opening with "；"."""
+    groups = exclusion_groups(si)
+    keys = (("G1", "excluded_clause"), ("G2", "excluded_clause_g2"), ("G3", "excluded_clause_g3"))
+    return "".join(
+        t[key].format(symbols_periods=_periods(t, groups[g])) for g, key in keys if groups[g]
+    )
 
 
 def _ab_differ(s: SymbolFigures) -> bool:
@@ -354,14 +425,29 @@ def _is_pending(si: SummaryInputs) -> bool:
     return si.category is None
 
 
-def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None) -> str:
+def render_summary(
+    si: SummaryInputs,
+    template: Mapping[str, str] | None = None,
+    *,
+    enforce_banned: bool = True,
+) -> str:
     """Render ``summary.md`` (template text only, numbers filled in).
 
     Raises :class:`SummaryInconsistent` (RC-2081) before rendering anything
-    when the inputs contradict each other.
+    when the inputs contradict each other, and :class:`BannedWording` when the
+    result contains a banned string. ``enforce_banned=False`` exists only to
+    show risk-compliance a blocked branch (T9 samples); ``run.py`` never uses it.
     """
     t = template if template is not None else load_template()
     check_consistency(si)
+    text = _render(si, t)
+    hits = banned_hits(text)
+    if hits and enforce_banned:
+        raise BannedWording(f"banned wording in summary: {hits}")
+    return text
+
+
+def _render(si: SummaryInputs, t: Mapping[str, str]) -> str:
     mark = t["provisional_mark"] if si.provisional or si.phase == 0 else ""
     if si.failed_gates:
         names = _gate_names(t, si.failed_gates)
@@ -370,18 +456,37 @@ def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None)
         return _checked(mark + t["gate_failed"].format(failed=_sep(t, names)))
     if si.withheld is not None and si.withheld.startswith("direction_reversed"):
         return _checked(t["direction_reversed_withheld"])
+    groups = exclusion_groups(si)
+    official_excluded = bool(groups["G2"] or groups["G3"])
     if si.withheld is not None and si.withheld.startswith("no symbol"):
-        return _checked(mark + t["no_eligible"].format(symbols_periods=_periods(t, si.excluded)))
-    if si.withheld is not None and si.withheld.startswith("insufficient_sample"):  # RC-2108
+        if not official_excluded:  # all G1: RC-2088 unchanged
+            return _checked(
+                mark + t["no_eligible"].format(symbols_periods=_periods(t, si.excluded))
+            )
+        listing = t["all_excluded_separator"].join(  # RC-2121
+            t[key].format(symbols_periods=_periods(t, groups[g]))
+            for g, key in (
+                ("G1", "all_excluded_g1"),
+                ("G2", "all_excluded_g2"),
+                ("G3", "all_excluded_g3"),
+            )
+            if groups[g]
+        )
+        return _checked(
+            mark
+            + t["all_excluded"].format(
+                groups=listing,
+                g12_clause=t["all_excluded_g12_clause"] if groups["G1"] or groups["G2"] else "",
+            )
+        )
+    if si.withheld is not None and si.withheld.startswith("insufficient_sample"):  # RC-2123
         return _checked(
             mark
             + t["insufficient_sample"].format(
                 symbols_periods=_periods(t, si.symbols),
-                excluded_clause=(
-                    t["excluded_clause"].format(symbols_periods=_periods(t, si.excluded))
-                    if si.excluded
-                    else ""
-                ),
+                excluded_clause=_excluded_clause(t, si),
+                appendix=t["direction_reversed_appendix"] if si.direction_reversed_checked else "",
+                official_clause=t["insufficient_official_clause"] if official_excluded else "",
             )
         )
     if _is_pending(si):
@@ -389,11 +494,7 @@ def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None)
     head = mark + t["head"].format(
         symbols_periods=_periods(t, si.symbols),
         pooled_clause=t["pooled_clause"].format(n=si.pooled_n) if si.pooled_n > 1 else "",
-        excluded_clause=(
-            t["excluded_clause"].format(symbols_periods=_periods(t, si.excluded))
-            if si.excluded
-            else ""
-        ),
+        excluded_clause=_excluded_clause(t, si),
         review_status=(
             t["review_reviewed"].format(
                 rerun=t["rerun_yes"] if si.rerun else t["rerun_no"], n=si.reviewers
@@ -410,6 +511,8 @@ def render_summary(si: SummaryInputs, template: Mapping[str, str] | None = None)
     body = _category_sentence(si, t)
     if si.direction_reversed_checked:
         body += t["direction_reversed_appendix"]
+    if groups["G3"]:  # RC-2122: after the category sentence and any appendix
+        body += t["scope_g3"]
     return _checked("\n\n".join([head, body, _tail(si, t)]))
 
 
@@ -600,9 +703,7 @@ def banned_hits(text: str) -> list[str]:
 
 
 def _checked(text: str) -> str:
-    hits = banned_hits(text)
-    if hits:
-        raise BannedWording(f"banned wording in summary: {hits}")
+    """Final newline; the banned-wording check runs once in :func:`render_summary`."""
     return text + "\n"
 
 
@@ -631,6 +732,7 @@ def _symbol_figures(sym: str, entry: Mapping[str, Any]) -> SymbolFigures:
         end=entry["span"][1],
         endpoint=(ep["triggered"], float(ep["r60"]), float(ep["dd120"])),
         post_freeze_days=int(entry["post_freeze_trading_days"]),
+        official_usable=entry.get("official_factors_usable"),
     )
 
 
@@ -666,12 +768,15 @@ def summary_inputs(result: Mapping[str, Any], run_info: Mapping[str, Any]) -> Su
     missing = [s for s in excluded if s not in per]
     if missing:  # RC-2111: never drop an excluded symbol silently
         raise SummaryInconsistent(f"excluded symbols {missing} have no per-symbol figures")
-    si.excluded = [_symbol_figures(s, per[s]) for s in excluded]
+    reasons = pooled_doc.get("exclusion_reasons", {})
+    si.excluded = [
+        replace(_symbol_figures(s, per[s]), exclusion_reasons=reasons.get(s)) for s in excluded
+    ]
     if failed or (si.category is None and si.withheld is None):
         return si
     eligible = list(pooled_doc.get("eligible_symbols", pooled_doc.get("symbols", [])))
     si.symbols = [_symbol_figures(s, per[s]) for s in eligible]
-    if not si.symbols:
+    if not si.symbols or not pooled_doc.get("P1"):
         return si
     si.unrestorable = sum(
         1
