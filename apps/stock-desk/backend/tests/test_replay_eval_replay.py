@@ -182,6 +182,12 @@ def test_v4_threshold() -> None:
         "lag1": {"slip0": {"tr": {"cagr": 0.2}}},
     }
     assert not checks.gate_v4({"A": blk, "B": blk})["passed"]
+    good = {
+        "PLACEBO_lag0": {"slip0": {"tr": {"cagr": 0.3}}},
+        "lag1": {"slip0": {"tr": {"cagr": 0.2}}},
+    }
+    assert checks.gate_v4({"A": good, "B": good})["passed"] is True  # qa N6
+    assert not checks.gate_v4({"A": good, "B": blk})["passed"]
 
 
 def test_v5_compares_with_reference_csv(tmp_path: Path, full: ra.ReplayResult) -> None:

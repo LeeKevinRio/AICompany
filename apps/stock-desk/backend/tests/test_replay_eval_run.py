@@ -7,6 +7,8 @@ end-to-end runs use a synthetic TWSE cache and tiny bootstrap counts.
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 import json
 import subprocess
 import sys
@@ -288,6 +290,8 @@ def test_end_to_end_gate_failure_voids_the_run(raw_dir: Path, tmp_path: Path) ->
     assert code == run.EXIT_GATE_FAILED
     assert result["gates"]["V5"]["passed"] is False
     assert result["verdict"]["category"] is None and result["verdict"]["void"] is True
+    assert result["void"] is True  # qa N3: the top-level flag, in memory and on disk
+    assert json.loads((tmp_path / "o" / "result.json").read_text(encoding="utf-8"))["void"] is True
     assert "per_symbol" not in result
     summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
     assert summary.startswith("【暫定結果】這次量測沒有通過事先設定的與先前結果的一致性檢查")
@@ -353,9 +357,10 @@ def test_m2_rc130_leak_voids_the_result(
         assert res["verdict"]["category"] is None and res["verdict"]["failed_gates"] == ["RC130"]
         assert "per_symbol" not in res and "pooled" not in res
     assert not (out / "cards_0050_A.csv").exists() and not (out / "cards_0050_B.csv").exists()
-    # RC-130 has no approved failure name yet: only the pending sentence
+    # RC-2106: the gate-failure sentence with the approved RC130 name
     assert (out / "summary.md").read_text(encoding="utf-8") == (
-        report.load_template()["pending"] + "\n"
+        "【暫定結果】這次量測沒有通過事先設定的產品預測程式隔離檢查，結果作廢，"
+        "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
     )
 
 
@@ -379,3 +384,68 @@ def test_rc2081_inconsistent_summary_stops_after_result_json(tmp_path: Path) -> 
         run.finish(_config(tmp_path, out), result, {}, run_info, {}, 0.0, report)
     assert (out / "result.json").is_file() and (out / "manifest.json").is_file()
     assert not (out / "summary.md").exists()
+
+
+def test_rc2103_identical_positions_reversed_goes_through_decide(
+    passed_run: tuple[int, dict[str, Any], Path],
+) -> None:
+    """decide -> result.json -> summary_inputs -> render, nothing built by hand downstream."""
+    doc = copy.deepcopy(passed_run[1])
+    sym = doc["per_symbol"]["0050"]
+    sym["B"]["follow_card"] = copy.deepcopy(sym["A"]["follow_card"])  # Delta == 0
+    for lag in ("lag1", "lag2"):
+        doc["pooled"]["P1"][lag]["divergence_episodes"] = 0
+        doc["pooled"]["P1"][lag]["divergent_days"] = 0
+    assert sym["disagreement"]["days_differ"] > 0
+    run_info = {
+        "reviewed": False, "rerun": False, "reviewers": 0, "fee_verified": False,
+        "factor_official": False, "delta_pp": 1.0, "post_freeze_min": 252, "min_episodes": 10,
+        "min_card_span_days": 30,
+    }  # fmt: skip
+    appendix = "另外，改變的方向與設計時的預期相反"
+    for reversed_, expected in ((True, True), (False, False)):
+        vi = compare.VerdictInputs(
+            gates_passed=True,
+            failed_gates=[],
+            provisional=True,
+            phase=0,
+            lag_classes={"lag1": "equivalent", "lag2": "equivalent"},
+            identical_cards=False,
+            direction_reversed=reversed_,
+            direction_reversed_checked=True,
+            delta_identically_zero=True,
+            min_episodes_found=0,
+            points_by_symbol={"0050": {"lag1": 0.0, "lag2": 0.0}},
+            s1_point=None,
+            eligible_symbols=["0050"],
+        )
+        doc["verdict"] = compare.decide(vi, h.FAST)
+        assert doc["verdict"]["category"] == "identical_positions"
+        assert doc["verdict"].get("direction_reversed_checked_no_error", False) is expected
+        text = report.render_summary(report.summary_inputs(doc, run_info))
+        assert (appendix in text) is expected
+        assert "個交易日的卡片不同，但在兩種成交時點假設下" in text
+
+
+def test_n5_symbol_without_cards_raises_a_named_error(tmp_path: Path) -> None:
+    raw = h.write_raw_dir(tmp_path / "raw", h.make_synthetic(n=300, x_days=(100,)))
+    with pytest.raises(run.NoCards, match="no decision day has a full observation window"):
+        run.execute(_config(raw, tmp_path / "o"))
+
+
+def test_n2_rc2088_no_eligible_symbol_end_to_end(
+    raw_dir: Path, v5_reference: Path, tmp_path: Path
+) -> None:
+    """Real pipeline: every symbol below the card-span minimum -> RC-2088 sentence."""
+    params = dataclasses.replace(h.FAST, min_card_span_days=10_000)
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(guard, "forbidden_modules_loaded", lambda: [])
+        code, result = run.execute(
+            _config(raw_dir, tmp_path / "o", params=params, v5_reference=v5_reference)
+        )
+    assert code == run.EXIT_OK
+    assert result["pooled"]["symbols"] == [] and result["pooled"]["eligible_symbols"] == []
+    assert result["pooled"]["exclusion_reasons"] == {"0050": "card_span_below_minimum"}
+    assert result["verdict"]["category"] is None
+    summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
+    assert summary.startswith("【暫定結果】這次量測的標的都沒有達到事先規定的卡片期間門檻")

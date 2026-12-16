@@ -62,6 +62,10 @@ class Refused(RuntimeError):
     """A precondition failed; exit code 3."""
 
 
+class NoCards(RuntimeError):
+    """A symbol has no decision day with a full observation window (exit code 1)."""
+
+
 # --------------------------------------------------------------------------- config
 @dataclass
 class RunConfig:
@@ -273,6 +277,12 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
             st_loaded, dups = twse_raw.load_stock(cfg.raw_dir, sym)
             st_raw = twse_raw.restrict(st_loaded, cfg.start, cfg.end)
         full = rp.run(st_raw, tx, all_specs)
+        if len(full.cards["A"]) == 0:
+            # qa N5 / RC-2111: say so instead of failing somewhere downstream
+            raise NoCards(
+                f"{sym}: no decision day has a full observation window "
+                f"({rp.lookback} calendar days) in the selected data"
+            )
         st, events = full.st, full.events
         print(sym, "replay done", len(full.cards["A"]), "cards", flush=True)
         g: dict[str, Any] = {}
@@ -369,6 +379,7 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         "delta_pp": p.delta_pp,
         "post_freeze_min": p.post_freeze_n_min,
         "min_episodes": p.min_episodes,
+        "min_card_span_days": p.min_card_span_days,
     }
     if not gates["all_passed"] or not two:
         verdict_inputs = compare.VerdictInputs(
@@ -477,20 +488,31 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         report.write_cards(out, sym, "A", c_a)
         report.write_cards(out, sym, "B", c_b)
 
-    eligible = [
-        s
-        for s in cfg.symbols
-        if compare.card_span_days(per_symbol[s]["A"]["first_card"], per_symbol[s]["A"]["last_card"])
-        >= p.min_card_span_days
-        and (main_source != "official" or per_symbol[s].get("official_factors_usable", False))
-    ]
+    exclusion: dict[str, str] = {}
+    for name in cfg.symbols:
+        span = compare.card_span_days(
+            per_symbol[name]["A"]["first_card"], per_symbol[name]["A"]["last_card"]
+        )
+        if span < p.min_card_span_days:
+            exclusion[name] = "card_span_below_minimum"
+        elif main_source == "official" and not per_symbol[name].get(
+            "official_factors_usable", False
+        ):
+            # qa N1 / RC-2104: a different reason; the summary stops on it until
+            # risk-compliance approves a sentence for it
+            exclusion[name] = "official_factors_unusable"
+    eligible = [name for name in cfg.symbols if name not in exclusion]
     pooled = compare.pooled_p1(
         {s: deltas[s] for s in eligible} or {cfg.symbols[0]: deltas[cfg.symbols[0]]},
         {s: per_symbol[s]["diff_B_minus_A"]["P1"] for s in cfg.symbols},
         p,
     )
+    if not eligible:  # qa N2: the fallback symbol is not a pooled one
+        pooled["symbols"] = []
+        pooled["note"] = "no eligible symbol: P1 shown for the first symbol, description only"
     pooled["eligible_symbols"] = eligible
     pooled["descriptive_only_symbols"] = [s for s in cfg.symbols if s not in eligible]
+    pooled["exclusion_reasons"] = exclusion
     s1_points = [
         per_symbol[s]["diff_B_minus_A"]["S1"]["h20"]["mean_diff"][f"block{p.blocks[0]}"][0]
         for s in eligible

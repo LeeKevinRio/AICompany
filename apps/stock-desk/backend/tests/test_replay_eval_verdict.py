@@ -189,3 +189,14 @@ def test_m3_insufficient_sample_withholds_the_category() -> None:
     assert decide(_vi(insufficient_sample=True, identical_cards=True), P)["category"] == (
         "identical_cards"
     )
+
+
+def test_rc2103_identical_positions_carries_the_reversed_flag() -> None:
+    v = decide(
+        _vi(delta_identically_zero=True, direction_reversed=True, direction_reversed_checked=True),
+        P,
+    )
+    assert v["category"] == "identical_positions"
+    assert v["direction_reversed_checked_no_error"] is True
+    plain = decide(_vi(delta_identically_zero=True), P)
+    assert "direction_reversed_checked_no_error" not in plain

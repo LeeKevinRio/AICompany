@@ -599,6 +599,8 @@ def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
         v["withheld"] = "direction_reversed: check code before any category"
     elif vi.delta_identically_zero:
         v["category"] = "identical_positions"
+        if vi.direction_reversed:  # RC-2103: reached only after the code check
+            v["direction_reversed_checked_no_error"] = True
     elif vi.insufficient_sample:
         v["category"] = None
         v["withheld"] = "insufficient_sample: a block length is >= n/2, no interval"
