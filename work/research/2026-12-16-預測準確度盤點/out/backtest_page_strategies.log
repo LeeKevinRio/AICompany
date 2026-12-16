@@ -1,0 +1,8 @@
+TAIEX ma_cross product_default_folds 2026-10-20 OOS total 2.7549 B&H 3.3036
+TAIEX ma_cross with_tail_to_last_bar 2026-12-15 OOS total 2.2125 B&H 2.3562
+TAIEX rsi_reversal product_default_folds 2026-10-20 OOS total 0.1667 B&H 3.3036
+TAIEX rsi_reversal with_tail_to_last_bar 2026-12-15 OOS total 0.1283 B&H 2.3562
+TAIEX breakout product_default_folds 2026-10-20 OOS total 0.9394 B&H 3.3036
+TAIEX breakout with_tail_to_last_bar 2026-12-15 OOS total 0.9394 B&H 2.3562
+TAIEX five_conditions product_default_folds 2026-10-20 OOS total 0.0 B&H 3.3036
+TAIEX five_conditions with_tail_to_last_bar 2026-12-15 OOS total 0.0 B&H 2.3562
