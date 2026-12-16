@@ -49,6 +49,8 @@ Notes:
 from __future__ import annotations
 
 import logging
+import time
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from typing import Any, ClassVar
 
@@ -70,15 +72,33 @@ TWSE_BASE_URL = "https://www.twse.com.tw"
 STOCK_DAY_PATH = "/exchangeReport/STOCK_DAY"
 CURRENCY = "TWD"
 
+#: Months are walked newest first. While nothing has been found, this many
+#: consecutive "no data" months end the walk: a symbol TWSE does not know (a
+#: typo, a delisted code) otherwise costs one throttled request per month of
+#: the whole range. The cost is that a stock with no trades at all in the
+#: newest months is answered UNAVAILABLE instead of with its older bars.
+EMPTY_MONTH_PROBE_LIMIT = 3
+#: HTTP statuses read as "slow down" (TWSE answered 307 for some months in the
+#: field, 2026-12-16 inventory B-2; the Location was not captured, so the
+#: redirect is NOT followed -- it could lead anywhere). One retry after a pause;
+#: a second refusal ends the walk rather than hammering a host that is pushing back.
+_THROTTLE_STATUSES = frozenset({301, 302, 303, 307, 308, 429})
+THROTTLE_PAUSE_SECONDS = 2.0
+
 
 class TwseAdapter(MarketDataProvider):
     """Primary adapter for TWSE-listed (上市) stocks."""
 
     source_id: ClassVar[str] = "twse"
 
-    def __init__(self, client: RateLimitedClient | None = None) -> None:
+    def __init__(
+        self,
+        client: RateLimitedClient | None = None,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ) -> None:
         self._client = client or RateLimitedClient(base_url=TWSE_BASE_URL, min_interval_seconds=0.5)
         self._owns_client = client is None
+        self._sleep_fn = sleep_fn
 
     def close(self) -> None:
         if self._owns_client:
@@ -90,16 +110,20 @@ class TwseAdapter(MarketDataProvider):
         # ADR-0009: a skipped month makes the answer partial; the service then
         # caches what came back but does not record the range as covered.
         skipped_months = 0
+        empty_streak = 0
         try:
-            for month_start in iter_month_starts(start, end):
-                response = self._client.get(
-                    STOCK_DAY_PATH,
-                    params={
-                        "response": "json",
-                        "date": month_start.strftime("%Y%m%d"),
-                        "stockNo": symbol,
-                    },
-                )
+            for month_start in reversed(list(iter_month_starts(start, end))):
+                response = self._get_month(symbol, month_start)
+                if response.status_code in _THROTTLE_STATUSES:
+                    logger.warning(
+                        "TWSE STOCK_DAY still HTTP %d for %s %s after a pause; "
+                        "stopping the walk, the answer is partial",
+                        response.status_code,
+                        symbol,
+                        month_start.isoformat(),
+                    )
+                    skipped_months += 1
+                    break
                 if response.status_code != httpx.codes.OK:
                     logger.warning(
                         "TWSE STOCK_DAY returned HTTP %d for %s %s",
@@ -119,7 +143,18 @@ class TwseAdapter(MarketDataProvider):
                     )
                     skipped_months += 1
                     continue
-                bars.extend(self._parse_month(payload, symbol, start, end, now))
+                month_bars = self._parse_month(payload, symbol, start, end, now)
+                bars.extend(month_bars)
+                if bars:
+                    continue
+                empty_streak = empty_streak + 1 if self._is_no_data(payload) else 0
+                if empty_streak >= EMPTY_MONTH_PROBE_LIMIT:
+                    logger.info(
+                        "TWSE has no data for %s in the %d newest months; not walking further back",
+                        symbol,
+                        empty_streak,
+                    )
+                    break
         except httpx.TransportError as exc:
             logger.warning("TWSE STOCK_DAY request failed for %s: %s", symbol, exc)
             return ProviderResult(
@@ -146,6 +181,33 @@ class TwseAdapter(MarketDataProvider):
             source=self.source_id,
             staleness_minutes=0,
             complete=skipped_months == 0,
+        )
+
+    def _get_month(self, symbol: str, month_start: date) -> httpx.Response:
+        """One month's request; a throttle-like status is retried once after a pause."""
+        params = {
+            "response": "json",
+            "date": month_start.strftime("%Y%m%d"),
+            "stockNo": symbol,
+        }
+        response = self._client.get(STOCK_DAY_PATH, params=params)
+        if response.status_code in _THROTTLE_STATUSES:
+            logger.warning(
+                "TWSE STOCK_DAY returned HTTP %d for %s %s; pausing %.1fs before one retry",
+                response.status_code,
+                symbol,
+                month_start.isoformat(),
+                THROTTLE_PAUSE_SECONDS,
+            )
+            self._sleep_fn(THROTTLE_PAUSE_SECONDS)
+            response = self._client.get(STOCK_DAY_PATH, params=params)
+        return response
+
+    @staticmethod
+    def _is_no_data(payload: Any) -> bool:
+        """True when TWSE answered the month with its own "no data" statement."""
+        return isinstance(payload, dict) and (
+            payload.get("stat") != "OK" or not payload.get("data")
         )
 
     def _parse_month(
