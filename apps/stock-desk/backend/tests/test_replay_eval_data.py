@@ -7,6 +7,7 @@ the 2021-07-21 ex-dividend day printed as ``X0.00``, the 2025-06-18 split day
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -191,3 +192,63 @@ def test_missing_cache_is_an_error(tmp_path: Path) -> None:
         twse_raw.load_stock(tmp_path, "0050")
     with pytest.raises(ValueError):
         twse_raw.load_taiex(tmp_path)
+
+
+def _copy_fixture(tmp_path: Path, cell: str) -> Path:
+    """The real 2021-07 fixture with the 2021-07-21 change cell replaced by ``cell``."""
+    root = tmp_path / "raw"
+    for rel in ("stock/0050/202107.json", "taiex/taiex/202107.json"):
+        src = FIXTURES / "raw_xday" / rel
+        dst = root / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        doc = json.loads(src.read_text(encoding="utf-8"))
+        if rel.startswith("stock"):
+            for row in doc["data"]:
+                if row[0] == "110/07/21":
+                    row[7] = cell
+        dst.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    return root
+
+
+def test_m4_unparsed_change_with_x_keeps_the_flag(tmp_path: Path) -> None:
+    root = _copy_fixture(tmp_path, "X")
+    st, _ = twse_raw.load_stock(root, "0050")
+    row = st[st["date"] == pd.Timestamp("2021-07-21")].iloc[0]
+    assert bool(row["x_flag"]) and pd.isna(row["change_s"])
+
+
+@pytest.mark.parametrize("cell", ["abc", "--", "+-1"])
+def test_m4_unparsed_change_without_x_stops(tmp_path: Path, cell: str) -> None:
+    root = _copy_fixture(tmp_path, cell)
+    with pytest.raises(ValueError, match="unrecognised change column"):
+        twse_raw.load_stock(root, "0050")
+
+
+def test_m4_empty_change_is_not_an_event(tmp_path: Path) -> None:
+    root = _copy_fixture(tmp_path, "")
+    st, _ = twse_raw.load_stock(root, "0050")
+    assert not st["x_flag"].any()
+
+
+def test_m5_non_ok_pages_are_listed(tmp_path: Path) -> None:
+    root = _copy_fixture(tmp_path, "X0.00")
+    bad = root / "stock" / "0050" / "202108.json"
+    bad.write_text(json.dumps({"stat": "很抱歉，沒有符合條件的資料!"}), encoding="utf-8")
+    (root / "taiex" / "taiex" / "202108.json").write_text(
+        json.dumps({"stat": "OK", "data": []}), encoding="utf-8"
+    )
+    st, _ = twse_raw.load_stock(root, "0050")
+    assert st["date"].max() < pd.Timestamp("2021-08-01")
+    assert twse_raw.skipped_pages(root, ["0050"]) == [
+        ["stock/0050/202108.json", "很抱歉，沒有符合條件的資料!"]
+    ]
+    assert twse_raw.skipped_pages(FIXTURES / "raw_xday", ["0050"]) == []
+
+
+def test_l2_ties_pick_the_earliest_span() -> None:
+    dates = list(pd.bdate_range("2024-01-01", periods=3)) + list(
+        pd.bdate_range("2024-06-03", periods=3)
+    )
+    df = pd.DataFrame({"date": dates, "close": range(6)})
+    kept = twse_raw.longest_contiguous(df)
+    assert kept["date"].iloc[0] == pd.Timestamp("2024-01-01") and len(kept) == 3

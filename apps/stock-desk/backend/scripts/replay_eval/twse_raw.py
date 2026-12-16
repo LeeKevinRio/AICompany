@@ -58,8 +58,23 @@ def _pages(raw_dir: Path, kind: str, key: str) -> Iterator[tuple[Path, dict[str,
     for path in sorted((raw_dir / kind / key).glob("*.json")):
         doc = json.loads(path.read_bytes())
         if doc.get("stat") != "OK":
-            continue
+            continue  # listed by skipped_pages (manifest), never silently lost
         yield path, doc
+
+
+def skipped_pages(raw_dir: Path, symbols: list[str]) -> list[list[str]]:
+    """``[relative file, stat]`` of every cached page whose ``stat`` is not ``OK``.
+
+    Such a page (a rate-limit or error response) is left out of the data, which
+    can shorten the contiguous span; the manifest lists them so that is visible.
+    """
+    files = raw_files(raw_dir, symbols)
+    out = []
+    for path in files:
+        doc = json.loads(path.read_bytes())
+        if doc.get("stat") != "OK":
+            out.append([str(path.relative_to(raw_dir)), str(doc.get("stat"))])
+    return out
 
 
 def raw_files(raw_dir: Path, symbols: list[str]) -> list[Path]:
@@ -80,6 +95,12 @@ def parse_stock_row(row: list[str], source_file: str) -> dict[str, Any]:
     if match:
         x_flag = match.group(1) == "X"
         change_s = ("-" if match.group(2) == "-" else "") + match.group(3).replace(",", "")
+    elif change:
+        # An unrecognised change cell must not turn an ex-dividend day into an
+        # ordinary down day: keep the X flag if it is there, otherwise stop.
+        if "X" not in change:
+            raise ValueError(f"{source_file} {row[0]}: unrecognised change column {row[7]!r}")
+        x_flag = True
     px = [row[i].replace(",", "").strip() for i in (3, 4, 5, 6)]
     ok = all(_PRICE.fullmatch(p) for p in px)
     return {
@@ -158,7 +179,7 @@ def longest_contiguous(df: pd.DataFrame, max_gap_days: int = MAX_GAP_DAYS) -> pd
         return df
     breaks = df["date"].diff().dt.days.fillna(0) > max_gap_days
     run_id = breaks.cumsum()
-    best = run_id.value_counts().idxmax()
+    best = run_id.value_counts().sort_index().idxmax()  # ties: the earliest run
     kept: pd.DataFrame = df[run_id == best].reset_index(drop=True)
     return kept
 
