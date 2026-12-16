@@ -11,16 +11,14 @@ from scripts.replay_eval.report import render_summary  # noqa: E402
 U = t.INTERVALS["undetermined"]
 M = {"phase": None}
 R = t.reason_intervals
-BLOCKED = "【注意】此樣本的字面含「不一定會」，命中禁用字串「一定會」（定稿二 (B)）；工具目前會擋下、不產出 summary.md，待風控裁示。以下為關閉禁用詞檢查後的渲染結果，僅供核對。"
 
 
 def direct(si):
     return render_summary(si), None
 
 
-def dec(*a, blocked=False, **k):
-    if blocked:
-        return t.via_decide(*a, enforce_banned=False, **k), BLOCKED
+def dec(*a, **k):
+    # every sample is rendered with the banned-wording check on (RC-2154)
     return t.via_decide(*a, **k), None
 
 
@@ -62,28 +60,28 @@ sec2 = [
     ("RC-2123（取代 RC-2108）樣本不足｜多標的", dec(syms3() + [f("2882")], insufficient=True, official=True, phase=1)),
     ("RC-2123（取代 RC-2108）樣本不足｜含被排除的標的（G1）", dec(syms3(), [(f("2882", SHORT), G1)], insufficient=True, phase=None)),
     ("RC-2123 樣本不足｜有方向相反附加句", dec(syms3(), insufficient=True, reversed_=True, checked=True, phase=None)),
-    ("RC-2123 樣本不足｜有 G3", dec(syms3(), [(f("2882"), G3)], insufficient=True, official=True, phase=1, blocked=True)),
-    ("RC-2123 樣本不足｜方向相反附加句與 G3 都有", dec(syms3(), [(f("2882"), G3)], insufficient=True, reversed_=True, checked=True, official=True, phase=1, blocked=True)),
+    ("RC-2123 樣本不足｜有 G3", dec(syms3(), [(f("2882"), G3)], insufficient=True, official=True, phase=1)),
+    ("RC-2123 樣本不足｜方向相反附加句與 G3 都有", dec(syms3(), [(f("2882"), G3)], insufficient=True, reversed_=True, checked=True, official=True, phase=1)),
     ("RC-2120 開頭子句｜只有 G3，單標的合格", dec([f("0050")], [(f("2882"), G3)], official=True, phase=1)),
     ("RC-2120 開頭子句｜只有 G3，多標的合格", dec(syms3(), [(f("2882"), G3)], official=True, phase=1)),
     ("RC-2120 開頭子句｜G1＋G3", dec(syms3(), [(f("2882", SHORT), G1), (f("2412"), G3)], official=True, phase=1)),
     ("RC-2120 開頭子句｜G2 單獨", dec(syms3(), [(f("2882", SHORT), G2)], official=True, phase=1)),
     ("RC-2120 開頭子句｜G1＋G2＋G3（G2 含沒有卡片的標的）", dec(syms3(), [(f("2882", SHORT), G1), (f("00878", (None, None)), G2), (f("1101", SHORT), G2), (f("2412"), G3)], official=True, phase=1)),
-    ("RC-2121 全部排除｜只有 G3｜暫定（Phase 0）", dec([], [(f("0050"), G3)], official=True, phase=0, blocked=True)),
-    ("RC-2121 全部排除｜只有 G3｜正式", dec([], [(f("0050"), G3), (f("2330"), G3)], official=True, phase=1, blocked=True)),
-    ("RC-2121 全部排除｜G1＋G3｜正式", dec([], [(f("2330", SHORT), G1), (f("2882"), G3)], official=True, phase=1, blocked=True)),
-    ("RC-2121 全部排除｜G2＋G3｜正式", dec([], [(f("2330", SHORT), G2), (f("2882"), G3)], official=True, phase=1, blocked=True)),
+    ("RC-2121 全部排除｜只有 G3｜暫定（Phase 0）", dec([], [(f("0050"), G3)], official=True, phase=0)),
+    ("RC-2121 全部排除｜只有 G3｜正式", dec([], [(f("0050"), G3), (f("2330"), G3)], official=True, phase=1)),
+    ("RC-2121 全部排除｜G1＋G3｜正式", dec([], [(f("2330", SHORT), G1), (f("2882"), G3)], official=True, phase=1)),
+    ("RC-2121 全部排除｜G2＋G3｜正式", dec([], [(f("2330", SHORT), G2), (f("2882"), G3)], official=True, phase=1)),
     ("RC-2140（取代 RC-2122）適用範圍句和一般類別並存（實務上無差異）", dec(syms3(), [(f("2882"), G3)], official=True, phase=1)),
     ("RC-2140（取代 RC-2122）適用範圍句和跟卡進出完全相同、方向相反附加句並存", dec([f("0050", same=True, days_differ=40), f("2330", same=True, days_differ=40)], [(f("2882"), G3)], delta_zero=True, reversed_=True, checked=True, official=True, phase=1)),
     ("RC-2124 跟卡進出完全相同＋方向相反附加句｜單標的", dec([f("0050", same=True, days_differ=40)], delta_zero=True, reversed_=True, checked=True, phase=0)),
     ("RC-2124 跟卡進出完全相同＋方向相反附加句｜多標的", dec([f("0050", same=True, days_differ=40), f("2330", same=True, days_differ=40)], delta_zero=True, reversed_=True, checked=True, phase=None)),
 ]
-out = ["# replay_eval summary.md 渲染樣本（T9 第三版，供風控逐字核對）", "",
+out = ["# replay_eval summary.md 渲染樣本（T9 第四版，供風控逐字核對）", "",
        "> **合成輸入，非真實結果。** 本檔所有數字（區間、報酬、天數、段數、標的與期間）都是測試用的合成輸入，只用來檢查範本字面與分支組合，不代表任何試驗結果。",
-       f"> 範本：`apps/stock-desk/backend/scripts/replay_eval/templates/dividend_trial_summary.txt`，sha256 `{report.template_sha256()}`（含 RC-2106、RC-2110、RC-2120～RC-2123）。",
+       f"> 範本：`apps/stock-desk/backend/scripts/replay_eval/templates/dividend_trial_summary.txt`，sha256 `{report.template_sha256()}`（含 RC-2106、RC-2110、RC-2120～RC-2123、RC-2140、RC-2153）。",
        "> 第二節全部經過 `compare.decide` 產生（VerdictInputs → decide → result.json 形狀的文件 → summary_inputs → 渲染），不直接構造摘要輸入（RC-2124、RC-2129）。",
        "> 不可能出現的組合（含第二版第 14、15、405～414 份的理由三／五矛盾）已移除，改由 `tests/test_replay_eval_summary.py` 的「預期中止」測試涵蓋。",
-       "> 標示【注意】的樣本：字面含「不一定會」，命中禁用字串「一定會」，工具目前會擋下，待風控裁示。", ""]
+       "> 全部樣本都在禁用詞檢查開啟的情況下產生（RC-2154）。", ""]
 items = []
 out += ["## 一、第二版指定分支（重新渲染）", ""]
 for name, (text, note) in sec1:
