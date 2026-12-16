@@ -32,7 +32,7 @@ def main() -> None:
     sys.path.insert(0, str(backend))
     from app.backtest.engine import run_backtest
     from app.backtest.report import walk_forward_report
-    from app.backtest.splits import walk_forward_splits
+    from app.backtest.splits import WalkForwardFold, walk_forward_splits
     from app.backtest.strategies import build_strategy
     from app.data.interface import PriceBar
     from app.signals.frame import bars_to_frame
@@ -58,22 +58,36 @@ def main() -> None:
         ]
         frame = bars_to_frame(bars)
         folds = walk_forward_splits(len(frame), train_size=252, test_size=63)
+        # qa BLOCKING 1: walk_forward_splits drops the last partial test window,
+        # so the product's report stops before the final < 63 sessions. Without
+        # touching product code, the same rolling rule is extended by one more
+        # fold whose test window is the remaining tail ([last stop, n)); the
+        # report functions are the product's own, unchanged.
+        last = folds[-1]
+        tail_folds = folds + [WalkForwardFold(fold=last.fold + 1, train_start=last.train_start + 63,
+                                              train_stop=last.test_stop, test_start=last.test_stop,
+                                              test_stop=len(frame))] if last.test_stop < len(frame) else folds
         itype = "etf" if (sym.startswith("00") or sym == "TAIEX") else "stock"
         rec = {}
         for name in STRATEGIES:
             result = run_backtest(frame, build_strategy(name), instrument_type=itype)
-            wf = walk_forward_report(result, folds)
-            rec[name] = {
-                seg: {
-                    "strategy": {k: getattr(getattr(wf, seg).strategy, k) for k in KEEP},
-                    "buy_and_hold": {k: getattr(getattr(wf, seg).buy_and_hold, k) for k in KEEP},
+            rec[name] = {}
+            for label, fl in (("product_default_folds", folds), ("with_tail_to_last_bar", tail_folds)):
+                wf = walk_forward_report(result, fl)
+                rec[name][label] = {
+                    seg: {
+                        "strategy": {k: getattr(getattr(wf, seg).strategy, k) for k in KEEP},
+                        "buy_and_hold": {k: getattr(getattr(wf, seg).buy_and_hold, k) for k in KEEP},
+                    }
+                    for seg in ("in_sample", "out_of_sample")
                 }
-                for seg in ("in_sample", "out_of_sample")
-            }
-            o = rec[name]["out_of_sample"]
-            print(sym, name, "OOS total", round(o["strategy"]["total_return"], 4), "B&H",
-                  round(o["buy_and_hold"]["total_return"], 4), flush=True)
-        report[sym] = {"bars": len(frame), "folds": len(folds), "strategies": rec}
+                o = rec[name][label]["out_of_sample"]
+                print(sym, name, label, o["strategy"]["end_date"], "OOS total", round(o["strategy"]["total_return"], 4),
+                      "B&H", round(o["buy_and_hold"]["total_return"], 4), flush=True)
+        report[sym] = {"bars": len(frame), "folds": len(folds), "tail_bars": len(frame) - folds[-1].test_stop,
+                       "execution": "product engine rebalances at day t's close (optimistic bound); "
+                                    "Buy & Hold is gross of cost",
+                       "strategies": rec}
     out_path.write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str))
 
 
