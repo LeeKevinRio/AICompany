@@ -1,0 +1,12 @@
+# Variant A of the dividend-adjustment trial (spec part 2, section 2.2):
+# the product today -- raw prices, split-adjusted as of the decision day.
+name: advice_1.1.0_nodiv
+product_ref: HEAD
+rules_file: null  # the product's default.yaml (1.1.0)
+dividend_adjust: none
+split_adjust: true
+volume: split_adjusted
+cap4_atr: own
+notes: >-
+  Splits are adjusted in both variants so the 2025-06-18 0050 split does not
+  swamp the dividend effect (spec 2.2).

@@ -1,0 +1,15 @@
+# Trading costs for the follow-card strategy (backtest-protocol rule 4).
+# Values are the product CostModel defaults; none has been verified yet, so
+# summary.md states that the fee rate is unverified (spec 3.3).
+fee:
+  value: 0.001425
+  source: product CostModel default
+  verified_on: null
+tax_etf:
+  value: 0.001
+  source: product CostModel default
+  verified_on: null
+tax_stock:
+  value: 0.003
+  source: product CostModel default
+  verified_on: null

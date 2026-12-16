@@ -1,0 +1,13 @@
+# Variant B of the dividend-adjustment trial (spec part 2, section 2.2):
+# as A plus dividend back-adjustment anchored at the decision day t, using only
+# events with ex_date <= t (TR(b) = P(b) * PROD{f_d : b < d <= t}).
+name: advice_1.1.0_div_asof
+product_ref: HEAD
+rules_file: null  # same rules as A, not a character changed
+dividend_adjust: asof
+split_adjust: true
+volume: split_adjusted
+cap4_atr: raw_path  # cap 4 keeps the raw path's ATR (epsilon-3; gate V7)
+notes: >-
+  Restored through the product's back_adjust_bars; approximate factors are
+  wrapped into DividendEvent (reference_price = ref_est).
