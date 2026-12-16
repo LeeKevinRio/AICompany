@@ -9,6 +9,11 @@ before ``app`` is imported (``run.py`` does this first thing).
 ``forbidden_modules_loaded`` is the second half of the RC-130 check: after a
 run, no ``app.forecast`` / ``app.outlook`` module may be present in
 ``sys.modules``.
+
+Boundary (qa L4): this is a best-effort guard that matches file *names* only.
+References bound before installation (``from io import open``), ``os.open``
+and ``sqlite3.dbapi2.connect`` are not intercepted. The enforcing check for
+RC-130 is the ``sys.modules`` scan, which ``run.py`` turns into a gate.
 """
 
 from __future__ import annotations

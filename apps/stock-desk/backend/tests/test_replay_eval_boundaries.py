@@ -33,19 +33,35 @@ ANALYSIS = ("stats", "compare", "report")
 
 
 def _imports(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return _imports_of(path.read_text(encoding="utf-8"), path.name)
+
+
+def _imports_of(source: str, name: str = "<source>") -> set[str]:
+    """Absolute imports of ``source``; a relative import fails the test (qa note 3).
+
+    The package uses absolute imports only, so the C1 / C2 / T12 scans never have
+    to resolve ``from . import x`` -- and cannot be bypassed by one.
+    """
     found: set[str] = set()
-    for node in ast.walk(tree):
+    for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Import):
             found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            found.add(node.module)
-            found.update(f"{node.module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                pytest.fail(f"{name}: relative import (level {node.level}) is not allowed")
+            if node.module:
+                found.add(node.module)
+                found.update(f"{node.module}.{alias.name}" for alias in node.names)
     return found
 
 
 def _module_files() -> dict[str, Path]:
     return {p.stem: p for p in PACKAGE.glob("*.py") if p.stem != "__init__"}
+
+
+def _all_package_files() -> list[Path]:
+    """Every source and template file of the package, ``__init__.py`` included."""
+    return sorted(PACKAGE.glob("*.py")) + sorted((PACKAGE / "templates").glob("*.txt"))
 
 
 def test_t10_guard_blocks_env_and_databases(tmp_path: Path) -> None:
@@ -152,7 +168,7 @@ def test_c3_lookback_not_restated() -> None:
 
 
 def test_c6_no_work_paths_in_code() -> None:
-    for path in _module_files().values():
+    for path in _all_package_files():
         text = path.read_text(encoding="utf-8")
         assert "work/research" not in text and "work/reviews" not in text, path.name
 
@@ -160,3 +176,15 @@ def test_c6_no_work_paths_in_code() -> None:
 def test_forbidden_modules_listing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "app.outlook._fake_for_test", sys)
     assert "app.outlook._fake_for_test" in guard.forbidden_modules_loaded()
+
+
+def test_import_scan_teeth() -> None:
+    assert _imports_of("import app.advice\nfrom app.signals import window\n") >= {
+        "app.advice",
+        "app.signals",
+        "app.signals.window",
+    }
+    for rel in ("from . import paths\n", "from .paths import raw_bar\n", "from ..x import y\n"):
+        with pytest.raises(pytest.fail.Exception):
+            _imports_of(rel)
+    assert "__init__.py" in {p.name for p in _all_package_files()}

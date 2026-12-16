@@ -1,8 +1,8 @@
 """Replay evaluation tool: measure a rule change as "before (A)" vs "after (B)".
 
-Spec: ``work/research/2026-12-16-回測量測工具規格-quant.md`` (part 3, plus its
-revisions 1 and 2). Architecture constraints C1-C7 / R1-R4 from the
-tech-architect review of 2026-12-16.
+Spec: the quant-researcher's replay-tool specification of 2026-12-16
+(回測量測工具規格, part 3, plus its revisions 1 and 2). Architecture
+constraints C1-C7 / R1-R4 from the tech-architect review of 2026-12-16.
 
 Layering (C2, enforced by ``tests/test_replay_eval_boundaries.py``):
 

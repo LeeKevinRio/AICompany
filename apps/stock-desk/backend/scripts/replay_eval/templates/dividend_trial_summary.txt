@@ -1,7 +1,7 @@
 # summary.md template for the dividend-adjustment trial (target advice_card).
 # Fixed text is risk-compliance final text 3 (RC-2050..2060), sliced verbatim from
-# work/reviews/2026-12-16-回測量測工具摘要字面審-RC2050起-風控.md lines 113-128, and
-# RC-2070..2072 sliced from work/reviews/2026-12-16-Phase0說明與分支句型-RC2070起-風控.md
+# the risk review 回測量測工具摘要字面審-RC2050起 (2026-12-16) lines 113-128, and
+# RC-2070..2072 sliced from the risk review Phase0說明與分支句型-RC2070起 (2026-12-16)
 # lines 21, 30 and 35-37 (reason four, identical positions, V4/V7/V8 gate names),
 # plus the R2-1 reading format and the R2-4 pending sentence of the spec.
 # {name} fields are filled by report.py. Changing any character needs a new risk

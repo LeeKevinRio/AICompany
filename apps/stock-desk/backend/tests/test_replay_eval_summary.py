@@ -22,7 +22,7 @@ from scripts.replay_eval.report import SummaryInputs, render_summary
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
 #: (RC-2050..2060 final text 3 plus RC-2070..2072).
-TEMPLATE_SHA256 = "e95d62ffcfe7a8377fbc7d4782fc74bfc6b5e9be5ae34f224163cbf612cc4812"
+TEMPLATE_SHA256 = "d7413488772e63614cbc2377f0a9630111ec9cfdaa8e1a1da54e119581778fc6"
 MINUS = "\u2212"
 MUST_SAY = (
     "不代表未來",

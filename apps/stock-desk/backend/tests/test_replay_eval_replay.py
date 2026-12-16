@@ -345,3 +345,26 @@ def test_conditional_reports_both_return_legs(full: ra.ReplayResult) -> None:
     out = compare.conditional(full.cards["A"], tr, h.FAST)
     assert set(out) == {"h5", "h20", "h60"}
     assert out["h5"]["n"] > 0 and "by_action" in out["h5"]
+
+
+def test_qa1_gates_v2_v3_fail_on_a_leaky_replay(
+    synthetic: tuple[pd.DataFrame, pd.DataFrame], leaky: None
+) -> None:
+    st, tx = synthetic
+    rp = h.replayer()
+    leaky_full = rp.run(st, tx, h.SPECS)
+    rng = np.random.default_rng(2)
+    v2 = checks.gate_v2(rp, st, tx, h.SPECS, leaky_full, rng, 12)
+    assert v2["passed"] is False and (v2["A"]["mismatches"] or v2["B"]["mismatches"])
+    v3 = checks.gate_v3(rp, st, tx, h.SPECS, leaky_full, rng, 1)
+    assert v3["passed"] is False and v3["runs"][0]["changed"] > 0
+
+
+def test_qa1_v8_fails_when_nothing_is_detected(tmp_path: Path) -> None:
+    # every ex-dividend day falls before the first card: nothing can be tested
+    root = h.write_raw_dir(tmp_path / "raw", h.make_synthetic(x_days=(150,)))
+    st, tx = h.load(root)
+    full = h.replayer().run(st, tx, h.SPECS, only=set(list(st["date"])[-3:]))
+    v8 = checks.gate_v8(h.replayer(), st, tx, h.SPECS, full.events, list(full.cards["A"].index))
+    assert v8["x_days_tested"] == [] and v8["detected_on"] == []
+    assert v8["passed"] is False and v8["v1_assertion_also_stops_leaky_run"] is None

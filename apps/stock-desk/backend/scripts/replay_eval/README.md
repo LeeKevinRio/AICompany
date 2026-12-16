@@ -29,6 +29,13 @@ uv run python -m scripts.replay_eval.run \
 
 結束碼：0 完成且閘門全過；2 閘門失敗（`result.json` 仍寫出閘門與原因）；1 程式錯誤；3 前置條件被拒（什麼都不寫）。
 
+閘門補充說明：
+
+- V8（偷看未來因子的偵測器自我測試）的通過條件是「至少偵測到 1 次」。出卡期間內若沒有任何除息日（X 日），沒有東西可測，V8 直接判 `passed: false`，本次結果作廢。
+- RC-130（執行結束時不得載入 `app.forecast`／`app.outlook`）也列為閘門 `RC130`；失敗時 `result.json` 頂層寫 `void: true`，不給類別、不輸出各標的數字與卡片檔，結束碼 2。
+- 區塊長度 ≥ 樣本天數的一半時，不產出 bootstrap 區間（填 NaN），並在 P1 標註 `insufficient_sample`，該次不給類別。
+- 品管狀態（`--review-status` 等）是命令列自我聲明，manifest 會註明「未經工具驗證」。
+
 ## 模組
 
 | 模組 | 內容 | 可否 import `app` |
