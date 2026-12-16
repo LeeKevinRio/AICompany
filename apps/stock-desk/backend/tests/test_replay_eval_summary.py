@@ -31,8 +31,8 @@ from scripts.replay_eval.report import (
 )
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (RC-2050..2060 final text 3, RC-2070..2072, RC-2082..2088 and RC-2106/2108/2110).
-TEMPLATE_SHA256 = "d784ec38315fca6c268725f85224b5fedb577f36c0193ac617f4e340fd2d49a0"
+#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110 and RC-2120..2123).
+TEMPLATE_SHA256 = "43fb9bbef3b4c7ed2b3d8095c9906d7d77705d623ce5661ea1c91e142f4fed0a"
 MINUS = "−"
 MUST_SAY = (
     "不代表未來",
@@ -640,6 +640,7 @@ def test_t9_reversed_direction_while_checking() -> None:
 
 
 INSUFF = "insufficient_sample: a block length is >= n/2, no interval"
+NO_SYMBOL = "no symbol is eligible for the pooled verdict (see pooled.exclusion_reasons)"
 INSUFF_TAIL = (
     "。依事先定的規則，不做判定，不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後"
     "有差別或沒有差別。資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
@@ -647,7 +648,7 @@ INSUFF_TAIL = (
 INSUFF_HEAD = "這次量測可用的交易日太少，事先規定的三種區間計算設定中至少一種算不出 95% 區間："
 
 
-def test_rc2108_insufficient_sample_replaces_everything() -> None:
+def test_rc2123_insufficient_sample_replaces_everything() -> None:
     single = render_summary(_inputs(category=None, withheld=INSUFF))
     assert single == (
         "【暫定結果】" + INSUFF_HEAD + "0050（卡片期間 2022-12-23～2026-12-15）" + INSUFF_TAIL
@@ -670,16 +671,76 @@ def test_rc2108_insufficient_sample_replaces_everything() -> None:
 
 
 # --------------------------------------------------------------------------- RC-2104 / 2107 / 2111
-def test_rc2104_long_excluded_symbol_stops() -> None:
-    long_excl = [fig("2882", "2018-12-20", "2026-12-15")]
+def test_rc2126_item1_excluded_without_a_reason_stops() -> None:
+    long_excl = [fig("2882", "2018-12-20", "2026-12-15")]  # long span, official usable
     _expect_stop(
-        _inputs(symbols=multi()[:2], excluded=long_excl, phase=None), "meet the card-span minimum"
+        _inputs(symbols=multi()[:2], excluded=long_excl, phase=None), "no exclusion reason"
     )
     _expect_stop(
         _inputs(
             category=None, withheld=INSUFF, symbols=multi()[:2], excluded=long_excl, phase=None
         ),
-        "meet the card-span minimum",
+        "no exclusion reason",
+    )
+
+
+def test_rc2126_item2_official_groups_need_official_factors() -> None:
+    g3 = [replace(fig("2882", *MULTI_PERIOD), official_usable=False)]
+    _expect_stop(_inputs(symbols=multi()[:2], excluded=g3, phase=None), "without official factors")
+
+
+def test_rc2126_item3_no_cards_never_in_g3() -> None:
+    no_cards = replace(
+        fig("2882", None, None),
+        official_usable=False,
+        exclusion_reasons=["official_factors_unusable"],
+    )
+    _expect_stop(
+        _inputs(symbols=multi()[:2], excluded=[no_cards], **_formal()),
+        "cannot be in G3",
+    )
+    mismatch = replace(
+        fig("2882", "2025-03-03", "2026-12-15"), exclusion_reasons=["official_factors_unusable"]
+    )
+    _expect_stop(
+        _inputs(symbols=multi()[:2], excluded=[mismatch], phase=None), "disagree with the facts"
+    )
+
+
+def test_rc2126_item4_eligible_symbols_need_usable_official_factors() -> None:
+    syms = multi()
+    syms[0] = replace(syms[0], official_usable=False)
+    _expect_stop(_inputs(symbols=syms, **_formal()), "unusable official factors")
+
+
+def test_rc2126_item5_replacement_sentences_follow_the_groups() -> None:
+    excl = [fig("2882", "2025-03-03", "2026-12-15")]
+    _expect_stop(
+        _inputs(category=None, withheld=NO_SYMBOL, symbols=multi()[:2], excluded=excl, phase=None),
+        "with eligible symbols",
+    )
+    _expect_stop(
+        _inputs(category=None, withheld=NO_SYMBOL, symbols=[], excluded=[], phase=None),
+        "without any excluded symbol",
+    )
+    _expect_stop(
+        _inputs(category=None, withheld=INSUFF, symbols=[], excluded=excl, phase=None),
+        "different withheld reason",
+    )
+    _expect_stop(_inputs(symbols=[], excluded=excl, phase=None), "category without any eligible")
+
+
+def test_rc2126_item6_no_eligible_symbol_cannot_carry_the_reversed_flag() -> None:
+    _expect_stop(
+        _inputs(
+            category=None,
+            withheld=NO_SYMBOL,
+            symbols=[],
+            excluded=[fig("2882", "2025-03-03", "2026-12-15")],
+            direction_reversed_checked=True,
+            phase=None,
+        ),
+        "reversed-direction flag without any eligible",
     )
 
 
@@ -729,3 +790,299 @@ def test_template_sections_are_single_lines() -> None:
     sections = report.load_template()
     assert {"head", "tail_single_lead", "tail_rest", "pending", "gate_failed"} <= set(sections)
     assert all("\n" not in v and v for v in sections.values())
+
+
+# --------------------------------------------------------------------------- through decide
+# RC-2124 / RC-2129: these branches are produced the way a real run produces
+# them -- VerdictInputs -> compare.decide -> a result.json document ->
+# report.summary_inputs -> render -- never by building SummaryInputs by hand.
+
+
+def _entry(f: SymbolFigures, official_usable: bool | None) -> dict[str, Any]:
+    """A ``per_symbol`` entry of result.json carrying ``f``'s figures."""
+
+    def fc(v: str) -> dict[str, Any]:
+        return {
+            lag: {
+                "slip0": {
+                    "tr": {
+                        "cagr": f.comparison[v][lag][0],
+                        "max_drawdown": f.comparison[v][lag][1],
+                    }
+                },
+                "slip10": {"tr": {"cagr": f.slip10[v][lag]}},
+            }
+            for lag in ("lag1", "lag2")
+        }
+
+    bh = f.comparison["bh"]
+    entry: dict[str, Any] = {
+        "A": {"first_card": f.first, "last_card": f.last, "follow_card": fc("A")},
+        "B": {"first_card": f.first, "last_card": f.last, "follow_card": fc("B")},
+        "buy_and_hold": {
+            "tr": {"cagr": bh["tr"][0], "max_drawdown": bh["tr"][1]},
+            "price": {"cagr": bh["price"][0], "max_drawdown": bh["price"][1]},
+        },
+        "disagreement": {"days_differ": f.days_differ, "nonoverlap_n_h20": f.nonoverlap_n},
+        "span": ["2017-07-03", f.end],
+        "endpoint": {"triggered": f.endpoint[0], "r60": f.endpoint[1], "dd120": f.endpoint[2]},
+        "post_freeze_trading_days": f.post_freeze_days,
+        "corporate_actions": [],
+    }
+    if official_usable is not None:
+        entry["official_factors_usable"] = official_usable
+    return entry
+
+
+def via_decide(
+    symbols: list[SymbolFigures],
+    excluded: list[tuple[SymbolFigures, list[str]]] | None = None,
+    *,
+    p1: dict[str, tuple[float, float, float]] | None = None,
+    episodes: tuple[int, int] = (12, 11),
+    divergent: tuple[int, int] = (70, 72),
+    reversed_: bool = False,
+    checked: bool = False,
+    delta_zero: bool = False,
+    insufficient: bool = False,
+    official: bool = False,
+    phase: int | None = None,
+    enforce_banned: bool = True,
+) -> str:
+    """Render the summary of a synthetic run, routing the verdict through decide."""
+    from scripts.replay_eval import compare
+
+    excluded = excluded or []
+    p1 = p1 or INTERVALS["equivalent"]
+    names = [f.symbol for f in symbols]
+    per = {f.symbol: _entry(f, True if official else None) for f in symbols}
+    for f, reasons in excluded:
+        per[f.symbol] = _entry(
+            f, False if "official_factors_unusable" in reasons else (True if official else None)
+        )
+    pooled: dict[str, Any] = {
+        "symbols": names,
+        "eligible_symbols": names,
+        "descriptive_only_symbols": [f.symbol for f, _r in excluded],
+        "exclusion_reasons": {f.symbol: r for f, r in excluded},
+        "P1": None,
+    }
+    if names:
+        pooled["P1"] = {
+            lag: {
+                "point_pp_per_year": p1[lag][0],
+                "ci95_envelope": [p1[lag][1], p1[lag][2]],
+                "class_envelope": compare.classify_lag(p1[lag][1], p1[lag][2]),
+                "divergence_episodes": 0 if delta_zero else episodes[i],
+                "divergent_days": 0 if delta_zero else divergent[i],
+                **({"insufficient_sample": {}} if insufficient else {}),
+            }
+            for i, lag in enumerate(("lag1", "lag2"))
+        }
+    provisional = (not official) or phase == 0
+    vi = compare.VerdictInputs(
+        gates_passed=True,
+        failed_gates=[],
+        provisional=provisional,
+        phase=phase,
+        lag_classes={k: v["class_envelope"] for k, v in (pooled["P1"] or {}).items()},
+        identical_cards=all(f.days_differ == 0 for f in symbols) if symbols else False,
+        direction_reversed=reversed_ and bool(names),
+        direction_reversed_checked=checked,
+        delta_identically_zero=delta_zero,
+        min_episodes_found=0 if delta_zero else min(episodes),
+        points_by_symbol={n: {"lag1": p1["lag1"][0], "lag2": p1["lag2"][0]} for n in names},
+        s1_point=None,
+        eligible_symbols=names,
+        insufficient_sample=insufficient,
+    )
+    doc = {
+        "gates": {"Q1": {"passed": True}, "all_passed": True},
+        "verdict": compare.decide(vi, compare.Params()),
+        "per_symbol": per,
+        "pooled": pooled,
+    }
+    run_info = {
+        "reviewed": not provisional, "rerun": not provisional, "reviewers": 0 if provisional else 2,
+        "fee_verified": False, "factor_official": official, "delta_pp": 1.0,
+        "post_freeze_min": 252, "min_episodes": 10, "min_card_span_days": 730,
+    }  # fmt: skip
+    return render_summary(report.summary_inputs(doc, run_info), enforce_banned=enforce_banned)
+
+
+LONG = MULTI_PERIOD
+SHORT = ("2025-03-03", "2026-12-15")
+G1 = ["card_span_below_minimum"]
+G2 = ["card_span_below_minimum", "official_factors_unusable"]
+G3 = ["official_factors_unusable"]
+G1_TXT = "未達事先規定的卡片期間門檻（至少 2 年的連續卡片），不參與判定"
+G2_TXT = (
+    "未達事先規定的卡片期間門檻（至少 2 年的連續卡片），證交所官方除息資料也沒有通過事先規定"
+    "的核對，不參與判定"
+)
+G3_TXT = "的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻），不參與判定"
+SCOPE = (
+    "有標的因為證交所官方除息資料沒有通過核對而不參與判定，這類標的可能正是除息次數較多、"
+    "受這次修正影響較大的標的；上面的結果只適用於參與判定的標的。"
+)
+APPENDIX = (
+    "另外，改變的方向與設計時的預期相反：改後在除息之後一段期間，防禦類卡片反而比改前多。"
+    "研究部門已檢查程式，沒有發現錯誤，原因尚未查明。"
+)
+
+
+def _f(sym: str, period: tuple[str | None, str | None] = LONG, **kw: Any) -> SymbolFigures:
+    return replace(fig(sym, *period, post_freeze=300, **kw), endpoint=(None, 0.01, -0.05))
+
+
+def test_rc2120_groups_in_the_opening_clause() -> None:
+    text = via_decide(
+        [_f("0050"), _f("2330")],
+        [
+            (_f("2882", SHORT), G1),
+            (_f("00878", (None, None)), G2),
+            (_f("2412"), G2[1:]),
+            (_f("1101", SHORT), G2),
+        ],  # fmt: skip
+        official=True,
+        phase=1,
+    )
+    assert (
+        "，2 檔等權合併判定；2882（卡片期間 2025-03-03～2026-12-15）"
+        + G1_TXT
+        + "；00878（沒有卡片）、1101（卡片期間 2025-03-03～2026-12-15）"
+        + G2_TXT
+        + "；2412（卡片期間 2018-12-20～2026-12-15）"
+        + G3_TXT
+        + "；品管"
+    ) in text
+    assert SCOPE in text  # RC-2122: G3 present and a category given
+
+
+def test_rc2121_all_excluded_with_official_groups() -> None:
+    only_g3 = via_decide([], [(_f("0050"), G3)], official=True, phase=0, enforce_banned=False)
+    assert only_g3 == (
+        "【暫定結果】這次量測沒有任何標的可以參與判定：0050（卡片期間 2018-12-20～2026-12-15）"
+        "的證交所官方除息資料沒有通過事先規定的核對（卡片期間已達門檻）。依事先定的規則，不做判定，"
+        "不提供類別，也不引用任何報酬數字；這不代表改用含息價格之後有差別或沒有差別。"
+        "證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決。紀錄都保留。\n"
+    )
+    mixed = via_decide(
+        [],
+        [(_f("2330", SHORT), G1), (_f("2882"), G3)],
+        official=True,
+        phase=1,
+        enforce_banned=False,
+    )
+    assert mixed.startswith("這次量測沒有任何標的可以參與判定：2330（卡片期間")
+    assert (
+        "（至少 2 年的連續卡片）；2882（卡片期間 2018-12-20～2026-12-15）的證交所官方除息資料"
+    ) in mixed
+    assert (
+        "不一定會隨時間解決；卡片期間不足的部分，資料補齊後會照同一套事先規定重跑。紀錄都保留。"
+        in mixed
+    )
+    all_g1 = via_decide([], [(_f("0050", SHORT), G1)], phase=0)
+    assert all_g1.startswith(
+        "【暫定結果】這次量測的標的都沒有達到事先規定的卡片期間門檻"
+    )  # RC-2088
+
+
+def test_rc2122_scope_sentence_follows_the_appendix() -> None:
+    text = via_decide(
+        [_f("0050", same=True, days_differ=40), _f("2330", same=True, days_differ=40)],
+        [(_f("2882"), G3)],
+        delta_zero=True,
+        reversed_=True,
+        checked=True,
+        official=True,
+        phase=1,
+    )
+    body = text.split("\n\n")[1]
+    assert body.startswith("改用含息價格之後，在這段資料上有 80 個交易日（2 檔加總）的卡片不同")
+    assert body.endswith(APPENDIX + SCOPE)
+
+
+def test_rc2123_insufficient_sample_with_appendix_and_official_clause() -> None:
+    plain = via_decide([_f("0050")], insufficient=True, phase=0)
+    assert APPENDIX not in plain and "原因要先查明" not in plain
+    both = via_decide(
+        [_f("0050"), _f("2330")],
+        [(_f("2882"), G3)],
+        insufficient=True,
+        reversed_=True,
+        checked=True,
+        official=True,
+        phase=1,
+        enforce_banned=False,
+    )
+    assert (
+        "；這不代表改用含息價格之後有差別或沒有差別。"
+        + APPENDIX
+        + "證交所官方除息資料沒有通過核對的原因要先查明，不一定會隨時間解決。"
+        "資料補齊後會照同一套事先規定重跑，紀錄都保留。\n"
+    ) in both
+    assert G3_TXT in both and SCOPE not in both
+
+
+@pytest.mark.parametrize("many", [False, True])
+def test_rc2124_identical_positions_with_appendix_through_decide(many: bool) -> None:
+    syms = [_f("0050", same=True, days_differ=40)]
+    if many:
+        syms.append(_f("2330", same=True, days_differ=40))
+    text = via_decide(
+        syms, delta_zero=True, reversed_=True, checked=True, phase=None if many else 0
+    )
+    body = text.split("\n\n")[1]
+    assert body.endswith("也不代表建議卡準或不準。" + APPENDIX)
+    unchecked = via_decide(syms, delta_zero=True, reversed_=False, phase=None if many else 0)
+    assert APPENDIX not in unchecked
+
+
+def test_revision4_flag_table_through_decide() -> None:
+    """Spec revision 4 R4-1: input -> category -> flag."""
+    from scripts.replay_eval import compare
+
+    def verdict(**kw: Any) -> dict[str, Any]:
+        base: dict[str, Any] = {
+            "gates_passed": True, "failed_gates": [], "provisional": True, "phase": None,
+            "lag_classes": {"lag1": "equivalent", "lag2": "equivalent"},
+            "identical_cards": False, "direction_reversed": False,
+            "direction_reversed_checked": False, "delta_identically_zero": False,
+            "min_episodes_found": 12, "points_by_symbol": {"0050": {"lag1": 0.1, "lag2": 0.1}},
+            "s1_point": None, "eligible_symbols": ["0050"],
+        }  # fmt: skip
+        base.update(kw)
+        return compare.decide(compare.VerdictInputs(**base), compare.Params())
+
+    flag = "direction_reversed_checked_no_error"
+    on = {"direction_reversed": True, "direction_reversed_checked": True}
+    rows: list[tuple[dict[str, Any], str | None, str | None, bool]] = [
+        ({"identical_cards": True}, "identical_cards", None, False),
+        ({"direction_reversed": True}, None, "direction_reversed", False),
+        ({**on, "delta_identically_zero": True}, "identical_positions", None, True),
+        ({**on, "insufficient_sample": True}, None, "insufficient_sample", True),
+        (on, "equivalent", None, True),
+        ({"direction_reversed_checked": True}, "equivalent", None, False),
+        ({**on, "eligible_symbols": []}, None, "no symbol", False),
+        ({**on, "gates_passed": False, "failed_gates": ["V2"]}, None, None, False),
+    ]
+    for kw, category, withheld, flagged in rows:
+        v = verdict(**kw)
+        assert v["category"] == category, kw
+        assert (v.get("withheld") or "").startswith(withheld or "") if withheld else True
+        assert (flag in v) is flagged, kw
+
+
+def test_pending_ruling_rc2121_rc2123_text_trips_the_banned_list() -> None:
+    """ "不一定會" (RC-2121 / RC-2123) contains the banned string "一定會" (final text 2 (B)).
+
+    Reported to the coordinator for a risk-compliance ruling; until then the
+    renderer fails closed and these branches produce no summary.md.
+    """
+    with pytest.raises(report.BannedWording, match="一定會"):
+        via_decide([], [(_f("0050"), G3)], official=True, phase=0)
+    with pytest.raises(report.BannedWording, match="一定會"):
+        via_decide(
+            [_f("0050"), _f("2330")], [(_f("2882"), G3)], insufficient=True, official=True, phase=1
+        )

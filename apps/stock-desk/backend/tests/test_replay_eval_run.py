@@ -445,7 +445,9 @@ def test_n2_rc2088_no_eligible_symbol_end_to_end(
         )
     assert code == run.EXIT_OK
     assert result["pooled"]["symbols"] == [] and result["pooled"]["eligible_symbols"] == []
-    assert result["pooled"]["exclusion_reasons"] == {"0050": "card_span_below_minimum"}
+    assert result["pooled"]["exclusion_reasons"] == {"0050": ["card_span_below_minimum"]}
+    assert result["pooled"]["P1"] is None  # RC-2127: nothing pooled from excluded symbols
+    assert result["per_symbol"]["0050"]["exclusion"]["reasons"] == ["card_span_below_minimum"]
     assert result["verdict"]["category"] is None
     summary = (tmp_path / "o" / "summary.md").read_text(encoding="utf-8")
     assert summary.startswith("【暫定結果】這次量測的標的都沒有達到事先規定的卡片期間門檻")
