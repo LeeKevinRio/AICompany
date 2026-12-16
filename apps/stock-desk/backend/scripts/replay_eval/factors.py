@@ -70,6 +70,9 @@ class Event:
     implied_dividend: float | None = None
     raw_ret: float | None = None
     source: str = APPROX_SOURCE
+    #: The 前收 the factor was computed against: the exchange's own figure for
+    #: official events (it may differ from STOCK_DAY, check (c)), else ``None``.
+    factor_previous_close: str | None = None
 
     def table_row(self) -> dict[str, Any]:
         """The ``factors_<sym>.csv`` row (spec 1.5 item 4)."""
@@ -167,6 +170,7 @@ def _official(ev: Event, off: OfficialEvent | None, prev_date: pd.Timestamp) -> 
         ev.reason = "no_official_event"
         return
     ev.ref_dec = Decimal(off.reference_price)
+    ev.factor_previous_close = off.previous_close
     ev.f_dec = ev.ref_dec / Decimal(off.previous_close)
     ev.f = float(ev.f_dec)
     ev.ref_est = float(ev.ref_dec)

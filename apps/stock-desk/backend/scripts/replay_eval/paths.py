@@ -73,7 +73,8 @@ def to_dividend_event(ev: Event, symbol: str, as_of: datetime) -> DividendEvent:
         symbol=symbol,
         market="TW",
         ex_date=ev.date.date(),
-        previous_close=Decimal(ev.prev_close_s),
+        # official events carry the exchange's own 前收 (it is what the factor used)
+        previous_close=Decimal(ev.factor_previous_close or ev.prev_close_s),
         reference_price=ev.ref_dec,
         source=EVENT_SOURCE,
         as_of=as_of,
