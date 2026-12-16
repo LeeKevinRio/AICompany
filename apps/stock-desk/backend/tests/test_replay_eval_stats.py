@@ -141,3 +141,34 @@ def test_pooled_p1_averages_common_dates_and_sums_episodes() -> None:
     assert lag1["point_pp_per_year"] == pytest.approx(expected)
     single = compare.pooled_p1({"0050": {1: d1, 2: d1}}, {"0050": {"lag1": 1}}, p)
     assert single["P1"] == {"lag1": 1}
+
+
+def test_m3_short_sample_gives_nan_intervals() -> None:
+    x = np.random.default_rng(3).normal(0, 1, 39)
+    with pytest.raises(ValueError):
+        next(stats.boot_indices(39, 20, 1, 1))
+    pt, lo, hi = stats.bootstrap_mean(x, 20, 50, 1)
+    assert pt == pytest.approx(float(x.mean())) and math.isnan(lo) and math.isnan(hi)
+    assert not math.isnan(stats.bootstrap_mean(np.r_[x, 0.0], 20, 50, 1)[1])  # n == 2 x block
+    out = stats.paired_stat(x, x + 0.1, lambda v: float(v.mean()), 20, 50, 1)
+    assert out[0] == pytest.approx(0.1) and math.isnan(out[1]) and math.isnan(out[2])
+    g = np.arange(39) % 2 == 0
+    assert math.isnan(stats.group_diff_boot(x, g, ~g, 20, 50, 1)[1])
+    assert math.isnan(stats.paired_group_diff_boot(x, g, ~g, g, ~g, 20, 50, 1)[2])
+
+
+def test_m3_p1_marks_the_short_blocks() -> None:
+    delta = np.random.default_rng(4).normal(0, 0.003, 150)
+    out = compare.p1_for_delta(delta, compare.Params(reps=30))
+    assert out["insufficient_sample"]["blocks_without_interval"] == ["block120"]
+    assert all(math.isnan(v) for v in out["ci95_envelope"])
+    assert out["class_envelope"] == "undetermined"
+    assert not math.isnan(out["ci95_by_block"]["block60"][0])
+
+
+def test_l5_round_trip_over_a_missing_return_raises() -> None:
+    days = pd.bdate_range("2024-01-01", periods=3)
+    with pytest.raises(ValueError, match="NaN"):
+        stats.round_trips(
+            pd.Series([1.0, 1.0, 0.0], index=days), pd.Series([0.01, float("nan"), 0.0], index=days)
+        )

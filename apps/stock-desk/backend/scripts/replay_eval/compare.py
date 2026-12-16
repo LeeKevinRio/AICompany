@@ -17,6 +17,7 @@ Everything is ported from the Phase 0 prototype with the arithmetic unchanged:
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -241,14 +242,26 @@ def p1_for_delta(delta: np.ndarray[Any, Any], p: Params) -> dict[str, Any]:
     for b in p.blocks:
         _pt, lo, hi = stats.bootstrap_mean(delta, b, p.reps, p.seed)
         per_block[f"block{b}"] = [lo * PP_PER_YEAR, hi * PP_PER_YEAR]
-    env = [min(x[0] for x in per_block.values()), max(x[1] for x in per_block.values())]
-    return {
+    short = [k for k, x in per_block.items() if math.isnan(x[0]) or math.isnan(x[1])]
+    if short:
+        # qa M3: no envelope from a block too long for the sample.
+        env = [float("nan"), float("nan")]
+    else:
+        env = [min(x[0] for x in per_block.values()), max(x[1] for x in per_block.values())]
+    out: dict[str, Any] = {
         "point_pp_per_year": float(delta.mean() * PP_PER_YEAR),
         "ci95_by_block": per_block,
         "ci95_envelope": env,
         "class_by_block": {k: classify_lag(x[0], x[1], p.delta_pp) for k, x in per_block.items()},
         "class_envelope": classify_lag(env[0], env[1], p.delta_pp),
     }
+    if short:
+        out["insufficient_sample"] = {
+            "days": int(len(delta)),
+            "blocks_without_interval": short,
+            "note": "block length >= n/2 (n < 2 x block): no interval is produced",
+        }
+    return out
 
 
 def p1(
@@ -557,6 +570,8 @@ class VerdictInputs:
     points_by_symbol: dict[str, dict[str, float]]
     s1_point: float | None
     eligible_symbols: list[str] = field(default_factory=list)
+    #: qa M3: some block was too long for the sample, so no envelope exists.
+    insufficient_sample: bool = False
 
 
 def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
@@ -582,6 +597,9 @@ def decide(vi: VerdictInputs, p: Params) -> dict[str, Any]:
         v["withheld"] = "direction_reversed: check code before any category"
     elif vi.delta_identically_zero:
         v["category"] = "identical_positions"
+    elif vi.insufficient_sample:
+        v["category"] = None
+        v["withheld"] = "insufficient_sample: a block length is >= n/2, no interval"
     else:
         lag_keys = list(vi.lag_classes)
         classes = [vi.lag_classes[k] for k in lag_keys]

@@ -180,3 +180,12 @@ def test_t13_gate_failure_and_no_eligible_symbol() -> None:
 def test_t13_s1_flag() -> None:
     v = decide(_vi(lag_classes={"lag1": "improve", "lag2": "improve"}, s1_point=-0.01), P)
     assert v["s1_h20_point_negative"] is True
+
+
+def test_m3_insufficient_sample_withholds_the_category() -> None:
+    v = decide(_vi(insufficient_sample=True), P)
+    assert v["category"] is None and v["withheld"].startswith("insufficient_sample")
+    # premises that need no interval still come first
+    assert decide(_vi(insufficient_sample=True, identical_cards=True), P)["category"] == (
+        "identical_cards"
+    )

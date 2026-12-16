@@ -10,6 +10,12 @@ resampled day indices from it, ``reps`` times ``rng.integers(0, n, n_blocks)``
 from a fresh ``numpy.random.default_rng(seed)``. A *paired* bootstrap applies
 the same index set to A and B, so the common market noise cancels (spec 1.6).
 
+Minimum sample: a block of length ``>= n / 2`` (``n < 2 * block``) makes every
+resample little more than a rotation of the whole series, so the interval
+collapses towards the point estimate and looks deceptively narrow. Every
+bootstrap here then returns a NaN interval (point estimate kept) instead of a
+number; :func:`boot_indices` itself refuses such a request.
+
 Pure numpy / pandas; never imports ``app`` (constraint C2).
 """
 
@@ -29,6 +35,7 @@ Z95 = 1.959963984540054
 FloatArray = npt.NDArray[np.float64]
 BoolArray = npt.NDArray[np.bool_]
 Interval = list[float]
+NAN = float("nan")
 
 
 def wilson(k: int, n: int, z: float = Z95) -> tuple[float, float]:
@@ -42,8 +49,15 @@ def wilson(k: int, n: int, z: float = Z95) -> tuple[float, float]:
     return (centre - half, centre + half)
 
 
+def too_short(n: int, block: int) -> bool:
+    """``True`` when ``n`` days cannot support blocks of ``block`` days (``n < 2 * block``)."""
+    return n < 2 * block
+
+
 def boot_indices(n: int, block: int, reps: int, seed: int) -> Iterator[npt.NDArray[np.int64]]:
     """Circular block bootstrap index sets (``reps`` of them, each length ``n``)."""
+    if too_short(n, block):
+        raise ValueError(f"block length {block} needs at least {2 * block} days, got {n}")
     rng = np.random.default_rng(seed)
     n_blocks = int(math.ceil(n / block))
     base = np.arange(block)
@@ -55,6 +69,8 @@ def boot_indices(n: int, block: int, reps: int, seed: int) -> Iterator[npt.NDArr
 def bootstrap_mean(x: Any, block: int, reps: int, seed: int) -> tuple[float, float, float]:
     """``(mean, lo95, hi95)`` of ``x`` by circular block bootstrap."""
     arr = np.asarray(x, dtype=float)
+    if too_short(len(arr), block):
+        return float(arr.mean()) if len(arr) else NAN, NAN, NAN
     means = np.empty(reps)
     for i, idx in enumerate(boot_indices(len(arr), block, reps, seed)):
         means[i] = arr[idx].mean()
@@ -70,6 +86,8 @@ def paired_stat(
     seed: int,
 ) -> Interval:
     """``[fn(b) - fn(a), lo95, hi95]`` with A and B resampled on the same days."""
+    if too_short(len(a), block):
+        return [float(fn(b) - fn(a)), NAN, NAN]
     vals = np.array([fn(b[i]) - fn(a[i]) for i in boot_indices(len(a), block, reps, seed)])
     return [
         float(fn(b) - fn(a)),
@@ -87,6 +105,8 @@ def group_diff_boot(
     f: FloatArray, g1: BoolArray, g2: BoolArray, block: int, reps: int, seed: int
 ) -> Interval:
     """``[group_diff, lo95, hi95]`` by circular block bootstrap."""
+    if too_short(len(f), block):
+        return [group_diff(f, g1, g2), NAN, NAN]
     vals = np.array(
         [group_diff(f[i], g1[i], g2[i]) for i in boot_indices(len(f), block, reps, seed)]
     )
@@ -112,6 +132,8 @@ def paired_group_diff_boot(
     def stat(i: npt.NDArray[np.int64]) -> float:
         return group_diff(f[i], b1[i], b2[i]) - group_diff(f[i], a1[i], a2[i])
 
+    if too_short(len(f), block):
+        return [stat(np.arange(len(f))), NAN, NAN]
     vals = np.array([stat(i) for i in boot_indices(len(f), block, reps, seed)])
     return [
         stat(np.arange(len(f))),
@@ -138,13 +160,22 @@ def sharpe(x: FloatArray) -> float:
 
 
 def mdd(x: FloatArray) -> float:
-    """Maximum drawdown of the equity curve compounded from daily returns ``x``."""
+    """Maximum drawdown of the equity curve compounded from daily returns ``x``.
+
+    The running peak starts at the first day's equity, not at the starting 1.0,
+    so a loss on the very first day is not counted (ported unchanged from the
+    research prototype to stay bit-identical with Phase 0; qa L1).
+    """
     eq = np.cumprod(1 + x)
     return float((eq / np.maximum.accumulate(eq) - 1).min())
 
 
 def max_drawdown(equity: pd.Series) -> tuple[float, str, str]:
-    """``(max drawdown, peak date, trough date)`` of an equity curve."""
+    """``(max drawdown, peak date, trough date)`` of an equity curve.
+
+    The peak is taken from the first return day on (the curve has no 1.0
+    starting point); see :func:`mdd` (qa L1).
+    """
     peak = equity.cummax()
     dd = equity / peak - 1.0
     trough = dd.idxmin()
@@ -196,6 +227,8 @@ def round_trips(position: pd.Series, gross_ret: pd.Series) -> dict[str, Any]:
             cur = None
     if cur is not None:
         trips.append(cur - 1)
+    if any(math.isnan(t) for t in trips):
+        raise ValueError("a round trip spans a missing return (NaN)")
     arr = np.array(trips)
     wins = arr[arr > 0]
     losses = arr[arr <= 0]
