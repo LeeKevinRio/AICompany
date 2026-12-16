@@ -237,18 +237,25 @@ def v5_reference(raw_dir: Path, tmp_path_factory: pytest.TempPathFactory) -> Pat
     return out / "cards_TAIEX_ref.csv"
 
 
+def _rc130_counts_only_this_run(mp: pytest.MonkeyPatch) -> None:
+    """Make the RC-130 check see only modules loaded after this call.
+
+    Other tests in this process (the full backend suite) may already have
+    imported app.forecast / app.outlook. The real RC-130 check on a fresh
+    process is test_t12_fresh_process_loads_no_direction_modules.
+    """
+    before = set(guard.forbidden_modules_loaded())
+    real = guard.forbidden_modules_loaded
+    mp.setattr(guard, "forbidden_modules_loaded", lambda: sorted(set(real()) - before))
+
+
 @pytest.fixture(scope="module")
 def passed_run(
     raw_dir: Path, v5_reference: Path, tmp_path_factory: pytest.TempPathFactory
 ) -> tuple[int, dict[str, Any], Path]:
     out = tmp_path_factory.mktemp("out")
-    # Other tests in this process may already have imported app.forecast /
-    # app.outlook; only modules this run loads count here. The real RC-130
-    # check on a fresh process is test_t12_fresh_process_loads_no_direction_modules.
-    before = set(guard.forbidden_modules_loaded())
-    real = guard.forbidden_modules_loaded
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(guard, "forbidden_modules_loaded", lambda: sorted(set(real()) - before))
+        _rc130_counts_only_this_run(mp)
         code, result = run.execute(
             _config(raw_dir, out, v5_reference=v5_reference, v5_expected=None)
         )
@@ -286,8 +293,11 @@ def test_end_to_end_all_gates_pass(passed_run: tuple[int, dict[str, Any], Path])
 
 
 def test_end_to_end_gate_failure_voids_the_run(raw_dir: Path, tmp_path: Path) -> None:
-    code, result = run.execute(_config(raw_dir, tmp_path / "o", params=h.FAST))
+    with pytest.MonkeyPatch.context() as mp:
+        _rc130_counts_only_this_run(mp)
+        code, result = run.execute(_config(raw_dir, tmp_path / "o", params=h.FAST))
     assert code == run.EXIT_GATE_FAILED
+    assert result["gates"]["RC130"]["passed"] is True  # only V5 fails here
     assert result["gates"]["V5"]["passed"] is False
     assert result["verdict"]["category"] is None and result["verdict"]["void"] is True
     assert result["void"] is True  # qa N3: the top-level flag, in memory and on disk
