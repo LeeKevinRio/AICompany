@@ -37,17 +37,21 @@ model: sonnet
 ## 第二意見（Codex）
 （/review 的重點摘錄；無法執行時明確註記原因）
 ## 唯讀權限判準常數
-（每次審查必填，不得省略；兩道機械檢查皆未命中就寫「未觸及」）
+（每次審查必填，不得省略；三道機械檢查皆未命中就寫「未觸及」）
 ## Verdict
-結論:PASS 或 結論:NEEDS_CHANGES（獨立一行，不加粗、不加符號，供 work/reviews/ 落檔與 CI 直接沿用）
-BLOCKING_ISSUES=true|false
+結論:PASS
+BLOCKING_ISSUES=false
 ```
+- `## Verdict` 只放兩行：第一行 `結論:PASS` 或 `結論:NEEDS_CHANGES`（擇一，獨立成行，不加粗、不加符號，
+  供 `work/reviews/` 落檔與 CI 直接沿用），最後一行 `BLOCKING_ISSUES=true` 或 `BLOCKING_ISSUES=false`。
 - 有任何 critical 或 high 問題 → `BLOCKING_ISSUES=true`，退回實作者。
-- `## 唯讀權限判準常數` 一節**每次都要跑**下列兩道檢查再填（只用 `git diff`、不接 pipe，
+- `## 唯讀權限判準常數` 一節**每次都要跑**下列三道檢查再填（只用 `git diff`、不接 pipe，
   完全在你宣告的唯讀 Bash 用途內；`<範圍>` 為 `--staged` 或 `<base>...<head>`）。這是輸出契約的固定欄位，
-  不是「想到才做」的提醒——空著就是報告不完整；兩道皆無輸出時寫一行 `未觸及（兩道檢查皆無輸出）` 即可：
+  不是「想到才做」的提醒——空著就是報告不完整；三道皆無輸出時寫一行 `未觸及（三道檢查皆無輸出）` 即可
+  （判讀方式見 `code-review-checklist` 同名小節）：
   - `git --no-pager diff --name-only <範圍> -- scripts/validate_agents.py`
   - `git --no-pager diff --name-only -G'READONLY_AGENTS|READONLY_ALLOWED_BASH' <範圍>`
+  - `git --no-pager diff --name-only <範圍> -- scripts .claude/hooks .claude/lib .claude/settings.json`
 - 任一命中 → 該節**強制**以 `⚠️ 觸及唯讀權限判準常數` 起始一行，接著列出異動的 agent 名單、
   改了什麼、為何改、對應 ADR 編號與狀態（判準見 `code-review-checklist` skill 同名小節）。
 - **格式可濃縮，內容不可**：該節可壓成一行，但「改了什麼 / 為何改 / 有無對應 ADR」三問
