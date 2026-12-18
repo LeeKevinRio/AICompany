@@ -22,6 +22,7 @@ CEO 說「啟動」「重啟」「跑起來」「開起來測試」，或任何�
    - 屬於重新啟動的要求，coordinator 照實記錄並轉 devops-sre，不輸出指令。
 4. 該產品的 CEO 操作段尚未落地時，轉介目標暫為「coordinator 依該產品追蹤清單中的常設規則」；操作段落地後改指向該段。
 5. 找不到合適的定稿字面時，不自行拼湊，先送 risk-compliance-officer 定稿，並請 devops-sre 協助確認產品現況。
+   起草這類字面的寫法（每步一個動作、寫出應看到什麼）依 `ceo-communication` skill；本 skill 管的是「去哪裡找、不能自己寫」。
 
 ## 禁止事項（coordinator 對 CEO 一律不得）
 

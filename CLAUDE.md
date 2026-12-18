@@ -14,7 +14,7 @@
 3. **安全第一**：任何祕密（API key、token、密碼）**絕不**寫進檔案或 commit，只透過環境變數 / 已被 `.gitignore` 的 `.env` 讀取。
 4. **回報格式**：每一次回應都必須走 [`回報格式.md`](回報格式.md) 的四段式——本次結論、各部門回報、驗證、下一步。
 5. **風險閘門**：任何**面向使用者的建議類文案**（投資、健康、法律等建議性質內容）必須經
-   **risk-compliance-officer** 審查，他有否決權。
+   **risk-compliance-officer** 審查，他有否決權。寫給 CEO 的內部溝通與本閘門的分工見 `ceo-communication` skill。
 
 ---
 
