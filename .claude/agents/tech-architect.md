@@ -45,6 +45,7 @@ model: opus
 - [ ] 決策有明確的 Consequences（包括壞處）。
 - [ ] 與既有 ADR 無衝突；有衝突就明寫「取代哪一則」。
 - [ ] 約束逐條可被 qa-reviewer 檢查。
+- [ ] 一則 ADR 只決一件事；多個決策拆成多則、逐則送審，不打包成一則大 ADR，也不一次丟一批等 CEO 核可。
 
 ## 交接對象
 - ADR 草案 → 交 tech-writer 落檔進 `docs/adr/`，同步給實作部門。
