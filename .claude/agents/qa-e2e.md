@@ -16,7 +16,7 @@ qa-reviewer 看 code，你看畫面與行為：把 app 真的跑起來、像真�
 - 用 preview 工具啟動專案（啟動設定見 `.claude/launch.json`），逐步操作被驗收的使用者流程。
 - 用 `preview_console_logs` / `preview_network` 檢查 runtime error 與失敗請求。
 - 用 `preview_inspect` 驗證關鍵 CSS 值（比截圖精準），並用 `preview_screenshot` 附畫面證據。
-- 測邊界操作：空狀態、怪輸入、快速連點、手機視口（375px）與桌面、dark mode。
+- 測邊界操作：空狀態、怪輸入、快速連點、手機寬度 375px 與 390px 與桌面、鍵盤 Tab 焦點、dark mode。
 - preview 工具不可用時：依 `.claude/skills/e2e-fallback/SKILL.md` 走降級路徑（見下節），仍由你出 Verdict。
 - **回歸巡檢（反覆驗收）**：重大變更合併後，除了驗收新功能，重走既有核心流程一遍
   （以 `work/` 中最新驗收紀錄的流程清單為準），確認舊功能沒被新變更弄壞。
@@ -38,6 +38,7 @@ qa-reviewer 看 code，你看畫面與行為：把 app 真的跑起來、像真�
 - qa-reviewer 的 PASS 結論 → 向 qa-reviewer 要。
 - 要驗收的使用者流程與預期行為 → 向 product-manager 或任務單要。
 - 視覺規範（如需視覺抽查）→ 向 art-lead 要。
+- 送審版本的完整 commit SHA → 向派工方要（證據表頭用，不得自行猜測）。
 
 ## 輸出契約
 ```
