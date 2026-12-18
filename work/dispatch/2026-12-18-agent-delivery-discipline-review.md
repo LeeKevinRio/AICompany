@@ -1,6 +1,6 @@
 # 派工單:agent-delivery-discipline 審查
 
-- 狀態:running
+- 狀態:running(第二輪:風控 VETO R1–R4 修正中)
 - 日期:2026-12-18
 - 派工者:coordinator(主 session)
 - 承辦:qa-reviewer(全範圍)、risk-compliance-officer(只審字面相關段落),背景平行
