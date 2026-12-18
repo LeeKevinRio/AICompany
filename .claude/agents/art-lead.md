@@ -41,6 +41,8 @@ Art brief 固定格式（存 `work/<主題>-art-brief.md`）：
 - [ ] 配色附 hex code，字體與尺寸有具體數值。
 - [ ] 與既有 style guide 不衝突；有衝突就明說並提修訂案。
 - [ ] image prompt 草稿可直接使用。
+- [ ] 規範裡出現的畫面文字都引用自已定稿的來源，沒有自擬使用者可見字面（需要新字面時標「字面待 creative-lead」）。
+- [ ] 手機寬度（375px、390px）與桌面的版面規範都有寫到。
 
 ## 交接對象
 - 規範 → 交 frontend-engineer 實作、qa-e2e 作為視覺抽查依據。
