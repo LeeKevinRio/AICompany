@@ -185,12 +185,33 @@ const provenance = { playwrightModule: PW_RESOLVED, chromiumExecutable: EXEC, tr
     return { color: s.color, fontSize: s.fontSize, background: s.backgroundColor };
   });
 
-  // 3. Screenshots: desktop and 375px mobile viewport.
-  await page.screenshot({ path: `${OUT}/desktop.png`, fullPage: true });
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.screenshot({ path: `${OUT}/mobile-375.png`, fullPage: true });
+  // 3. Keyboard focus walk: Tab through the page and record what gets focus,
+  //    so focus order and visibility can be checked (ui-delivery-checklist 3.6).
+  const focusWalk = [];
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.press('Tab');
+    focusWalk.push(await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      return { tag: el.tagName, text: (el.textContent || '').trim().slice(0, 40),
+               outline: `${s.outlineStyle} ${s.outlineWidth}` };
+    }));
+  }
 
-  console.log(JSON.stringify({ provenance, heading, style, consoleErrors, failedRequests }, null, 2));
+  // 4. Screenshots: desktop plus both mainstream phone widths (375px and 390px).
+  await page.screenshot({ path: `${OUT}/desktop.png`, fullPage: true });
+  for (const width of [375, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.screenshot({ path: `${OUT}/mobile-${width}.png`, fullPage: true });
+  }
+
+  // Evidence header fields (ui-delivery-checklist section 7, item 4). The commit
+  // SHA comes from the dispatcher via COMMIT_SHA, never guessed by the runner.
+  const header = { commit: process.env.COMMIT_SHA || 'MISSING', baseUrl: BASE,
+                   browser: 'Chromium', widths: ['desktop', 375, 390], time: new Date().toISOString() };
+
+  console.log(JSON.stringify({ header, provenance, heading, style, focusWalk, consoleErrors, failedRequests }, null, 2));
   await browser.close();
 })();
 ```
@@ -198,7 +219,7 @@ const provenance = { playwrightModule: PW_RESOLVED, chromiumExecutable: EXEC, tr
 執行（環境變數由第 2 節的探測結果填入）：
 
 ```bash
-PW_CHROME=<探測到的 chrome 絕對路徑> OUT_DIR=<scratchpad 目錄> BASE_URL=<應用網址> \
+PW_CHROME=<探測到的 chrome 絕對路徑> OUT_DIR=<scratchpad 目錄> BASE_URL=<應用網址> COMMIT_SHA=<送審 commit 完整 SHA> \
   NODE_PATH=$(npm root -g) node <scratchpad>/runner.js
 ```
 
@@ -224,7 +245,7 @@ PW_CHROME=<探測到的 chrome 絕對路徑> OUT_DIR=<scratchpad 目錄> BASE_UR
 | `preview_start` / `preview_stop` | 第 4 節的專案既有啟動流程 + `browser.launch()` / `browser.close()` |
 | `preview_list` | N/A——降級是單一瀏覽器 session，沒有多實例可列 |
 | `preview_click` / `preview_fill` | `page.click()` / `page.fill()` |
-| `preview_screenshot` | `page.screenshot()`（桌面 + 375px 各一張） |
+| `preview_screenshot` | `page.screenshot()`（桌面 + 375px + 390px 各一張） |
 | `preview_snapshot` | `page.locator(...).ariaSnapshot()` |
 | `preview_eval` | `page.evaluate()`——查非 CSS 的頁面狀態（DOM 屬性、`localStorage`、全域變數）時最好用，別忘了它 |
 | `preview_inspect` | `page.locator(...).evaluate()` 內 `getComputedStyle()` 取實際值 |
@@ -236,7 +257,8 @@ PW_CHROME=<探測到的 chrome 絕對路徑> OUT_DIR=<scratchpad 目錄> BASE_UR
 ## 第 6 節・產出與交件
 
 - 產出物（腳本、截圖、原始輸出）一律放 scratchpad，**不進 repo、不進 commit**。
-- 代跑者交件必附：跑的指令、腳本原文、**未經改寫的 stdout**（含 `provenance` 欄位）、截圖路徑。
+- 代跑者交件必附：跑的指令、腳本原文、**未經改寫的 stdout**（含 `header` 與 `provenance` 欄位）、截圖路徑。
+  `header.commit` 為 `MISSING` 或不是送審版本時，證據不算實機驗證。
   「未經改寫」的**唯一例外**是敏感欄位——依下方〈敏感資料處置〉遮罩後才算數，
   遮罩過的 stdout 仍屬「未經改寫」。兩條規則請一起讀完再動手，別只照第一句做。
 - qa-e2e 收到證據後，**先做下方〈儀器來源查核〉**（兩個判準都過才有東西可判），再開始判讀。
