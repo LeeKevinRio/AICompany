@@ -25,7 +25,7 @@ PACKAGE = BACKEND / "scripts" / "replay_eval"
 VAR_A = PACKAGE / "variants" / "advice_1.1.0_nodiv.yaml"
 VAR_B = PACKAGE / "variants" / "advice_1.1.0_div_asof.yaml"
 COSTS = PACKAGE / "config" / "costs.yaml"
-TEMPLATE_SHA256 = "08548bd0f70ed5adfa3823c52a2ed90414c0c8d6dce10688c0e286b48a210053"
+TEMPLATE_SHA256 = "6d28485facd2084429565418ed25e6a7d9bad4dd03d66c72b69dad403ecc9865"
 
 
 def _csv(tmp_path: Path) -> Path:
@@ -354,7 +354,7 @@ def v5_reference(raw_dir: Path, tmp_path_factory: pytest.TempPathFactory) -> Pat
 
 
 def _official_run(
-    raw_dir: Path, v5_reference: Path, tmp_path: Path, tamper: Any = None
+    raw_dir: Path, v5_reference: Path, tmp_path: Path, tamper: Any = None, **cfg_kw: Any
 ) -> tuple[int, dict[str, Any], Path]:
     csv = h.official_csv(tmp_path / "off", raw_dir)
     record = h.write_provenance(tmp_path / "prov", csv)
@@ -370,6 +370,7 @@ def _official_run(
                 v5_reference=v5_reference,
                 official_events=csv,
                 official_provenance=record,
+                **cfg_kw,
             )
         )
     return code, result, out
@@ -434,6 +435,57 @@ def test_e2e_e_parser_changed_voids_the_run(
     assert "RC2128" in result["verdict"]["failed_gates"]
     assert "per_symbol" not in result and not (out / "cards_0050_A.csv").exists()
     assert result["official_provenance"]["e_parser_review"]["passed"] is False
-    # no approved gate name for RC2128: the approved pending sentence, nothing new
+    # RC-2201: the approved gate name; phase 0 keeps the provisional mark
     summary = (out / "summary.md").read_text(encoding="utf-8")
-    assert summary == report.load_template()["pending"] + "\n"
+    assert summary == "【暫定結果】" + RC2201_RC2128_ONLY
+
+
+# --------------------------------------------------------------------------- RC-2201 samples
+#: RC-2201 rendering of gate_failed with the approved RC2128 name (risk file, verbatim).
+RC2201_RC2128_ONLY = (
+    "這次量測沒有通過事先設定的證交所官方除息資料解析與審查紀錄檢查，結果作廢，"
+    "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
+)
+RC2201_Q2_AND_RC2128 = (
+    "這次量測沒有通過事先設定的除權息與分割資料、證交所官方除息資料解析與審查紀錄檢查，"
+    "結果作廢，不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
+)
+
+
+def _change_parser(prov: Path) -> None:
+    (prov / "parse_twt49u.py").write_text("# changed after review\n", encoding="utf-8")
+
+
+def _assert_void_summary(code: int, result: dict[str, Any], out: Path, expected: str) -> None:
+    assert code == run.EXIT_GATE_FAILED and result["void"] is True
+    assert result["verdict"]["category"] is None and "per_symbol" not in result
+    assert not (out / "cards_0050_A.csv").exists()
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert summary == expected and report.banned_hits(summary) == []
+
+
+def test_e2e_rc2201_sample_i_only_rc2128_fails(
+    raw_dir: Path, v5_reference: Path, tmp_path: Path
+) -> None:
+    """RC-2201 sample (i): only (e) fails; formal phase 1, so no provisional mark."""
+    code, result, out = _official_run(raw_dir, v5_reference, tmp_path, _change_parser, phase=1)
+    failed = [k for k, g in result["gates"].items() if k != "all_passed" and not g["passed"]]
+    assert failed == ["RC2128"]
+    assert result["verdict"]["failed_gates"] == ["RC2128"]
+    _assert_void_summary(code, result, out, RC2201_RC2128_ONLY)
+
+
+def test_e2e_rc2201_sample_ii_q2_and_rc2128_fail(
+    raw_dir: Path, v5_reference: Path, tmp_path: Path
+) -> None:
+    """RC-2201 sample (ii): (e) fails and Q2 fails on a pinned-table mismatch."""
+    pinned = tmp_path / "pinned.csv"
+    pinned.write_text("date,kind,factor,usable\n2001-01-02,div,0.99,true\n", encoding="utf-8")
+    code, result, out = _official_run(
+        raw_dir, v5_reference, tmp_path, _change_parser, phase=1, pinned_factors=pinned
+    )
+    failed = [k for k, g in result["gates"].items() if k != "all_passed" and not g["passed"]]
+    assert failed == ["Q2", "RC2128"]
+    q2 = result["gates"]["Q2"]
+    assert ["2001-01-02", "pinned but no X day in data"] in q2["pinned_table_mismatches"]
+    _assert_void_summary(code, result, out, RC2201_Q2_AND_RC2128)

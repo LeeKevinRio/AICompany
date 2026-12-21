@@ -115,6 +115,8 @@
 防止偷看未來資料
 @@ gate_RC130
 產品預測程式隔離
+@@ gate_RC2128
+證交所官方除息資料解析與審查紀錄
 @@ tail_single_lead
 對照數字（換算每年報酬／最大跌幅）：改前：訊號日收盤成交 {a_lag1_cagr}／{a_lag1_mdd}，次一交易日收盤成交 {a_lag2_cagr}／{a_lag2_mdd}；改後：訊號日收盤成交 {b_lag1_cagr}／{b_lag1_mdd}，次一交易日收盤成交 {b_lag2_cagr}／{b_lag2_mdd}；一直抱著：含息 {bh_tr_cagr}／{bh_tr_mdd}，不含息 {bh_price_cagr}／{bh_price_mdd}。一直抱著只是對照基準，不是建議，而且沒有扣成本。{bh_uncertain}滑價每次 10 bps 時，換算每年報酬：改前 {a_slip_lag1}／{a_slip_lag2}，改後 {b_slip_lag1}／{b_slip_lag2}（訊號日收盤成交／次一交易日收盤成交）。兩個版本有 {days_differ} 個交易日的卡片不同，以互不重疊的樣本計約 {nonoverlap_n} 筆。
 @@ multi_compare_lead
