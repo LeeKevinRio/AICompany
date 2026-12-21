@@ -118,4 +118,4 @@ CEO → product-manager（PRD）→ tech-architect（技術評估 / ADR）
 
 ## TODO（待 CEO 決定）
 
-- [ ] main 上仍有歷史產品碼（`apps/web/`、`work/` 的產品文件、`assets/`）。依「main = 員工線」哲學，建議擇期把它們遷到獨立產品分支後自 main 移除。兩個選項：(1) 遷移後 main 只留員工線，最乾淨但需要一次搬遷；(2) 維持現狀、僅凍結不再新增，成本低但 main 不純。本次擴編任務僅做員工線，未動這些檔案。
+- [x] main 上的歷史產品碼（`apps/web/`、`assets/avatars/`、`work/` 的麻將產品文件、`.claude/launch.json`）已於 2026-12-21 經 CEO 決定自 main 移除；麻將產品的最新版本一直在 `product/mahjongapp`。各產品的啟動設定 `.claude/launch.json` 改由產品線自己維護。
