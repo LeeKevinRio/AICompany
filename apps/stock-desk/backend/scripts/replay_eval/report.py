@@ -68,8 +68,10 @@ BANNED = (
 )
 
 #: Order in which failed gates are named (RC-2072: Q1, Q2, V1-V8, then RC130 by
-#: RC-2106; one name once).
-GATE_NAME_ORDER = ("Q1", "Q2", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "RC130")
+#: RC-2106, then RC2128 by RC-2201; one name once).
+GATE_NAME_ORDER = (
+    "Q1", "Q2", "V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8", "RC130", "RC2128",
+)  # fmt: skip
 #: Typographic minus used by the risk-approved text (e.g. "−2.33", "−27.6%").
 MINUS = "\u2212"
 

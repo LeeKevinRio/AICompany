@@ -32,8 +32,9 @@ from scripts.replay_eval.report import (
 )
 
 #: sha256 of templates/dividend_trial_summary.txt as approved
-#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110, RC-2120..2123, RC-2140/2153).
-TEMPLATE_SHA256 = "08548bd0f70ed5adfa3823c52a2ed90414c0c8d6dce10688c0e286b48a210053"
+#: (final text 3, RC-2070..2072, RC-2082..2088, RC-2106/2110, RC-2120..2123, RC-2140/2153,
+#: RC-2201 gate name for RC2128).
+TEMPLATE_SHA256 = "6d28485facd2084429565418ed25e6a7d9bad4dd03d66c72b69dad403ecc9865"
 MINUS = "−"
 MUST_SAY = (
     "不代表未來",
@@ -596,6 +597,23 @@ def test_t9_unknown_gate_code_renders_pending() -> None:
     ],
 )
 def test_rc2106_rc130_gate_name(failed: list[str], names: str) -> None:
+    assert render_summary(_inputs(failed_gates=failed)) == (
+        f"【暫定結果】這次量測沒有通過事先設定的{names}檢查，結果作廢，"
+        "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("failed", "names"),
+    [
+        (["RC2128"], "證交所官方除息資料解析與審查紀錄"),
+        (["RC2128", "Q2"], "除權息與分割資料、證交所官方除息資料解析與審查紀錄"),
+        (["RC2128", "RC130"], "產品預測程式隔離、證交所官方除息資料解析與審查紀錄"),
+    ],
+)
+def test_rc2201_rc2128_gate_name(failed: list[str], names: str) -> None:
+    """RC-2201: the approved name, named after RC130 (end-to-end in the provenance tests)."""
+    assert report.load_template()["gate_RC2128"] == "證交所官方除息資料解析與審查紀錄"
     assert render_summary(_inputs(failed_gates=failed)) == (
         f"【暫定結果】這次量測沒有通過事先設定的{names}檢查，結果作廢，"
         "不提供類別，也不引用任何報酬數字。修正後會重跑，重跑前後的紀錄都保留。\n"

@@ -16,8 +16,8 @@
 a second pass with ``mkt_approx`` feeds the S6 sensitivity.
 
 Revision 1 R1-1 item 2 (b)-(d) checks of the official table are computed by
-:func:`verify_official`; items (a) and (e) are process checks recorded in the
-manifest, not code.
+:func:`verify_official`; items (a) and (e) are checked by ``provenance.py``
+from the RC-2128 record and folded in by ``run.py``.
 
 This module never imports ``app``; ``paths.py`` wraps the factors into the
 product's ``DividendEvent`` so the B path is restored by ``back_adjust_bars``.
@@ -262,10 +262,10 @@ def verify_official(
         "previous_close_mismatches": prev_mismatch,
         "unusable_factors": unusable,
         "usable": not (missing or extra or duplicated or prev_mismatch or unusable),
-        "process_checks_not_in_code": [
-            "(a) raw response archived with sha256, fetch date and URL",
-            "(e) parser reviewed by qa",
-        ],
+        "checked_elsewhere": {
+            "(a) raw response archived with sha256, fetch date and URL": "raw_files_a",
+            "(e) parser reviewed by qa": "gate RC2128",
+        },
     }
 
 
