@@ -9,6 +9,7 @@ column exactly like STOCK_DAY.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -159,3 +160,72 @@ def replayer(symbol: str = "0050") -> ra.Replayer:
 
 def card_dict(frame: pd.DataFrame, d: pd.Timestamp) -> dict[str, Any]:
     return dict(frame.loc[d])
+
+
+# --------------------------------------------------------------------------- RC-2128
+REVIEW_PASS = "## Verdict\nPASS\nBLOCKING_ISSUES=false\n"
+
+
+def sha256_of(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def official_csv(root: Path, raw: Path, symbol: str = "0050", ratio: float = 0.96) -> Path:
+    """An ``--official-events`` CSV passing checks (b)-(d) for the synthetic cache."""
+    st, _ = load(raw, symbol)
+    rows = ["symbol,ex_date,previous_close,reference_price"]
+    flags, dates, closes = list(st["x_flag"]), list(st["date"]), list(st["close_s"])
+    for i, flag in enumerate(flags):
+        if flag and i > 0:
+            prev = closes[i - 1]
+            rows.append(f"{symbol},{dates[i].date()},{prev},{float(prev) * ratio:.2f}")
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / "official_factors.csv"
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return path
+
+
+def write_provenance(
+    root: Path,
+    events_csv: Path,
+    symbols: Sequence[str] = ("0050",),
+    verdict: str = REVIEW_PASS,
+    conclusion: str = "PASS",
+    **raw_overrides: Any,
+) -> Path:
+    """A fake archived response, parser, qa review and RC-2128 record under ``root``."""
+    (root / "raw").mkdir(parents=True, exist_ok=True)
+    raw = root / "raw" / "req01_TWT49U.json"
+    raw.write_bytes(b'{"stat": "OK", "data": []}')
+    parser = root / "parse_twt49u.py"
+    parser.write_text("# fake parser for the tests\n", encoding="utf-8")
+    parser_sha = sha256_of(parser)
+    review = root / "review.md"
+    review.write_text(
+        f"## Summary\nparse_twt49u.py sha256 {parser_sha}\n\n{verdict}", encoding="utf-8"
+    )
+    entry: dict[str, Any] = {
+        "path": "raw/req01_TWT49U.json",
+        "sha256": sha256_of(raw),
+        "bytes": raw.stat().st_size,
+        "url": "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20200101&response=json",
+        "fetched_utc": "2026-12-20T01:00:00Z",
+        "http_status": 200,
+        "symbols": list(symbols),
+    }
+    entry.update(raw_overrides)
+    record = {
+        "schema": "replay_eval.official_provenance/1",
+        "raw_files": [entry],
+        "events_csv": {"path": str(events_csv), "sha256": sha256_of(events_csv)},
+        "parser": {"path": "parse_twt49u.py", "sha256": parser_sha},
+        "review": {
+            "path": "review.md",
+            "sha256": sha256_of(review),
+            "parser_sha256": parser_sha,
+            "conclusion": conclusion,
+        },
+    }
+    path = root / "official_provenance.json"
+    path.write_text(json.dumps(record, indent=1), encoding="utf-8")
+    return path

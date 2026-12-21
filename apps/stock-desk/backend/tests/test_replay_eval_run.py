@@ -292,6 +292,17 @@ def test_end_to_end_all_gates_pass(passed_run: tuple[int, dict[str, Any], Path])
     assert result["gates"]["V8"]["leaky_factors"]
 
 
+def test_rc2128_not_applied_without_official_factors(
+    passed_run: tuple[int, dict[str, Any], Path],
+) -> None:
+    """mkt_approx: no provenance record is needed, read or reported (RC-2128 is official-only)."""
+    _code, result, out = passed_run
+    assert "RC2128" not in result["gates"] and "official_provenance" not in result
+    assert "official_check" not in result["gates"]["Q2"]
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["official_provenance"] is None
+
+
 def test_end_to_end_gate_failure_voids_the_run(raw_dir: Path, tmp_path: Path) -> None:
     with pytest.MonkeyPatch.context() as mp:
         _rc130_counts_only_this_run(mp)
@@ -483,9 +494,12 @@ def test_n10_official_source_with_unusable_data_end_to_end(
                 v5_reference=v5_reference,
                 factor_source="official",
                 official_events=csv,
+                official_provenance=h.write_provenance(tmp_path / "prov", csv),
             )
         )
     assert code == run.EXIT_OK
+    assert result["gates"]["RC2128"]["passed"] is True  # only (c) fails here
+    assert result["gates"]["Q2"]["official_check"]["raw_files_a"]["passed"] is True
     assert result["gates"]["Q2"]["official_check"]["usable"] is False
     assert result["pooled"]["exclusion_reasons"] == {"0050": ["official_factors_unusable"]}
     assert result["pooled"]["P1"] is None and result["verdict"]["category"] is None

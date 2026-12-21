@@ -13,7 +13,13 @@ Run from ``apps/stock-desk/backend`` (C4: ``-m``, not ``-I path/run.py``)::
 Exit codes: 0 = done, all gates passed; 2 = a gate failed (``result.json`` still
 holds the gates and reasons) or RC-130 module check failed; 1 = program error;
 3 = precondition refused (``product_ref`` other than HEAD, dirty backend tree,
-bad ``--out-dir``; nothing is written).
+bad ``--out-dir``, official factors without a well-formed
+``--official-provenance`` record; nothing is written).
+
+Official factors (``--factor-source official`` / ``both``) need the RC-2128
+provenance record (``provenance.py``): check (a) failing for a symbol makes its
+official data unusable (the existing ``official_factors_unusable`` exclusion);
+check (e) failing is gate ``RC2128`` and voids the run.
 
 Preconditions (first version, tech-architect R1/R2): every variant's
 ``product_ref`` must resolve to HEAD, and ``git status --porcelain`` of the
@@ -43,7 +49,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from scripts.replay_eval import guard, stats
+from scripts.replay_eval import guard, provenance, stats
 from scripts.replay_eval.variants import Variant, VariantError, check_pair, parse_variant
 
 EXIT_OK = 0
@@ -96,6 +102,8 @@ class RunConfig:
         default_factory=lambda: {"reviewed": False, "rerun": False, "reviewers": 0}
     )
     direction_reversed_checked: bool = False
+    #: RC-2128 provenance record of the official table (official / both only).
+    official_provenance: Path | None = None
     today: pd.Timestamp = field(default_factory=lambda: pd.Timestamp(date.today()))
 
 
@@ -258,6 +266,12 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         extra_specs.append(dataclasses.replace(b, name="B_approx", events_key="approx"))
     all_specs = main_specs + tuple(extra_specs)
     v8_specs = main_specs
+    # RC-2128 (a) / (e): verified once per run, before any symbol is replayed
+    prov_doc = (
+        provenance.verify(cfg.official_provenance, cfg.official_events, cfg.symbols)
+        if main_source == "official"
+        else None
+    )
     if two and main_source == "official":
         v8_specs = (main_specs[0], dataclasses.replace(main_specs[1], events_key="approx"))
 
@@ -293,6 +307,12 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
             if main_source == "official"
             else None
         )
+        if off_check is not None and prov_doc is not None:
+            # RC-2128 item 3: (a) failing makes the symbol's official data unusable
+            a_sym = prov_doc["a_symbols"][sym]
+            off_check["usable_b_to_d"] = off_check["usable"]
+            off_check["raw_files_a"] = a_sym
+            off_check["usable"] = bool(off_check["usable"] and a_sym["passed"])
         g["Q2"] = checks.gate_q2(events, st, pinned, off_check)
         g["V1"] = checks.gate_v1(full.v1_checked)
         card_days = list(full.cards["A"].index)
@@ -356,6 +376,8 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
             gates["V5"] = v5
         elif any(key in g for g in sym_gates.values()):
             gates[key] = _gate_block(sym_gates, key)
+    if prov_doc is not None:  # RC-2128 item 3: (e) failing voids the whole run
+        gates["RC2128"] = prov_doc["e_parser_review"]
     gates["all_passed"] = all(gates[k]["passed"] for k in gates if k != "all_passed")
     failed = [k for k in gates if k != "all_passed" and not gates[k]["passed"]]
 
@@ -372,6 +394,8 @@ def execute(cfg: RunConfig) -> tuple[int, dict[str, Any]]:
         "gates": gates,
         "manifest": manifest,
     }
+    if prov_doc is not None:
+        result["official_provenance"] = prov_doc
     run_info = {
         **cfg.review,
         "fee_verified": costs_verified(cfg.costs),
@@ -710,6 +734,11 @@ def build_manifest(
             if cfg.official_events
             else None
         ),
+        "official_provenance": (
+            {"path": str(cfg.official_provenance), "sha256": sha256_file(cfg.official_provenance)}
+            if cfg.official_provenance is not None and cfg.official_provenance.is_file()
+            else None
+        ),
         "pinned_factors": (
             {"path": str(cfg.pinned_factors), "sha256": sha256_file(cfg.pinned_factors)}
             if cfg.pinned_factors
@@ -762,6 +791,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--factor-source", choices=("mkt_approx", "official", "both"), default="mkt_approx"
     )
     ap.add_argument("--official-events", type=Path)
+    ap.add_argument(
+        "--official-provenance",
+        type=Path,
+        help="RC-2128 record of the official raw files, parser and qa review (YAML / JSON)",
+    )
     ap.add_argument("--pinned-factors", type=Path, help="pre-registered factor table checked by Q2")
     ap.add_argument("--costs", type=Path, required=True)
     ap.add_argument("--horizons", nargs="+", type=int, default=[5, 20, 60])
@@ -794,8 +828,15 @@ def config_from_args(args: argparse.Namespace) -> RunConfig:
 
     if args.target != "advice_card":
         raise Refused(f"target {args.target} is deferred in this version (spec 3.5 item 7)")
-    if args.factor_source in ("official", "both") and args.official_events is None:
-        raise Refused("--factor-source official/both needs --official-events")
+    if args.factor_source in ("official", "both"):
+        if args.official_events is None:
+            raise Refused("--factor-source official/both needs --official-events")
+        if args.official_provenance is None:
+            raise Refused("--factor-source official/both needs --official-provenance (RC-2128)")
+        try:
+            provenance.load_provenance(args.official_provenance)
+        except provenance.ProvenanceError as exc:
+            raise Refused(f"--official-provenance: {exc}") from exc
     if sorted(args.exec) != ["lag1", "lag2"]:
         raise Refused("both execution lags are required (spec 1.4.3: never quote one end only)")
     check_out_dir(args.out_dir)
@@ -851,6 +892,9 @@ def config_from_args(args: argparse.Namespace) -> RunConfig:
             "reviewers": int(args.reviewers),
         },
         direction_reversed_checked=bool(args.direction_reversed_checked),
+        official_provenance=(
+            args.official_provenance.resolve() if args.official_provenance else None
+        ),
     )
 
 
