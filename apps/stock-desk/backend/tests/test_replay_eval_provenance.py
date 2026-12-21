@@ -256,6 +256,40 @@ def test_yaml_record_and_unquoted_symbol(tmp_path: Path) -> None:
         provenance.load_provenance(yaml_record)
 
 
+@pytest.mark.parametrize(
+    "dup",
+    [
+        lambda t: t.replace('"schema": ', '"schema": "x", "schema": ', 1),  # top level
+        lambda t: t.replace('"sha256": ', '"sha256": "' + "0" * 64 + '", "sha256": ', 1),
+        lambda t: t.replace('"conclusion": ', '"conclusion": "PASS", "conclusion": ', 1),
+    ],
+    ids=["top", "raw_file", "review"],
+)
+def test_duplicate_keys_are_refused(
+    tmp_path: Path, dup: Any, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """qa L4: a repeated key is refused instead of silently keeping the last value."""
+    record, csv = _record(tmp_path)
+    text = record.read_text(encoding="utf-8")
+    record.write_text(dup(text), encoding="utf-8")
+    assert record.read_text(encoding="utf-8") != text
+    with pytest.raises(provenance.ProvenanceError, match="duplicate key"):
+        provenance.load_provenance(record)
+    official = ["--factor-source", "official", "--official-events", str(csv)]
+    argv = _argv(tmp_path, *official, "--official-provenance", str(record))
+    capsys.readouterr()
+    assert run.main(argv) == run.EXIT_REFUSED
+    assert "duplicate key" in capsys.readouterr().err
+    assert not (tmp_path / "o").exists()
+
+
+def test_duplicate_key_through_a_yaml_merge_is_refused(tmp_path: Path) -> None:
+    record = tmp_path / "r.yaml"
+    record.write_text("a: &x {k: 1}\nb:\n  <<: *x\n  k: 2\n", encoding="utf-8")
+    with pytest.raises(provenance.ProvenanceError, match="duplicate key"):
+        provenance.load_provenance(record)
+
+
 # --------------------------------------------------------------------------- CLI
 def _argv(tmp_path: Path, *extra: str) -> list[str]:
     return [

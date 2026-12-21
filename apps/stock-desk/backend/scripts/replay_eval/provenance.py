@@ -21,8 +21,9 @@ that used to be process checks only, from a provenance record given with
 
 Structural problems of the record itself (not a mapping, a missing or mistyped
 field) raise :class:`ProvenanceError`; ``run.py`` refuses such a record before
-anything runs (exit code 3). Relative paths in the record are resolved against
-the record's own directory.
+anything runs (exit code 3); so does a repeated key anywhere in the record.
+Relative paths in the record are resolved against the record's own directory;
+they are not confined to it -- what is trusted is the sha256, not the path.
 
 Never imports ``app``; never touches the network.
 """
@@ -168,13 +169,36 @@ def _raw(doc: Any, where: str) -> RawFile:
     )
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """``SafeLoader`` that refuses a mapping with a repeated key (qa L4).
+
+    Plain ``safe_load`` silently keeps the last value, so a record could show
+    one sha256 to a reader and use another.
+    """
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        self.flatten_mapping(node)  # "<<" merges count too: a merged key may not be overridden
+        seen: set[Any] = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"found duplicate key {key!r}",
+                    key_node.start_mark,
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def load_provenance(path: Path) -> Provenance:
     """Parse a provenance record (raises :class:`ProvenanceError`)."""
     if not path.is_file():
         raise ProvenanceError(f"provenance record not found: {path}")
     data = path.read_bytes()
     try:
-        doc = yaml.safe_load(data.decode("utf-8"))
+        doc = yaml.load(data.decode("utf-8"), Loader=_UniqueKeyLoader)
     except (UnicodeDecodeError, yaml.YAMLError) as exc:
         raise ProvenanceError(f"{path.name}: not valid YAML / JSON: {exc}") from exc
     top = _mapping(doc, _TOP_KEYS, path.name)
