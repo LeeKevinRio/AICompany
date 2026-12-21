@@ -13,7 +13,7 @@ qa-reviewer 看 code，你看畫面與行為：把 app 真的跑起來、像真�
 
 ## 職責範圍
 做什麼：
-- 用 preview 工具啟動專案（啟動設定見 `.claude/launch.json`），逐步操作被驗收的使用者流程。
+- 用 preview 工具啟動專案（啟動設定見該產品線的 `.claude/launch.json`，main 不放此檔），逐步操作被驗收的使用者流程。
 - 用 `preview_console_logs` / `preview_network` 檢查 runtime error 與失敗請求。
 - 用 `preview_inspect` 驗證關鍵 CSS 值（比截圖精準），並用 `preview_screenshot` 附畫面證據。
 - 測邊界操作：空狀態、怪輸入、快速連點、手機寬度 375px 與 390px 與桌面、鍵盤 Tab 焦點、dark mode。
