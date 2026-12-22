@@ -1,0 +1,45 @@
+# official_provenance 草稿（RC-2128 (a)、(e)）
+# review 區塊待 qa 出具 (e) 審查紀錄後由 data-engineer 回填（目前 path/sha256/parser_sha256 為佔位值，conclusion 為 "PENDING"）。
+# 本檔只涵蓋 2016-2019 年（四個 HTTP 200 回應）；2020-2026 尚未取得，不可視為完整。
+# 12-19 的 307 擋頁與 2026-12-22 的 req06 307 擋頁只留在 MANIFEST.md，不列入 raw_files。
+schema: "replay_eval.official_provenance/1"
+raw_files:
+  - path: "raw/req02_TWT49U_20160101-20161231.json"
+    sha256: "dfe901d7c04a0307af85926b9af299942303a0b94157e7ce9f6606e350e2fd49"
+    bytes: 144938
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20160101&endDate=20161231&response=json"
+    fetched_utc: "2026-12-22T01:31:11Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req03_TWT49U_20170101-20171231.json"
+    sha256: "de70dc542b8060ee5ca233940a63c20f6be1a8cadd0708d306513d6da5fa295d"
+    bytes: 154193
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20170101&endDate=20171231&response=json"
+    fetched_utc: "2026-12-22T01:31:38Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req04_TWT49U_20180101-20181231.json"
+    sha256: "545970ec1cbac87c38e05f1cd025e2682053c8de4bb8885ff09da4ada62a840a"
+    bytes: 162105
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20180101&endDate=20181231&response=json"
+    fetched_utc: "2026-12-22T01:31:51Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req05_TWT49U_20190101-20191231.json"
+    sha256: "a57a38ff0c543ac32d42358005328764e9a8b422f4277f36ccb4180832fb9451"
+    bytes: 172570
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20190101&endDate=20191231&response=json"
+    fetched_utc: "2026-12-22T01:32:08Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+events_csv:
+  path: "official_factors.csv"
+  sha256: "dbe4481f6b5b1c560927ede5cc015b2286f584a2831532ea711b87e8ea95736d"
+parser:
+  path: "parse_twt49u.py"
+  sha256: "3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2"
+review:
+  path: "PENDING_review.md"
+  sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+  parser_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+  conclusion: "PENDING"
