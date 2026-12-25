@@ -6,7 +6,7 @@
 - 資料宣告：`work/research/2026-12-25-Phase1資料宣告-coordinator.md`（qa 核對 manifest `raw_files_sha256` 與宣告清單 425 列相符）。
 
 ## RC-2220 條件 1 對應欄位（與追蹤清單該列逐字相同）
-manifest commit＝`33c09b93`；範本 sha256＝`6d28485facd2084429565418ed25e6a7d9bad4dd03d66c72b69dad403ecc9865`；parse_twt49u.py sha256＝`3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2`；events_csv sha256＝`18dedf8670e89999cbe315997fc28178a3c89f0947e5810faaf1fbad4bf17115`；獨立重現＝`work/research/2026-12-16-預測準確度盤點/data/raw/official/repro_e_qa-automation.md`；逐標的抽查＝`work/reviews/2026-12-25-官方除權息逐標的抽查-qa.md`；風控 APPROVE 編號＝待風控裁示；預定轉出日＝風控 APPROVE 且核定裁示存檔當日
+manifest commit＝`33c09b938b31138ebb1998c8243598781536aa32`；範本 sha256＝`6d28485facd2084429565418ed25e6a7d9bad4dd03d66c72b69dad403ecc9865`；parse_twt49u.py sha256＝`3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2`；events_csv sha256＝`18dedf8670e89999cbe315997fc28178a3c89f0947e5810faaf1fbad4bf17115`；獨立重現＝`work/research/2026-12-16-預測準確度盤點/data/raw/official/repro_e_qa-automation.md`；逐標的抽查＝`work/reviews/2026-12-25-官方除權息逐標的抽查-qa.md`；風控 APPROVE 編號＝RC-2240；預定轉出日＝2026-12-25
 
 ## 附件
 - summary 原文：`run2-reviewed/summary.md`（run1 版僅審查狀態不同）
