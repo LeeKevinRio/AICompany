@@ -1,5 +1,5 @@
 # official_provenance 草稿（RC-2128 (a)、(e)）
-# review 區塊待 qa 出具 (e) 審查紀錄後由 data-engineer 回填（目前 path/sha256/parser_sha256 為佔位值，conclusion 為 "PENDING"）。
+# review 區塊已於 2026-12-25 由 data-engineer 依 qa 的 (e) 審查紀錄回填。
 # 本檔涵蓋 2016-2026 年（十一個 HTTP 200 回應）；2026 年區間抓取於 2026-12-25，其後才公布的事件不在內。
 # 12-19 的 307 擋頁與 2026-12-22 的 req06 307 擋頁只留在 MANIFEST.md，不列入 raw_files。
 schema: "replay_eval.official_provenance/1"
@@ -88,7 +88,7 @@ parser:
   path: "parse_twt49u.py"
   sha256: "3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2"
 review:
-  path: "PENDING_review.md"
-  sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-  parser_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
-  conclusion: "PENDING"
+  path: "../../../../../reviews/2026-12-25-官方除權息解析程式e審查紀錄-qa.md"
+  sha256: "e2b5e04cb5aaaddf6a1e048bddca7f70c7853999d326473d5df4ed729efcff49"
+  parser_sha256: "3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2"
+  conclusion: "PASS"
