@@ -1,6 +1,6 @@
 # official_provenance 草稿（RC-2128 (a)、(e)）
 # review 區塊待 qa 出具 (e) 審查紀錄後由 data-engineer 回填（目前 path/sha256/parser_sha256 為佔位值，conclusion 為 "PENDING"）。
-# 本檔只涵蓋 2016-2019 年（四個 HTTP 200 回應）；2020-2026 尚未取得，不可視為完整。
+# 本檔涵蓋 2016-2026 年（十一個 HTTP 200 回應）；2026 年區間抓取於 2026-12-25，其後才公布的事件不在內。
 # 12-19 的 307 擋頁與 2026-12-22 的 req06 307 擋頁只留在 MANIFEST.md，不列入 raw_files。
 schema: "replay_eval.official_provenance/1"
 raw_files:
@@ -32,9 +32,58 @@ raw_files:
     fetched_utc: "2026-12-22T01:32:08Z"
     http_status: 200
     symbols: ["0050", "2330"]
+  - path: "raw/req07_TWT49U_20200101-20201231.json"
+    sha256: "76b7223a22fb51170896f1e73bfee1ca1725f7d1bf5f5a84f6aad421febc76d3"
+    bytes: 174294
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20200101&endDate=20201231&response=json"
+    fetched_utc: "2026-12-25T01:38:10Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req08_TWT49U_20210101-20211231.json"
+    sha256: "48a41aa189a3e5d3cf32dfababa5ff3b0bcbe41b2de94768bd4fd7241d53409b"
+    bytes: 191532
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20210101&endDate=20211231&response=json"
+    fetched_utc: "2026-12-25T01:38:42Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req09_TWT49U_20220101-20221231.json"
+    sha256: "86582fffdee1469f3168fcabbd1bfd629a4c423e1a64c80ac76a7aac14fdce05"
+    bytes: 202115
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20220101&endDate=20221231&response=json"
+    fetched_utc: "2026-12-25T01:39:13Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req10_TWT49U_20230101-20231231.json"
+    sha256: "06c38f82c0e56ab115dad8eb92fadfdbfbb4b5bdf6012555a4361c0ad68221ae"
+    bytes: 214658
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20230101&endDate=20231231&response=json"
+    fetched_utc: "2026-12-25T01:39:46Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req11_TWT49U_20240101-20241231.json"
+    sha256: "4d0856328accdf031952ba9c4e6285491a531286f999c6c9e21ef44c7e11fec7"
+    bytes: 234970
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20240101&endDate=20241231&response=json"
+    fetched_utc: "2026-12-25T01:40:18Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req12_TWT49U_20250101-20251231.json"
+    sha256: "15d387dc94a6e85cc2edd835dc6987a830eb7a33a4fe924b8be141f0d5c72d79"
+    bytes: 267698
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20250101&endDate=20251231&response=json"
+    fetched_utc: "2026-12-25T01:40:49Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
+  - path: "raw/req13_TWT49U_20260101-20261231.json"
+    sha256: "52515985a3df2c5b0d2f7ef1b182a265376228c3c927ef643deddfd3aeef1146"
+    bytes: 296173
+    url: "https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20260101&endDate=20261231&response=json"
+    fetched_utc: "2026-12-25T01:41:21Z"
+    http_status: 200
+    symbols: ["0050", "2330"]
 events_csv:
   path: "official_factors.csv"
-  sha256: "dbe4481f6b5b1c560927ede5cc015b2286f584a2831532ea711b87e8ea95736d"
+  sha256: "18dedf8670e89999cbe315997fc28178a3c89f0947e5810faaf1fbad4bf17115"
 parser:
   path: "parse_twt49u.py"
   sha256: "3bac2dd67e3197b1767e31fa8a25c2a2a7a07463e9198ccee98699f2a11de3a2"
