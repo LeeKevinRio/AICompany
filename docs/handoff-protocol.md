@@ -64,6 +64,8 @@ stateDiagram-v2
     done --> [*] : CEO 驗收
 ```
 
+> 個人使用產品線的 qa-e2e 適用範圍有例外，見 `CLAUDE.md` §2「個人使用產品線的簡化」。
+
 | 狀態 | 意義 | 誰能推進 |
 | --- | --- | --- |
 | `draft` | 想法進來，還沒規格化 | product-manager |
