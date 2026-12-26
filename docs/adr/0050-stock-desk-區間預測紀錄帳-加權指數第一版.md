@@ -1,8 +1,8 @@
 # ADR-0050：stock-desk 區間預測紀錄帳——加權指數第一版
 
-- 狀態：proposed
+- 狀態：accepted（2026-12-26 CEO 核可；範圍以文末「補充」節為準）
 - 日期：2026-12-26
-- 決策者：tech-architect（草案）；待 CEO 核可
+- 決策者：tech-architect（草案）；CEO 2026-12-26 核可（AskUserQuestion「每日紀錄」題，選「同意開發」；[追蹤] 同日列）
 - 適用範圍：僅 product/stock-desk。只做加權指數；只記錄與對答案；不上畫面。
 - 來源：`work/research/2026-12-26-區間預測規格-quant.md` A.2、A.3、D、F 節
 - 與既有 ADR 的關係：
