@@ -279,7 +279,6 @@ def _jump(factor: str) -> Callable[[list[PriceBar]], None]:
 @pytest.mark.parametrize(
     ("change", "reason"),
     [
-        (_demo_bar, "demo_data"),
         (_set_close(200, "0"), "nonpositive_close"),
         (_set_close(200, "-5"), "nonpositive_close"),
         (_gap_over_twenty_days, "date_gap"),
@@ -289,7 +288,7 @@ def _jump(factor: str) -> Callable[[list[PriceBar]], None]:
         (_short_cache, "history_incomplete"),
     ],
 )
-def test_bad_input_neither_records_nor_settles(
+def test_bad_input_outside_the_window_records_nothing_but_still_settles(
     world: World,
     caplog: pytest.LogCaptureFixture,
     change: Callable[[list[PriceBar]], None],
@@ -302,9 +301,24 @@ def test_bad_input_neither_records_nor_settles(
         result = world.run(at(D6, 17, 10))
     assert (result.outcome, result.reason) == ("data_quality_failed", reason)
     assert world.count(RECORDS) == 3
-    assert world.count(OUTCOMES) == 0
+    assert (
+        world.rows(f"SELECT due_date, void_reason FROM {OUTCOMES}") == [(D5.isoformat(), None)] * 3
+    )
+    assert world.rows(
+        "SELECT records_written, outcomes_written FROM return_range_run ORDER BY run_id"
+    ) == [(3, 0), (0, 3)]
     [line] = [r for r in caplog.records if "return range run" in r.getMessage()]
     assert line.levelno == logging.WARNING
+
+
+def test_demo_data_neither_records_nor_settles(world: World) -> None:
+    world.run()
+    world.extend("36200", "36300", "36400", "36500", "36600", "36700")
+    _demo_bar(world.bars)
+    result = world.run(at(D6, 17, 10))
+    assert (result.outcome, result.reason) == ("data_quality_failed", "demo_data")
+    assert world.count(RECORDS) == 3
+    assert world.count(OUTCOMES) == 0
 
 
 def test_twenty_three_missing_sessions_are_allowed_and_recorded(world: World) -> None:
@@ -466,11 +480,118 @@ def test_a_vanished_origin_is_void_on_day_thirty(world: World) -> None:
     assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [("origin_missing",)] * 3
 
 
-def test_a_series_that_stopped_is_void_on_day_thirty(world: World) -> None:
+def test_an_origin_that_is_no_longer_final_is_a_bad_bar(world: World) -> None:
     world.run()
-    assert world.run(at(LAST + timedelta(days=29), 17, 10)).outcomes_written == 0
-    assert world.run(at(LAST + timedelta(days=30), 17, 10)).outcomes_written == 3
-    assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [("data_gap",)] * 3
+    world.bars[-1] = bar(LAST, "36102.06", as_of=at(LAST, 14))
+    world.bars += [bar(day, "36200") for day in weekdays_after(LAST, 25)]
+    world.run(at(LAST + timedelta(days=30), 17, 10))
+    assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [("bad_bar",)] * 3
+
+
+def test_a_series_that_stopped_is_never_void_and_settles_once_it_resumes(world: World) -> None:
+    world.run()
+    for days in (29, 30, 40):  # off for weeks, then the source fails and an old cache is used
+        assert world.run(at(LAST + timedelta(days=days), 17, 10)).outcomes_written == 0
+    world.bars += [bar(day, "36200") for day in weekdays_after(LAST, 30)]
+    assert world.run(at(LAST + timedelta(days=41), 17, 10)).outcomes_written == 3
+    assert (
+        world.rows(f"SELECT due_date, void_reason FROM {OUTCOMES}") == [(D5.isoformat(), None)] * 3
+    )
+
+
+def test_a_void_needs_bars_that_reach_day_thirty(world: World) -> None:
+    world.run()
+    world.sessions.add(D3)
+    days = [day for day in weekdays_after(LAST, 30) if day != D3]
+    day_30 = LAST + timedelta(days=30)
+    world.bars += [bar(day, "36200") for day in days if day < day_30]
+    assert world.run(at(day_30 + timedelta(days=10), 17, 10)).outcomes_written == 0
+    assert day_30 in days
+    world.bars.append(bar(day_30, "36200"))
+    world.run(at(day_30 + timedelta(days=10), 20, 10))
+    assert (
+        world.rows(f"SELECT void_reason FROM {OUTCOMES} WHERE record_id <= 3")
+        == [("data_gap",)] * 3
+    )
+
+
+def test_a_cache_that_starts_after_the_origin_voids_nothing(world: World) -> None:
+    world.run()
+    late = [bar(day, "36200") for day in weekdays_after(LAST, 25)]
+    world.bars = late
+    result = world.run(at(LAST + timedelta(days=30), 17, 10))
+    assert (result.outcome, result.outcomes_written) == ("data_quality_failed", 0)
+    world.bars = [*official_bars(), *late]
+    assert world.run(at(LAST + timedelta(days=30), 20, 10)).outcomes_written == 3
+    assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [(None,)] * 3
+
+
+@pytest.mark.parametrize(
+    ("day", "close"),
+    [
+        (LAST, "0"),  # the origin itself
+        (D3, "0"),
+        (D3, "-5"),
+        (D3, "NaN"),
+        (D3, "Infinity"),
+        (D3, "41000"),  # up more than 0.11 in log terms
+        (D3, "32000"),  # down more than 0.11
+        (D5, "0"),  # the due close
+    ],
+)
+def test_a_bad_close_in_the_window_waits_then_voids_on_day_thirty(
+    world: World, day: date, close: str
+) -> None:
+    world.run()
+    world.bars += [bar(d, "36200") for d in weekdays_after(LAST, 25)]
+    [index] = [i for i, b in enumerate(world.bars) if b.date == day]
+    # The model refuses a non-finite close, so set it past the validation.
+    world.bars[index] = world.bars[index].model_copy(update={"close": Decimal(close)})
+
+    for days, written in ((29, 0), (30, 3)):
+        result = world.run(at(LAST + timedelta(days=days), 17, 10))
+        assert result.outcome == "data_quality_failed"
+        assert (result.records_written, result.outcomes_written) == (0, written)
+    assert (
+        world.rows(f"SELECT void_reason, due_date, realised_logret FROM {OUTCOMES}")
+        == [("bad_bar", None, None)] * 3
+    )
+
+
+def test_a_bad_close_that_is_corrected_in_time_settles(world: World) -> None:
+    world.run()
+    world.extend("36200", "36300", "0", "36500", "36600", "36700")
+    assert world.run(at(D6, 17, 10)).outcomes_written == 0
+    world.bars[-4] = bar(D3, "36400")
+    assert world.run(at(D6, 20, 10)).outcomes_written == 3
+    assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [(None,)] * 3
+
+
+def test_a_bad_close_right_after_the_due_day_does_not_stop_settling(world: World) -> None:
+    world.run()
+    world.extend("36200", "36300", "36400", "36500", "36600", "0")
+    result = world.run(at(D6, 17, 10))
+    assert (result.outcome, result.records_written, result.outcomes_written) == (
+        "data_quality_failed",
+        0,
+        3,
+    )
+    assert (
+        world.rows(f"SELECT due_date, void_reason FROM {OUTCOMES}") == [(D5.isoformat(), None)] * 3
+    )
+
+
+@pytest.mark.parametrize(("gap", "void"), [(20, None), (21, "data_gap")])
+def test_a_long_gap_in_the_window_is_void_on_day_thirty(
+    world: World, gap: int, void: str | None
+) -> None:
+    world.run()
+    first = LAST + timedelta(days=gap)
+    world.bars += [bar(day, "36200") for day in (first, *weekdays_after(first, 10))]
+    before = world.run(at(LAST + timedelta(days=29), 17, 10))
+    assert before.outcomes_written == (3 if void is None else 0)
+    world.run(at(LAST + timedelta(days=30), 17, 10))
+    assert world.rows(f"SELECT void_reason FROM {OUTCOMES}") == [(void,)] * 3
 
 
 def test_settling_stands_when_recording_fails(

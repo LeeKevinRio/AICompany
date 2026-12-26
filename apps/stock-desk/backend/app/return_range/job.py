@@ -45,7 +45,7 @@ HISTORY_CHECK_TOLERANCE: Final = 23
 MAX_GAP_DAYS: Final = 20
 MAX_ABS_LOGRET: Final = 0.11
 DEMO_SOURCE: Final = "demo_synthetic"
-#: A record that still cannot be settled this many calendar days on is void.
+#: The earliest a record that cannot be settled may be void, and how far the bars must reach.
 VOID_AFTER: Final = timedelta(days=30)
 
 logger = logging.getLogger(__name__)
@@ -78,16 +78,28 @@ def _history_diff(bars: Sequence[PriceBar]) -> int:
     return held - HISTORY_CHECK_SESSIONS
 
 
+def _unusable_close(bar: PriceBar) -> bool:
+    return not bar.close.is_finite() or bar.close <= 0
+
+
+def _gap_too_long(before: PriceBar, after: PriceBar) -> bool:
+    return not timedelta(0) < after.date - before.date <= timedelta(days=MAX_GAP_DAYS)
+
+
+def _move_too_large(before: PriceBar, after: PriceBar) -> bool:
+    return abs(math.log(float(after.close) / float(before.close))) > MAX_ABS_LOGRET
+
+
 def quality_problem(bars: Sequence[PriceBar], final: Sequence[PriceBar]) -> str | None:
     """The first D-6 rule the input breaks, as a fixed code, or ``None``."""
     if any(bar.source == DEMO_SOURCE for bar in bars):
         return "demo_data"
-    if any(not bar.close.is_finite() or bar.close <= 0 for bar in final):
+    if any(_unusable_close(bar) for bar in final):
         return "nonpositive_close"
     for before, after in zip(final, final[1:], strict=False):
-        if not timedelta(0) < after.date - before.date <= timedelta(days=MAX_GAP_DAYS):
+        if _gap_too_long(before, after):
             return "date_gap"
-        if abs(math.log(float(after.close) / float(before.close))) > MAX_ABS_LOGRET:
+        if _move_too_large(before, after):
             return "large_return"
     if abs(_history_diff(final)) > HISTORY_CHECK_TOLERANCE:
         return "history_incomplete"
@@ -95,18 +107,30 @@ def quality_problem(bars: Sequence[PriceBar], final: Sequence[PriceBar]) -> str 
 
 
 def _window_problem(
-    series: _Series, after: date, until: date, has_session: Callable[[date], bool]
+    series: _Series,
+    window: Sequence[PriceBar],
+    until: date,
+    has_session: Callable[[date], bool],
 ) -> VoidReason | None:
-    """Why ``(after, until]`` cannot be trusted: a bar not final, or a known missing session."""
+    """Why the bars from the origin to ``until``, both included, cannot be trusted.
+
+    A bad bar is named before a gap. Bars outside the window never matter here.
+    """
+    if any(_unusable_close(bar) for bar in window):
+        return "bad_bar"
+    pairs = list(zip(window, window[1:], strict=False))
+    if any(_move_too_large(before, after) for before, after in pairs):
+        return "bad_bar"
+    origin = window[0].date
     held = {bar.date for bar in series.final}
     missing = [
         day
-        for offset in range(1, (until - after).days + 1)
-        if (day := after + timedelta(days=offset)).weekday() < 5 and day not in held
+        for offset in range(1, (until - origin).days + 1)
+        if (day := origin + timedelta(days=offset)).weekday() < 5 and day not in held
     ]
     if any(day in series.unfinished for day in missing):
         return "bad_bar"
-    if any(has_session(day) for day in missing):
+    if any(_gap_too_long(*pair) for pair in pairs) or any(has_session(day) for day in missing):
         return "data_gap"
     return None
 
@@ -118,26 +142,38 @@ def settle(
     has_session: Callable[[date], bool],
     today: date,
 ) -> Outcome | None:
-    """The outcome of ``record``, or ``None`` while it is not due or not settleable yet."""
+    """The outcome of ``record``, or ``None`` while it is not due or not settleable yet.
+
+    Void needs bars that cover the origin and reach day 30, not only the date: a
+    machine that was off, or a source that failed today, must not void a record.
+    """
     final = series.final
-    expired = today >= record.as_of + VOID_AFTER
+    deadline = record.as_of + VOID_AFTER
+    expired = (
+        bool(final)
+        and today >= deadline
+        and final[0].date <= record.as_of
+        and final[-1].date >= deadline
+    )
     p = next((i for i, bar in enumerate(final) if bar.date == record.as_of), None)
     if p is None:
         if not expired:
             return None
-        return Outcome(record.record_id, _digest(()), void_reason="origin_missing")
+        # A bar that is there but not final is a bad bar, not a missing one.
+        reason: VoidReason = "bad_bar" if record.as_of in series.unfinished else "origin_missing"
+        return Outcome(record.record_id, _digest(()), void_reason=reason)
 
     due_index = p + record.horizon_sessions
     # One more final bar than the due one: the due close was fetched again after its day.
     ripe = due_index + 1 < len(final)
-    until = final[due_index].date if ripe else today
+    until = final[min(due_index, len(final) - 1)].date
     if not ripe and not expired:
         return None
-    problem = _window_problem(series, record.as_of, until, has_session)
+    window = [bar for bar in final[p:] if bar.date <= until]
+    problem = _window_problem(series, window, until, has_session)
     if problem is not None or not ripe:
         if not expired:
             return None
-        window = [bar for bar in final[p:] if bar.date <= until]
         return Outcome(record.record_id, _digest(window), void_reason=problem or "data_gap")
 
     origin, due = final[p], final[due_index]
@@ -217,9 +253,10 @@ class _Run[R]:
         self.candidate = final[-1].date if final else None
 
         problem = quality_problem(bars, final)
-        if problem is not None:
+        if problem == "demo_data":
             return self._finish("data_quality_failed", problem)
 
+        # Settling reads only its own window, so a bad bar elsewhere does not stop it.
         self.settled = self._store.write_outcomes(
             [
                 outcome
@@ -228,6 +265,9 @@ class _Run[R]:
                 is not None
             ]
         )
+
+        if problem is not None:
+            return self._finish("data_quality_failed", problem)
 
         as_of = final[-1].date
         last = self._store.last_as_of()
