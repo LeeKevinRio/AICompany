@@ -1,17 +1,25 @@
 ---
 name: code-review-checklist
-description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查任何 staged diff 時必用；實作者交件前自檢也適用。
+description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查任何 diff（staged 或分支／PR 區間）時必用；實作者交件前自檢也適用。
 ---
 
 # Code Review Checklist — 標準審查流程
 
 ## 流程
 
-1. `git --no-pager diff --staged --stat` 確認審查範圍；為空就退回請實作者先 `git add`。
-2. 確認範圍後**立刻**跑下一節的兩道觸及檢查，命中與否都要記下來——它決定這輪要不要用「權限判準」的眼光讀 diff。
-3. 逐檔審查（不是抽樣），對照下方清單。
-4. 執行 `/review` 取得 OpenAI Codex 跨廠商第二意見；無法執行時在報告註明原因。
-5. 綜合兩邊結果，依 qa-reviewer 的輸出契約產出報告，最後一行必為 `BLOCKING_ISSUES=true|false`。
+1. 確認審查範圍，下文以 `<範圍>` 代稱：
+   - 審 staged diff：`<範圍>` = `--staged`，先跑 `git --no-pager diff --staged --stat`；為空就退回請實作者先 `git add`。
+   - 審分支或 PR：`<範圍>` = `<base>...<head>`（例如 `origin/main...origin/chore/agent-x`），先跑 `git --no-pager diff --stat <base>...<head>`。
+   範圍由派工方在任務單或 prompt 寫明；沒寫就退回要（輸入不齊）。
+2. 確認範圍後**立刻**跑下一節的三道觸及檢查，命中與否都要記下來——它決定這輪要不要用「權限判準」的眼光讀 diff。
+3. 逐檔審查（不是抽樣），對照下方清單。看單檔 diff 用 `git --no-pager diff <範圍> -- <檔案>`。
+4. 執行 `/review` 取得 OpenAI Codex 跨廠商第二意見；無法執行時依
+   [`docs/codex-setup.md`](../../../docs/codex-setup.md#降級策略cli-或金鑰不可用時)
+   的降級策略在報告註明原因，改採強化人工複查，不得因此卡住或跳過整個審查。
+   **單家審查（Codex 不可用）時加做**：對每個 BLOCKING 候選寫出可重現的觸發情境；
+   不採信交件報告裡的測試數字，交件必須附測試指令與原始輸出（至少含結果摘要行），缺了就以「輸入不齊」退回。
+5. 綜合兩邊結果，依 qa-reviewer 的輸出契約產出報告：`## Verdict` 一節先寫獨立一行的 `結論:PASS` 或
+   `結論:NEEDS_CHANGES`（供 `work/reviews/` 落檔與 CI 閘門直接沿用），最後一行必為 `BLOCKING_ISSUES=true|false`。
 
 ## 唯讀權限判準常數：Verdict 前的強制檢查
 
@@ -26,13 +34,22 @@ description: 公司標準 code review 流程與檢查清單。qa-reviewer 審查
 都失守。**不要想著「反正 CI 會擋」**——CI 擋的只是定義檔裡的字串，不是行為，而 linter 也無法防禦
 自己的維護者。
 
-**先跑指令再判斷，不憑印象**（兩者皆在 qa-reviewer 宣告的唯讀 Bash 用途內；
-審查 staged diff 時以 `--staged` 代 `<base>...<head>`）：
+**先跑指令再判斷，不憑印象**。三道指令都只用 `git diff`，**不接 pipe、不用 grep**——
+qa-reviewer 的 Bash 只宣告 `git diff` 與 `codex`，接上 `| grep` 本身就越出唯讀邊界：
 
 ```bash
-git diff <base>...<head> --name-only | grep -x scripts/validate_agents.py
-git diff <base>...<head> -- . | grep -E '^[+-].*(READONLY_AGENTS|READONLY_ALLOWED_BASH)'
+git --no-pager diff --name-only <範圍> -- scripts/validate_agents.py
+git --no-pager diff --name-only -G'READONLY_AGENTS|READONLY_ALLOWED_BASH' <範圍>
+git --no-pager diff --name-only <範圍> -- scripts .claude/hooks .claude/lib .claude/settings.json
 ```
+
+- 第一道：有輸出即命中（判準常數的定義檔被改）。
+- 第二道：列出「新增或刪除的行含有常數名稱」的檔案（含 shadow 定義與文件引用）。
+  `-G` 只看改動的那一行，**不涵蓋多行集合裡只改中間成員的情況**，所以要搭配第三道。
+- 第三道：路徑層級的保守觸發——驗證腳本、執行層（hook、政策模組、設定）被改，不論改動行有沒有常數名稱都算命中。
+- 有輸出時逐檔用 `git --no-pager diff <範圍> -- <檔案>` 看實際改動，判斷是否動到常數的值或成員。
+  若只是文件引用常數名稱、值與成員都沒動，記為「僅文件引用，常數未動」，不展開三問。
+- 三道皆無輸出：報告該節只寫一行 `未觸及（三道檢查皆無輸出）`。
 
 任一命中，**Verdict 之前**必須先逐條列出，缺一不得下 Verdict：
 
@@ -55,6 +72,9 @@ git diff <base>...<head> -- . | grep -E '^[+-].*(READONLY_AGENTS|READONLY_ALLOWE
 - [ ] null / undefined / 空字串 / 空陣列都有對應行為。
 - [ ] 時區、日期邊界（跨日、跨月、閏年）、幣別與單位換算正確。
 - [ ] 外部資源失敗（網路、檔案、API 限流）有降級或明確錯誤。
+- [ ] **資料不完整時 fail-closed**：缺欄位、過期或部分載入的資料不得被當成完整資料算出結論或顯示數字；
+      應顯示明確的缺資料狀態或拒絕輸出，不得靜默補預設值。「過期」以該功能規格定義的時效門檻判斷，
+      不由實作者自行認定；建議類輸出違反本條一律 BLOCKING。
 
 ### 安全
 - [ ] 無祕密（key、token、密碼）進入 code、設定或測試 fixture。
@@ -69,6 +89,20 @@ git diff <base>...<head> -- . | grep -E '^[+-].*(READONLY_AGENTS|READONLY_ALLOWE
 - [ ] 命名、結構、註解密度與既有 code 一致；code 與註解用英文。
 - [ ] 無大段複製貼上；重複邏輯有抽出。
 - [ ] 測試隨變更同步更新；被刪除的行為其測試也一併處理。
+
+### 驗證證據
+- [ ] **本機驗證用 CI 的版本**：實作者附的測試輸出，其語言執行環境與主要工具版本須與 CI 設定一致
+      （例如 CI 用的 Python 版本），並在輸出附上版本行（例如 `python --version` 的結果）；
+      版本不同或沒有版本行的「本機綠燈」不算驗證證據。
+
+### 定稿字面
+- [ ] **定稿字面有測試鎖定**：經風控逐字定稿的文案，要有測試逐字比對畫面或輸出。
+      測試裡**直接寫出完整字面**，不得 import 與產品程式共用的常數（共用常數會讓「改錯字面」與「測試」一起變，鎖不住）。
+      測試字面以風控定稿紀錄為準，審查者對照定稿紀錄核對。
+- [ ] **鎖定測試附反證**：實作者交件時附一次反證——在產品端把該字面改一個字後跑測試，貼出的失敗訊息
+      必須確實是字面不符（不是其他錯誤），還原後通過。沒有反證的鎖定測試視為未驗證。
+- [ ] **動到鎖定測試即走風控**：diff 只要改到定稿字面的鎖定測試（不論產品端字面有沒有一起改），
+      就視為使用者可見字面變更，必須走 `risk-gate` 重新定稿，不得只憑 qa-reviewer PASS 結案。
 
 ## Severity 定義
 

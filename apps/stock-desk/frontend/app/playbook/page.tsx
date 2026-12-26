@@ -15,6 +15,7 @@ import {
 } from "../lib/playbookView";
 import { usePlaybookToday } from "../lib/queries";
 import { Cap1DisclosureBlock } from "./Cap1DisclosureBlock";
+import { CashFloorGapNotice } from "./CashFloorGapNotice";
 import { DirectiveLedger } from "./DirectiveLedger";
 import { EmergencyExitDialog } from "./EmergencyExitDialog";
 import { ExitReceiptBanner } from "./ExitReceiptBanner";
@@ -150,6 +151,12 @@ export default function PlaybookPage() {
           <>
             {/* N-171 group A: first in the fragment, right after the receipt slot (art r1 section 1.1). */}
             <PendingExitBlock />
+
+            {/*
+              RC-2287: after the pending-sell block, before the attribution and
+              `page_summary`; every mode, empty book included.
+            */}
+            <CashFloorGapNotice notice={data.cash_floor_gap_notice} />
 
             {/* 風控 R2 常駐歸屬語；EMPTY 契約：null 時不渲染整行。 */}
             {shouldRenderAttribution(data.attribution) && (

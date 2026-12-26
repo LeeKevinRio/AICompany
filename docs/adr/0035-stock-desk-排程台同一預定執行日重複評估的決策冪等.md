@@ -314,3 +314,6 @@ T1～T16 逐條轉錄自 [TA1]；T17～T21 轉錄自 [TA2]。
 本節為追加，上方正文與檔頭一字未改（本檔為 accepted，依 ADR-0001 不原地改寫；tech-architect 原建議改檔頭第 8 行註記，coordinator 改以檔尾追加落實同一索引目的）。
 
 - 補充四「釐清八」（tech-architect 2026-12-11）：已合併擁有者 list 的後續差異登記在保管者檔（E-34）、RC1716-D1（E-35）、QB-12 增列檢查（E-36）。全文附於 `work/reviews/2026-11-03-ADR0035補充四與N171評估-tech-architect.md` 檔末；核准檔 `work/reviews/2026-12-11-PR-E結算摘要句golden差異核准-tech-architect.md`；風控既有揭露改變確認 `work/reviews/2026-12-11-PR-E-golden差異確認與docstring裁示-RC1780至RC1786-風控.md`（RC-1780～RC-1783）。
+
+## 追加（2026-12-26）：補充四釐清九
+- **E-37**（tech-architect；補 E-6 第 2 點、E-12 QB-12）：`added_keys` 的 `source` 除 ADR 條號外，也可引用風控書面裁示的條號加檔案路徑。條件：(a) 裁示明文要求以獨立欄位送出；(b) 欄位只承載揭露字面，不含計算結果或狀態；(c) 經 tech-architect 書面核可。其他新鍵仍須先有 ADR 條文。首例：`cash_floor_gap_notice`（RC-2287 第 5 點），(c) 即本條。
