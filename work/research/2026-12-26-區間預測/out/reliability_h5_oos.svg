@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="370" font-family="sans-serif" font-size="12"><rect width="960" height="370" fill="#fff"/>
+<rect x="45" y="50" width="250" height="250" fill="none" stroke="#999"/><line x1="45" y1="300" x2="295" y2="50" stroke="#ccc"/><text x="45" y="42">TAIEX: actual vs nominal coverage, 5d, OOS</text>
+<text x="39" y="316">0</text><text x="21" y="304">0</text>
+<text x="164.0" y="316">0.5</text><text x="21" y="179.0">0.5</text>
+<text x="289" y="316">1</text><text x="21" y="54">1</text>
+<polyline points="70.0,282.1 95.0,261.9 120.0,243.7 145.0,226.2 170.0,205.8 195.0,183.1 220.0,154.9 245.0,126.1 270.0,94.3" fill="none" stroke="#888888" stroke-width="2"/>
+<polyline points="70.0,279.3 95.0,256.4 120.0,235.4 145.0,215.1 170.0,191.8 195.0,166.2 220.0,139.1 245.0,113.4 270.0,86.5" fill="none" stroke="#c77700" stroke-width="2"/>
+<polyline points="70.0,275.5 95.0,253.9 120.0,228.9 145.0,204.6 170.0,181.5 195.0,154.8 220.0,130.1 245.0,102.5 270.0,76.9" fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="355" y="50" width="250" height="250" fill="none" stroke="#999"/><line x1="355" y1="300" x2="605" y2="50" stroke="#ccc"/><text x="355" y="42">0050: actual vs nominal coverage, 5d, OOS</text>
+<text x="349" y="316">0</text><text x="331" y="304">0</text>
+<text x="474.0" y="316">0.5</text><text x="331" y="179.0">0.5</text>
+<text x="599" y="316">1</text><text x="331" y="54">1</text>
+<polyline points="380.0,281.4 405.0,264.9 430.0,251.3 455.0,232.2 480.0,209.4 505.0,186.1 530.0,162.1 555.0,130.9 580.0,99.3" fill="none" stroke="#888888" stroke-width="2"/>
+<polyline points="380.0,278.2 405.0,253.3 430.0,232.9 455.0,211.4 480.0,190.4 505.0,164.2 530.0,136.8 555.0,111.0 580.0,86.1" fill="none" stroke="#c77700" stroke-width="2"/>
+<polyline points="380.0,275.9 405.0,251.2 430.0,225.6 455.0,204.5 480.0,181.4 505.0,154.9 530.0,128.3 555.0,102.7 580.0,76.7" fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<rect x="665" y="50" width="250" height="250" fill="none" stroke="#999"/><line x1="665" y1="300" x2="915" y2="50" stroke="#ccc"/><text x="665" y="42">2330: actual vs nominal coverage, 5d, OOS</text>
+<text x="659" y="316">0</text><text x="641" y="304">0</text>
+<text x="784.0" y="316">0.5</text><text x="641" y="179.0">0.5</text>
+<text x="909" y="316">1</text><text x="641" y="54">1</text>
+<polyline points="690.0,280.7 715.0,264.1 740.0,239.0 765.0,215.1 790.0,196.6 815.0,173.5 840.0,148.8 865.0,117.8 890.0,89.3" fill="none" stroke="#888888" stroke-width="2"/>
+<polyline points="690.0,276.4 715.0,251.5 740.0,228.8 765.0,203.1 790.0,180.5 815.0,153.7 840.0,130.1 865.0,105.9 890.0,80.8" fill="none" stroke="#c77700" stroke-width="2"/>
+<polyline points="690.0,274.3 715.0,250.7 740.0,223.4 765.0,201.2 790.0,176.1 815.0,151.5 840.0,127.3 865.0,101.4 890.0,76.4" fill="none" stroke="#1f5fa8" stroke-width="2"/>
+<text x="45" y="350" fill="#888888">C baseline</text>
+<text x="245" y="350" fill="#c77700">A rolling</text>
+<text x="445" y="350" fill="#1f5fa8">B EWMA (not the declared pick)</text>
+</svg>
