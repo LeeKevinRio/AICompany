@@ -1,0 +1,11 @@
+{
+ "owner": "rc2287",
+ "added_keys": [
+  {
+   "key": "cash_floor_gap_notice",
+   "source": "風控 RC-2287 第 5 點（work/reviews/2026-12-26-畫面揭露文字與題三問句-RC2280起-風控.md）；登記依據 ADR-0035 補充四釐清九 E-37"
+  }
+ ],
+ "filled": [],
+ "deltas": []
+}

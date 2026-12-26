@@ -146,6 +146,47 @@ PAGE_SUMMARY_ATTRIBUTION = (
     "非本系統的判斷或建議；實際成交結果以你的券商回報為準。"
 )
 
+#: RC-2284 B-1 (風控 2026-12-26, 定稿逐字): what the buy sizing does not deduct yet
+#: (RC-1907). Page-level, shown in every mode and on an empty ledger, in a
+#: response field of its own -- never part of :func:`page_summary` nor of the
+#: EMERGENCY_EXIT confirmation (RC-2287). Leaves with the fix, on 風控's ruling
+#: only (RC-2289 撤下條件), and no word of it may be changed here.
+CASH_FLOOR_GAP_LEAD = (
+    "注意：系統目前計算買進股數時，沒有扣掉已發出、還沒記入帳冊的買單（你在券商可能已經成交），"
+    "算出來的股數可能偏多；照著買，實際現金可能低於 {cash_floor_ratio}%。"
+    "請照你 2026-12-15 的決定：以自己的下單紀錄為準，暫停加碼，做法如下。（2026-12-11 查證；"
+    "修正全部上線並通知你解除之前，都適用。）"
+)
+
+#: RC-2285 B-2, the four numbered steps shown under :data:`CASH_FLOOR_GAP_LEAD`,
+#: one paragraph each. The 「1. 」 numbering is part of the approved text.
+CASH_FLOOR_GAP_STEPS: tuple[str, ...] = (
+    ("1. 同一檔、同一批已經下過單，之後不論再出現幾次、出現在哪個區塊，都不再買那一批。"),
+    (
+        "2. 每個排程日只照當天第一次看到的買單下單，並記下股票代號、第幾批和預定執行日。"
+        "重新整理後才多出來的買單不買。"
+    ),
+    (
+        "3. 照買單下單後，到那一筆預定執行日之後的第一個排程日之前，所有股票都不加碼。"
+        "到了那一天，以下三項都符合才恢復：結算結果的區塊有顯示；區塊裡沒有任何一筆是這一檔、"
+        "又寫著「本筆未結算，維持待結算狀態」；這一筆的結算結果和你券商的實際成交一致。"
+        "有一項不符合或看不出來，就繼續不加碼。"
+    ),
+    (
+        "4. 同一筆連續超過三個排程日還不能恢復，或券商已經成交、頁面卻沒有算作成交，請告訴我們；"
+        "查明之前不加碼。"
+    ),
+)
+
+#: RC-2285 B-2, the two paragraphs that close the block, after the steps.
+CASH_FLOOR_GAP_FOOTNOTES: tuple[str, ...] = (
+    ("減碼、停損、停利的賣出照常。其他另外通知你的暫停加碼限制仍然有效。"),
+    (
+        "即使沒有上面的缺口，股價變動、你另外下的單、成交價高於參考價，"
+        "或有持股缺收盤價而沒有計入總資產，也可能讓實際現金比例低於 {cash_floor_ratio}%。"
+    ),
+)
+
 #: 四輪收斂裁決 題 12: what an empty ledger means when every rule really was
 #: evaluated. It is only ever sent when the completeness flag
 #: (:attr:`PlaybookEvaluation.rules_fully_evaluated`) is true, so 「未命中」 and
@@ -210,8 +251,10 @@ RULE_TEXT: dict[str, str] = {
         "M1 大盤總開關：指數收盤低於月線連續 {m1_consecutive_days} 日進入防守模式，站回月線解除。"
     ),
     "IRON1": (
-        "鐵律①現金 {cash_floor_ratio}% 不可破：進場金額使現金低於 "
-        "{cash_floor_ratio}% 時縮減該批股數。"
+        "鐵律①現金 {cash_floor_ratio}%（目前有缺口）：依帳上現金和參考價計算，"
+        "本次要開的買單會讓帳上現金占總資產的比例低於 {cash_floor_ratio}% 時，"
+        "縮減股數或不開該批買單。先前已發出、還沒記入帳冊的買單沒有扣掉，"
+        "所以實際現金比例可能低於 {cash_floor_ratio}%。"
     ),
     "EMERGENCY": (
         "EMERGENCY_EXIT：使用者提交全部出清，系統產生全部持倉的賣出指令，"
@@ -1417,6 +1460,24 @@ def page_summary(
         rules_sentence,
         PAGE_SUMMARY_ATTRIBUTION,
     ]
+
+
+class CashFloorGapNotice(NamedTuple):
+    """The B-1／B-2 disclosure with the cash floor of one rule version filled in."""
+
+    lead: str
+    steps: tuple[str, ...]
+    footnotes: tuple[str, ...]
+
+
+def cash_floor_gap_notice(params: RuleParams) -> CashFloorGapNotice:
+    """The 現金下限缺口 disclosure (RC-2284, RC-2285), one string per paragraph."""
+    ratio = ratio_pct(params.cash_floor_ratio)
+    return CashFloorGapNotice(
+        lead=CASH_FLOOR_GAP_LEAD.format(cash_floor_ratio=ratio),
+        steps=tuple(step.format(cash_floor_ratio=ratio) for step in CASH_FLOOR_GAP_STEPS),
+        footnotes=tuple(note.format(cash_floor_ratio=ratio) for note in CASH_FLOOR_GAP_FOOTNOTES),
+    )
 
 
 def exit_confirm_checks(

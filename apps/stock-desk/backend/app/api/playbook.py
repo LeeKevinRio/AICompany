@@ -278,6 +278,20 @@ class ConfirmRulesRequest(BaseModel):
     capital: Decimal = Field(gt=0)
 
 
+class CashFloorGapNoticeResponse(BaseModel):
+    """The 現金下限缺口 disclosure (風控 RC-2284～RC-2287), approved text verbatim.
+
+    Render order: ``lead``, ``steps``, ``footnotes``, one paragraph per string,
+    always expanded. Each step already starts with its number (「1. 」).
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    lead: str
+    steps: list[str]
+    footnotes: list[str]
+
+
 class TodayResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -322,6 +336,10 @@ class TodayResponse(BaseModel):
     #: evaluation ran with (:attr:`PlaybookEvaluation.params`). Its own field,
     #: never part of ``page_summary`` or ``warnings`` (風控 #68 裁決 2.2).
     cap1_disclosure: PlaybookCap1Disclosure
+    #: 現金下限缺口 disclosure (RC-2287 第 5 點), rendered from the same
+    #: :attr:`PlaybookEvaluation.params`. Never ``None``: every mode and an empty
+    #: ledger carry it. Not part of ``page_summary`` nor of ``exit_confirm``.
+    cash_floor_gap_notice: CashFloorGapNoticeResponse
     as_of: str
     #: ADR-0035 補充四 2.2(a) (切面): three in-flight lists, each in its own field
     #: and never mixed into ``directives`` or each other (ADR-0034 補充一 S-3 第 6
@@ -528,6 +546,13 @@ def _rule_set_response(
     )
 
 
+def _cash_floor_gap_notice(params: RuleParams) -> CashFloorGapNoticeResponse:
+    notice = wording.cash_floor_gap_notice(params)
+    return CashFloorGapNoticeResponse(
+        lead=notice.lead, steps=list(notice.steps), footnotes=list(notice.footnotes)
+    )
+
+
 def _to_response(
     evaluation: PlaybookEvaluation, *, cap1_disclosure: PlaybookCap1Disclosure
 ) -> TodayResponse:
@@ -561,6 +586,7 @@ def _to_response(
         ),
         exit_confirm=evaluation.exit_confirm,
         cap1_disclosure=cap1_disclosure,
+        cash_floor_gap_notice=_cash_floor_gap_notice(evaluation.params),
         as_of=now_iso(),
         pending_exit_directives=_lines(
             evaluation.pending_exit_directives, labeled_batches=evaluation.labeled_batches
