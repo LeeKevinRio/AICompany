@@ -1,9 +1,11 @@
 """The Chinese inventory result the CEO reads (ADR-0049 D9; RC-2307 and its final text 5).
 
 Pure functions: the items ``run_inventory.take_inventory`` returns go in, the text comes out.
-Standard library only, no app import. Every sentence is the risk officer's final text, word
-for word; only the numbers are filled in, so any other change needs a new risk review.
-``tests/test_adr0049_inventory_result.py`` holds a second copy of the text to compare with.
+Standard library only, no app import. Every sentence is the risk officer's final text (the
+RC-2300 file, and RC-2320 onwards for the later ones), word for word; only the numbers are
+filled in, so any other change needs a new risk review.
+``tests/test_adr0049_inventory_result.py`` and ``tests/test_adr0049_one_click.py`` hold a second
+copy of the text to compare with.
 """
 
 from __future__ import annotations
@@ -27,6 +29,8 @@ CLASS_LINES: Final = (
     "  - 同一批已經不在待買進狀態，系統不會再判定：{c_count} 張，{c_amount} 元。",
     "  - 系統判定成交、還沒扣帳：{d_count} 張，{d_amount} 元。",
 )
+#: Follows the four class lines, always.
+ROUNDING_LINE: Final = "  - 上面各項金額都分別進位到整數，相加後最多可能比合計多 3 元。"
 PRICE_GAPS_LINE: Final = (
     "- 價格資料不完整的買單：只缺限價帶下限 {low_missing} 張，只缺上限 {high_missing} 張，"
     "上下限都缺 {both_missing} 張；限價帶完整、但沒有參考價 {ref_missing} 張。"
@@ -49,7 +53,6 @@ RESULT_STOP: Final = (
     "金額可以不用傳。原因：{reason_list}。"
 )
 
-REASON_NOT_COMPLETED: Final = "盤點工具沒有正常完成"
 REASON_TOTALS_MISMATCH: Final = "買單張數或金額加總不符"
 REASON_UNBOUNDED: Final = "有買單缺少限價帶"
 REASON_CASH_NEGATIVE: Final = "帳上現金是負數"
@@ -57,8 +60,27 @@ REASON_FILLED_NOT_BOOKED: Final = "有買單判定成交但還沒扣帳"
 REASON_NO_BATCH_NO: Final = "有買單沒有批次編號"
 REASON_NO_BUDGET: Final = "目前的資料算不出額度"
 
-#: All that may be shown when the inventory, or any step around it, did not complete.
-NOT_COMPLETED_TEXT: Final = RESULT_STOP.format(reason_list=REASON_NOT_COMPLETED)
+#: The result sentence when the inventory, or any step around it, did not complete. It has its
+#: own wording because there are no numbers on the screen to report.
+NOT_COMPLETED_TEXT: Final = (
+    "結果：請先停在這裡，不要更新，不要打開產品，也不要再執行一次，把這一行告訴我們。"
+    "原因：盤點工具沒有正常完成。"
+)
+#: The same with a lookup code (fixed letters and digits only), used by the one-click flow.
+NOT_COMPLETED_CODE_TEXT: Final = (
+    "結果：請先停在這裡，不要更新，不要打開產品，也不要再執行一次，把這一行告訴我們。"
+    "原因：盤點工具沒有正常完成（查詢碼 {code}）。"
+)
+
+#: The other sentences the one-click flow may show.
+WORKING_LINE: Final = "正在備份和盤點，請不要關掉這個視窗。"
+BACKUP_DONE_LINE: Final = (
+    "備份完成，放在「{folder}」。裡面有您的持股與現金，請留著，不要傳給任何人。"
+)
+COPY_NOT_DELETED_LINE: Final = (
+    "盤點用的複本沒有刪除成功。裡面有您的持股與現金，請告訴我們，不要傳給任何人。"
+)
+CLOSE_LINE: Final = "看完之後可以關掉這個視窗。"
 
 #: Placeholder -> output item. A missing or unreadable one means "did not complete".
 _COUNTS: Final = {
@@ -123,6 +145,7 @@ def result_text(items: Sequence[tuple[str, str]], *, inventory_date: date) -> st
             "",
             TOTAL_LINE + unbounded,
             *CLASS_LINES,
+            ROUNDING_LINE,
             PRICE_GAPS_LINE,
             BUDGET_UNKNOWN_LINE if budget is None else BUDGET_LINE,
         ]

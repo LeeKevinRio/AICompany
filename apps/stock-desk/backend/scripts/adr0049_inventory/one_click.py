@@ -2,7 +2,7 @@
 
 The order is fixed and every step raises on failure, so nothing after a failed step runs:
 
-1. the product must not be running;
+1. the product must not be running (nothing is closed for the user);
 2. the ledger must be at its default place;
 3. the whole ``data`` folder is backed up outside the repository and verified;
 4. a renamed working copy is made from that backup;
@@ -10,9 +10,10 @@ The order is fixed and every step raises on failure, so nothing after a failed s
 6. the working copy is deleted (the backup is kept);
 7. only then is the result shown, so a failure in any step shows no numbers.
 
-Any failure shows ``result_text.NOT_COMPLETED_TEXT`` and nothing else. The original files are
-only ever read. Standard library only: no app import, no git, no network (the port check
-connects to this computer only), nothing installed, no environment file read or copied.
+The one thing that still happens after a failure is removing the working copy made by this run.
+The original ``data`` folder is only ever read and copied. Every Chinese sentence shown is a
+constant of ``result_text``. Standard library only: no app import, no git, no network (the port
+check connects to this computer only), nothing installed, no environment file read or copied.
 """
 
 from __future__ import annotations
@@ -25,13 +26,19 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Final
 
-from scripts.adr0049_inventory.result_text import NOT_COMPLETED_TEXT
+from scripts.adr0049_inventory.result_text import (
+    BACKUP_DONE_LINE,
+    COPY_NOT_DELETED_LINE,
+    NOT_COMPLETED_CODE_TEXT,
+    WORKING_LINE,
+)
 
 BACKEND_DIR: Final = Path(__file__).resolve().parents[2]
 RUNNER_PATH: Final = Path(__file__).resolve().with_name("run_inventory.py")
@@ -55,13 +62,41 @@ PROCESS_QUERY: Final = (
     "}).Count"
 )
 
-#: Shown to the CEO after a completed inventory. The folder only, never the full path.
-BACKUP_LINE: Final = "備份位置：您的使用者資料夾裡的 stock-desk-backups\\{folder}"
 RESULT_PREFIX: Final = "結果："
+
+#: Lookup codes shown with the "did not complete" sentence; README.md explains them. A code
+#: says which step stopped and nothing else.
+CODE_PRODUCT_RUNNING: Final = "E01"
+CODE_CANNOT_CHECK_RUNNING: Final = "E02"
+CODE_LEDGER_NOT_FOUND: Final = "E03"
+CODE_LEDGER_ELSEWHERE: Final = "E04"
+CODE_UNEXPECTED_JOURNAL: Final = "E05"
+CODE_BACKUP_INSIDE_REPOSITORY: Final = "E06"
+CODE_BACKUP_FAILED: Final = "E07"
+CODE_BACKUP_DIFFERS: Final = "E08"
+CODE_COPY_FAILED: Final = "E09"
+CODE_TOOL_DID_NOT_COMPLETE: Final = "E10"
+CODE_COPY_NOT_DELETED: Final = "E11"
+CODE_OTHER: Final = "E99"
 
 
 class StepFailed(Exception):
-    """A step did not complete; no detail is ever shown."""
+    """A step did not complete; only its lookup code is ever shown."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+@contextmanager
+def coded(code: str) -> Iterator[None]:
+    """Give ``code`` to any error of the enclosed step that has none of its own."""
+    try:
+        yield
+    except StepFailed:
+        raise
+    except Exception as exc:
+        raise StepFailed(code) from exc
 
 
 # --- step 1: the product is not running ---------------------------------------------------
@@ -108,6 +143,12 @@ class Context:
     env: Mapping[str, str]
     is_running: Callable[[], bool]
     now: datetime
+    #: Shows one line to the user at once.
+    say: Callable[[str], None]
+
+
+def say_line(text: str) -> None:
+    print(text, flush=True)
 
 
 def default_context() -> Context:
@@ -117,12 +158,13 @@ def default_context() -> Context:
         env=dict(os.environ),
         is_running=product_is_running,
         now=datetime.now().astimezone(),
+        say=say_line,
     )
 
 
 def ensure_not_running(context: Context) -> None:
     if context.is_running():
-        raise StepFailed("product_running")
+        raise StepFailed(CODE_PRODUCT_RUNNING)
 
 
 # --- step 2: the ledger is where the product keeps it by default ---------------------------
@@ -131,14 +173,14 @@ def ensure_not_running(context: Context) -> None:
 def find_ledger(context: Context) -> Path:
     ledger = context.backend_dir / "data" / LEDGER_NAME
     if not ledger.is_file():
-        raise StepFailed("ledger_not_found")
+        raise StepFailed(CODE_LEDGER_NOT_FOUND)
     configured = context.env.get(DB_PATH_ENV_VAR)
     # A relative value is resolved from the backend directory, where dev-up starts the app.
     if configured and (context.backend_dir / configured).resolve() != ledger.resolve():
-        raise StepFailed("ledger_elsewhere")
+        raise StepFailed(CODE_LEDGER_ELSEWHERE)
     # The product uses WAL; a rollback journal would not travel with the renamed copy.
     if ledger.with_name(f"{LEDGER_NAME}-journal").exists():
-        raise StepFailed("unexpected_journal")
+        raise StepFailed(CODE_UNEXPECTED_JOURNAL)
     return ledger
 
 
@@ -171,14 +213,14 @@ def _new_folder(root: Path, stamp: str) -> Path:
         except FileExistsError:
             continue
         return folder
-    raise StepFailed("no_free_backup_folder")
+    raise StepFailed(CODE_BACKUP_FAILED)
 
 
 def back_up(context: Context, ledger: Path) -> Path:
     """Copy the data folder into a new folder outside the repository, and verify it."""
     repo_root = context.backend_dir.resolve().parents[2]
     if context.backup_root.resolve().is_relative_to(repo_root):
-        raise StepFailed("backup_inside_repository")
+        raise StepFailed(CODE_BACKUP_INSIDE_REPOSITORY)
     source = ledger.parent
     before = manifest(source)
     folder = _new_folder(context.backup_root, context.now.strftime("%Y%m%d-%H%M%S"))
@@ -187,7 +229,7 @@ def back_up(context: Context, ledger: Path) -> Path:
     )
     # The second reading of the source catches anything that wrote during the copy.
     if manifest(folder) != before or manifest(source) != before:
-        raise StepFailed("backup_differs")
+        raise StepFailed(CODE_BACKUP_DIFFERS)
     return folder
 
 
@@ -206,7 +248,7 @@ def copy_ledger(backup: Path, work_dir: Path) -> Path:
         target = work_dir / f"{COPY_NAME}{suffix}"
         shutil.copyfile(source, target)
         if _digest(target) != _digest(source):
-            raise StepFailed("copy_differs")
+            raise StepFailed(CODE_COPY_FAILED)
     return work_dir / COPY_NAME
 
 
@@ -220,10 +262,10 @@ def take_result(context: Context, copy: Path) -> str:
         timeout=600,
     )
     if done.returncode != 0:
-        raise StepFailed("tool_did_not_complete")
+        raise StepFailed(CODE_TOOL_DID_NOT_COMPLETE)
     lines = done.stdout.decode("utf-8").strip().splitlines()
     if not lines or not lines[-1].startswith(RESULT_PREFIX):
-        raise StepFailed("tool_output_unexpected")
+        raise StepFailed(CODE_TOOL_DID_NOT_COMPLETE)
     return "\n".join(lines)
 
 
@@ -242,20 +284,43 @@ def delete_copy(work_dir: Path) -> None:
 
 
 def run_steps(context: Context) -> str:
-    ensure_not_running(context)
-    ledger = find_ledger(context)
-    backup = back_up(context, ledger)
-    work_dir = Path(tempfile.mkdtemp(prefix=WORK_DIR_PREFIX))
+    """The inventory's text; raises ``StepFailed`` (with a lookup code) at the first failure."""
+    with coded(CODE_CANNOT_CHECK_RUNNING):
+        ensure_not_running(context)
+    with coded(CODE_LEDGER_NOT_FOUND):
+        ledger = find_ledger(context)
+    with coded(CODE_BACKUP_FAILED):
+        backup = back_up(context, ledger)
+    context.say(BACKUP_DONE_LINE.format(folder=backup.name))
+    with coded(CODE_COPY_FAILED):
+        work_dir = Path(tempfile.mkdtemp(prefix=WORK_DIR_PREFIX))
+    failed = True
     try:
-        text = take_result(context, copy_ledger(backup, work_dir))
+        with coded(CODE_COPY_FAILED):
+            copy = copy_ledger(backup, work_dir)
+        with coded(CODE_TOOL_DID_NOT_COMPLETE):
+            text = take_result(context, copy)
+        failed = False
     finally:
-        delete_copy(work_dir)
-    return f"{text}\n\n{BACKUP_LINE.format(folder=backup.name)}"
+        try:
+            delete_copy(work_dir)
+        except Exception as exc:
+            context.say(COPY_NOT_DELETED_LINE)
+            if not failed:  # otherwise the earlier step's code says more
+                raise StepFailed(CODE_COPY_NOT_DELETED) from exc
+    return text
 
 
-def run_flow(context: Context) -> tuple[bool, str]:
-    """Whether the inventory completed, and the only text to show."""
+def run_flow(context: Context) -> bool:
+    """Run the steps, show everything through ``context.say``; whether they all completed."""
+    context.say(WORKING_LINE)
     try:
-        return True, run_steps(context)
+        text = run_steps(context)
+    except StepFailed as exc:
+        context.say(NOT_COMPLETED_CODE_TEXT.format(code=exc.code))
+        return False
     except BaseException:  # also Ctrl+C: never show a detail, a path or a traceback
-        return False, NOT_COMPLETED_TEXT
+        context.say(NOT_COMPLETED_CODE_TEXT.format(code=CODE_OTHER))
+        return False
+    context.say(text)
+    return True

@@ -14,36 +14,61 @@
 | 檔案 | 內容 |
 |---|---|
 | `run_inventory.py` | 盤點本體與命令列 |
-| `result_text.py` | 給 CEO 看的中文結果（純函式）。字面是風控定稿，改任何一個字都要重新送審 |
-| `inventory.bat` | 一鍵檔入口（CEO 雙擊）。只用 ASCII、CRLF |
+| `result_text.py` | 給 CEO 看的全部中文字面（含一鍵檔的句子）與結果組字（純函式）。字面是風控定稿，改任何一個字都要重新送審 |
+| `../stock-desk-inventory.bat` | 一鍵檔入口（CEO 雙擊），放在 `scripts/` 這一層，檔名不帶內部代號。只用 ASCII、CRLF |
 | `one_click_start.py` | `.bat` 呼叫的最小 Python 入口，負責印中文 |
 | `one_click.py` | 一鍵流程本體 |
 
 ## 一鍵檔
 
-雙擊 `inventory.bat`。它用 `dev-up.bat` 建好的 `backend/.venv` 直接執行 `one_click_start.py`，
-不經過 uv，不安裝或同步任何東西，不執行 git，不更新也不打開產品。沒有 `.venv` 就只印一行 `[ERROR]`。
+位置：`apps/stock-desk/backend/scripts/stock-desk-inventory.bat`。**CEO 電腦上的 `.bat` 只能由 CEO 執行。**
 
-順序寫死，任一步失敗就停，畫面只顯示「請先停在這裡」那一句：
+它用 `dev-up.bat` 建好的 `backend/.venv` 直接執行 `one_click_start.py`，不經過 uv，不安裝或同步任何東西，
+不執行 git、不要求系統管理員權限、不設任何自動執行，不更新也不打開產品。
+只呼叫 `run_inventory.py` 的 `--result` 模式，開發者輸出與 traceback 不會出現在視窗。
+
+順序寫死，任一步失敗就停（唯一例外是清除本次建立的複本）：
 
 1. 確認產品沒有在執行：8000、3000 port 沒有人接聽，而且沒有 `app.main:app`／`app.scheduler` 行程
-   （用 PowerShell 查，和 `dev-up.bat` 相同）。查不出來也當作失敗。
+   （用 PowerShell 查，和 `dev-up.bat` 相同）。查到就停，不代為關閉任何程序。
 2. 找到 `backend/data/stock-desk.db`。`STOCK_DESK_DB_PATH` 指到別處，或旁邊有 `-journal` 檔，就停下。
-3. 把整個 `data` 資料夾備份到使用者資料夾的 `stock-desk-backups/<日期-時間>`（repo 以外，每次新建，不覆寫），
-   並比對每個檔案的 SHA-256（來源複製前、備份、來源複製後三者一致）。檔名以 `.env` 開頭的不讀也不複製。
+3. 備份（下述），核對一致後才顯示「備份完成」句。
 4. 從備份把帳冊（與 `-wal`）複製到系統暫存資料夾並改名為 `inventory-copy.db`。
 5. 執行 `run_inventory.py <複本> --result`。
 6. 刪除暫存資料夾（成功或失敗都刪），備份保留。
-7. 顯示結果與備份位置。先刪除、後顯示，是為了刪除失敗時不會在數字之後又叫人停下。
+7. 顯示結果。先刪除、後顯示，是為了刪除失敗時不會在數字之後又叫人停下。
+
+**複製原帳冊的範圍**：整個 `backend/data/` 資料夾（含子資料夾、帳冊的 `-wal`／`-shm` 與其他資料庫），
+檔名以 `.env` 開頭的不讀也不複製。原資料夾只讀取與複製，不寫入、不改名、不刪除，也不用 SQLite 開啟。
+目的地是使用者資料夾的 `stock-desk-backups/<日期-時間>`（repo 以外，每次新建，不覆寫，本工具不刪除備份）。
+每個檔案比對 SHA-256（來源複製前、備份、來源複製後三者一致）。
 
 `one_click_start.py` 的結束碼：0 已顯示結果；10 已顯示「沒有正常完成」那一句；
-其他代表 Python 沒有印出可用的內容，由 `.bat` 補印 `[ERROR]` 那一行。
-畫面刻意不顯示失敗原因。要查是哪一步，在 `backend/` 下開 Python 呼叫
-`scripts.adr0049_inventory.one_click.run_steps(default_context())`，例外訊息就是步驟代碼。
+其他代表 Python 沒有印出可用的內容，由 `.bat` 印英文 `[STOP]` 那一行。
+視窗停著等按任一鍵（`pause >nul`，不顯示系統提示字）。
+
+### 查詢碼對照
+
+| 查詢碼 | 停在哪裡 |
+|---|---|
+| E01 | 產品仍在執行（port 或行程） |
+| E02 | 查不出產品有沒有在執行 |
+| E03 | 預設位置找不到帳冊 |
+| E04 | 環境變數指定了別的帳冊位置 |
+| E05 | 帳冊旁有 `-journal` 檔 |
+| E06 | 備份目的地落在 repo 裡 |
+| E07 | 備份過程出錯 |
+| E08 | 備份內容和原資料夾不一致 |
+| E09 | 建立盤點複本失敗 |
+| E10 | 盤點工具沒有正常完成 |
+| E11 | 盤點完成，但複本刪除失敗 |
+| E99 | 其他（含中途按 Ctrl+C） |
+
+Python 連一鍵流程都載入不了時，顯示不帶查詢碼的那一句。
 
 限制：
 
-- 尚未在 Windows 實測（`.bat`、PowerShell 行程查詢、中文顯示、檔案鎖定）。
+- 尚未在 Windows 實測（`.bat`、PowerShell 行程查詢、中文顯示、視窗標題、檔案鎖定）。
 - 只寫在 `.env` 裡的 `STOCK_DESK_DB_PATH` 看不到（不讀 `.env`），此時盤點到的是預設位置的舊帳冊。
 - 中途直接關掉視窗，暫存資料夾 `stock-desk-inventory-*`（含完整帳冊）可能留在系統暫存資料夾。
 - 中途失敗的備份資料夾可能不完整，不會自動刪除。
