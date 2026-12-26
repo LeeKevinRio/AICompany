@@ -756,7 +756,8 @@ def build_scheduler(scheduler: BlockingScheduler | None = None) -> BlockingSched
         coalesce=True,
         next_run_time=started + RETURN_RANGE_STARTUP_DELAY,
         # No misfire_grace_time: ADR-0010's T-1 test reserves 900 s for data_refresh.
-        # A point missed by more than a second is covered by the next one.
+        # A missed point is covered by the next one, except 22:20: see ADR-0050
+        # supplement 2, point 9.
     )
     logger.info(
         "scheduler jobs registered: data_refresh at start-up then %s, "
