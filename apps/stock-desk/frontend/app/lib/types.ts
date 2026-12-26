@@ -1840,6 +1840,16 @@ export interface PlaybookCap1Disclosure {
   per_target_book_pct: string | null;
 }
 
+/**
+ * Backend `CashFloorGapNoticeResponse` (app/api/playbook.py). One paragraph per
+ * string; the `steps` strings already carry their numbering.
+ */
+export interface PlaybookCashFloorGapNotice {
+  lead: string;
+  steps: string[];
+  footnotes: string[];
+}
+
 /** Backend `TodayResponse` (app/api/playbook.py) — `GET /api/playbook/today`. */
 export interface PlaybookTodayResponse {
   data_date: string;
@@ -1885,6 +1895,9 @@ export interface PlaybookTodayResponse {
   //: with. Optional only because an older backend does not send it — then
   //: nothing is rendered and nothing is written in its place.
   cap1_disclosure?: PlaybookCap1Disclosure;
+  //: Cash-floor gap disclosure (風控 RC-2287), rendered verbatim. The backend
+  //: always sends it; optional only because an older backend does not.
+  cash_floor_gap_notice?: PlaybookCashFloorGapNotice;
   as_of: string;
   //: ADR-0035 補充四 2.2(a)/(d) (切面): three in-flight lists, each in a field of
   //: its own and never mixed into `directives` or each other (ADR-0034 補充一
