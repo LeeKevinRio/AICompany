@@ -1,4 +1,4 @@
-"""The one-click inventory flow that ``inventory.bat`` starts (RC-2307, PR-0).
+"""The one-click inventory flow that ``stock-desk-inventory.bat`` starts (RC-2307, PR-0).
 
 The order is fixed and every step raises on failure, so nothing after a failed step runs:
 
@@ -14,6 +14,9 @@ The one thing that still happens after a failure is removing the working copy ma
 The original ``data`` folder is only ever read and copied. Every Chinese sentence shown is a
 constant of ``result_text``. Standard library only: no app import, no git, no network (the port
 check connects to this computer only), nothing installed, no environment file read or copied.
+
+This folder has no ``__init__.py`` on purpose: ``tests/test_import_graph.py`` allows only
+``replay_eval`` as a sub-package of ``scripts``, and the imports below work without one.
 """
 
 from __future__ import annotations
