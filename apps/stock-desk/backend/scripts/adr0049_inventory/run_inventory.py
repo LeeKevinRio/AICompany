@@ -1,9 +1,12 @@
 """ADR-0049 D9 pre-deployment inventory of the in-flight buy lines (PR-0).
 
-Run by the CEO on the local machine against a **copy** of the stock-desk DB, before the
-cash floor starts reserving cash for in-flight buys (see ``README.md`` next to this file)::
+Run on the CEO's machine against a **copy** of the stock-desk DB, before the cash floor
+starts reserving cash for in-flight buys (see ``README.md`` next to this file)::
 
-    python scripts/adr0049_inventory/run_inventory.py <path to the DB copy>
+    python scripts/adr0049_inventory/run_inventory.py <path to the DB copy>            # developers
+    python scripts/adr0049_inventory/run_inventory.py <path to the DB copy> --result   # the CEO
+
+The first form prints the raw items, the second only the text of ``result_text.py``.
 
 Contract:
 
@@ -11,10 +14,11 @@ Contract:
 * the production database is refused before anything is opened (:func:`refusal`);
 * the copy is opened with ``mode=ro`` (plus ``immutable=1`` when it has no ``-wal``) and
   ``PRAGMA query_only``, and is read inside one transaction;
-* prints aggregates only, one ``<key>\\t<value>`` per line: never a symbol, a batch number,
-  a path, the cash balance, or any exception text;
+* prints aggregates only (raw form: one ``<key>\\t<value>`` per line): never a symbol, a
+  batch number, a path, the cash balance, or any exception text;
 * fails closed: a value the app itself could not read makes the whole run print one
-  ``INVENTORY\\tERROR\\t<code>`` line and exit non-zero. A partial inventory is never printed.
+  ``INVENTORY\\tERROR\\t<code>`` line (or the "did not complete" sentence) and exit non-zero.
+  A partial inventory is never printed.
 
 The rules are restated here on purpose, because the tool must not import the app: D1 is
 :func:`classify`, D2 is :func:`worst_fill_price` and D3 is :func:`estimate_first_budget`.
@@ -23,6 +27,7 @@ The rules are restated here on purpose, because the tool must not import the app
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import sqlite3
@@ -31,12 +36,17 @@ from collections.abc import Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation, localcontext
 from pathlib import Path
 from typing import Final
 
-SCHEMA_TAG: Final = "adr0049-d9/1"
 BACKEND_DIR: Final = Path(__file__).resolve().parents[2]
+if not __package__:  # started by file path: the ``scripts`` package is not importable yet
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from scripts.adr0049_inventory.result_text import NOT_COMPLETED_TEXT, result_text  # noqa: E402
+
+SCHEMA_TAG: Final = "adr0049-d9/1"
 
 #: The app's default file name (``app.data.cache.DEFAULT_DB_PATH``) and its override.
 PRODUCTION_DB_NAME: Final = "stock-desk.db"
@@ -60,8 +70,13 @@ EXIT_ERROR: Final = 1
 EXIT_USAGE: Final = 2
 EXIT_REFUSED: Final = 3
 
-USAGE: Final = "usage: run_inventory.py <path to a COPY of the DB> [--as-of YYYY-MM-DD]"
+USAGE: Final = "usage: run_inventory.py <path to a COPY of the DB> [--as-of YYYY-MM-DD | --result]"
+RESULT_FLAG: Final = "--result"
 NOT_AVAILABLE: Final = "NA"
+
+#: Enough digits for every product and sum here to be exact, whatever the stored prices
+#: look like, so the add-up check never trips over a rounding of its own.
+EXACT_PRECISION: Final = 200
 
 #: What the B0 estimate takes for granted. Always printed with it.
 ASSUMPTIONS: Final = (
@@ -210,7 +225,8 @@ def refusal(db_path: Path, *, backend_dir: Path, cwd: Path, env: Mapping[str, st
 
     Refused: any file still called ``stock-desk.db`` (wherever it is, so another checkout's
     database is covered too), anything inside a default ``data`` folder, and the file
-    ``STOCK_DESK_DB_PATH`` names -- through symlinks and hard links as well.
+    ``STOCK_DESK_DB_PATH`` names -- through symlinks and hard links as well. A relative
+    value is also looked up from ``backend_dir``, where the app itself is started.
     """
     path = cwd / db_path
     resolved = path.resolve()
@@ -222,7 +238,7 @@ def refusal(db_path: Path, *, backend_dir: Path, cwd: Path, env: Mapping[str, st
     configured = env.get(DB_PATH_ENV_VAR)
     candidates = [folder / PRODUCTION_DB_NAME for folder in folders]
     if configured:
-        candidates.append(cwd / configured)
+        candidates += [folder / configured for folder in (cwd, backend_dir)]
     if any(_same_file(path, candidate) for candidate in candidates):
         return "production_file"
     return None
@@ -410,20 +426,49 @@ def _down(amount: Decimal) -> str:
     return str(int(amount.to_integral_value(rounding=ROUND_FLOOR)))
 
 
+@dataclass(frozen=True)
+class Tally:
+    """One group of lines, before any rounding."""
+
+    count: int
+    #: Lines with an upper bound only.
+    reserve: Decimal
+    unbounded: int
+
+
+def tally(lines: Sequence[BuyLine]) -> Tally:
+    amounts = [reserve_of(line) for line in lines]
+    bounded = [amount for amount in amounts if amount is not None]
+    return Tally(
+        count=len(lines),
+        reserve=sum(bounded, Decimal(0)),
+        unbounded=len(amounts) - len(bounded),
+    )
+
+
+def adds_up(parts: Sequence[Tally], total: Tally) -> bool:
+    """Whether the parts are exactly the total. Printed amounts may still differ by up to
+    3 dollars, because each one is rounded up on its own."""
+    return total == Tally(
+        count=sum(part.count for part in parts),
+        reserve=sum((part.reserve for part in parts), Decimal(0)),
+        unbounded=sum(part.unbounded for part in parts),
+    )
+
+
 def _line_items(classified: Sequence[tuple[str, BuyLine]]) -> list[tuple[str, str]]:
     """Counts and reservations per class, then the band gaps (RC-1982, RC-2010)."""
-    items: list[tuple[str, str]] = []
-    for label in (*CLASSES, "total"):
-        members = [line for cls, line in classified if label in (cls, "total")]
-        amounts = [reserve_of(line) for line in members]
-        bounded = [amount for amount in amounts if amount is not None]
-        name = label if label == "total" else f"class_{label}"
-        items += [
-            (f"{name}_count", str(len(members))),
-            (f"{name}_reserve_bounded_lines", _up(sum(bounded, Decimal(0)))),
-            (f"{name}_unbounded_count", str(len(amounts) - len(bounded))),
-        ]
     lines = [line for _, line in classified]
+    classes = [tally([line for cls, line in classified if cls == label]) for label in CLASSES]
+    total = tally(lines)
+    items: list[tuple[str, str]] = []
+    names = [*(f"class_{label}" for label in CLASSES), "total"]
+    for name, group in zip(names, [*classes, total], strict=True):
+        items += [
+            (f"{name}_count", str(group.count)),
+            (f"{name}_reserve_bounded_lines", _up(group.reserve)),
+            (f"{name}_unbounded_count", str(group.unbounded)),
+        ]
     low_missing = [line.limit_low is None for line in lines]
     high_missing = [line.limit_high is None for line in lines]
     gaps = list(zip(low_missing, high_missing, strict=True))
@@ -433,6 +478,7 @@ def _line_items(classified: Sequence[tuple[str, BuyLine]]) -> list[tuple[str, st
     )
     return [
         *items,
+        ("consistency_ok", str(int(adds_up(classes, total)))),
         ("band_only_limit_low_missing", str(gaps.count((True, False)))),
         ("band_only_limit_high_missing", str(gaps.count((False, True)))),
         ("band_both_missing", str(gaps.count((True, True)))),
@@ -453,19 +499,22 @@ def take_inventory(conn: sqlite3.Connection, *, as_of: date) -> list[tuple[str, 
     classified = [
         (label, line) for line in candidates if (label := classify(line, as_of=as_of)) is not None
     ]
-    estimate = estimate_first_budget(
-        cash=cash,
-        holdings=holdings,
-        lines=[line for _, line in classified],
-        cash_floor_ratio=ratio,
-    )
+    with localcontext(prec=EXACT_PRECISION):
+        line_items = _line_items(classified)
+        estimate = estimate_first_budget(
+            cash=cash,
+            holdings=holdings,
+            lines=[line for _, line in classified],
+            cash_floor_ratio=ratio,
+        )
+        first_budget = NOT_AVAILABLE if estimate.b0 is None else _down(estimate.b0)
     priced_by = [holding_price(holding)[0] for holding in holdings]
     return [
         ("INVENTORY", SCHEMA_TAG),
         ("as_of", as_of.isoformat()),
-        *_line_items(classified),
+        *line_items,
         ("ESTIMATE_cash_floor_ratio", format(ratio, "f")),
-        ("ESTIMATE_B0", NOT_AVAILABLE if estimate.b0 is None else _down(estimate.b0)),
+        ("ESTIMATE_B0", first_budget),
         ("ESTIMATE_buys_paused", str(int(bool(estimate.reasons)))),
         ("ESTIMATE_pause_reasons", ",".join(estimate.reasons) or "none"),
         *(
@@ -488,29 +537,58 @@ def _parse_args(args: Sequence[str]) -> tuple[Path, date] | None:
     return None
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    parsed = _parse_args(sys.argv[1:] if argv is None else argv)
-    if parsed is None:
-        print(USAGE, file=sys.stderr)
-        return EXIT_USAGE
-    db_path, as_of = parsed
+def _inspect(db_path: Path, *, as_of: date) -> list[tuple[str, str]] | tuple[int, str]:
+    """The inventory items, or the exit code and the one line that says why there are none."""
     try:
         refused = refusal(db_path, backend_dir=BACKEND_DIR, cwd=Path.cwd(), env=os.environ)
         if refused is not None:
-            print(f"INVENTORY\tREFUSED\t{refused}")
-            return EXIT_REFUSED
+            return EXIT_REFUSED, f"INVENTORY\tREFUSED\t{refused}"
         with closing(connect_read_only(db_path)) as conn:
-            items = take_inventory(conn, as_of=as_of)
+            return take_inventory(conn, as_of=as_of)
     except InventoryError as exc:
-        print(f"INVENTORY\tERROR\t{exc.code}")
-        return EXIT_ERROR
+        return EXIT_ERROR, f"INVENTORY\tERROR\t{exc.code}"
     except sqlite3.Error:
-        print("INVENTORY\tERROR\tdatabase_unreadable")
-        return EXIT_ERROR
+        return EXIT_ERROR, "INVENTORY\tERROR\tdatabase_unreadable"
     except Exception:  # deliberate catch-all: never echo a detail, a path or a traceback
-        print("INVENTORY\tERROR\tunexpected")
-        return EXIT_ERROR
-    for key, value in items:
+        return EXIT_ERROR, "INVENTORY\tERROR\tunexpected"
+
+
+def _local_today() -> date:
+    return datetime.now().astimezone().date()
+
+
+def _main_result(args: Sequence[str]) -> int:
+    """Print the CEO's text and nothing else; every failure is the same single sentence."""
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # A redirected Windows stdout may not be able to encode Chinese.
+        sys.stdout.reconfigure(encoding="utf-8")
+    parsed = _parse_args(args) if len(args) == 1 else None
+    if parsed is None:
+        print(NOT_COMPLETED_TEXT)
+        return EXIT_USAGE
+    outcome = _inspect(parsed[0], as_of=parsed[1])
+    if isinstance(outcome, tuple):
+        print(NOT_COMPLETED_TEXT)
+        return outcome[0]
+    text = result_text(outcome, inventory_date=_local_today())
+    print(text)
+    return EXIT_ERROR if text == NOT_COMPLETED_TEXT else EXIT_OK
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if RESULT_FLAG in args:
+        args.remove(RESULT_FLAG)
+        return _main_result(args)
+    parsed = _parse_args(args)
+    if parsed is None:
+        print(USAGE, file=sys.stderr)
+        return EXIT_USAGE
+    outcome = _inspect(parsed[0], as_of=parsed[1])
+    if isinstance(outcome, tuple):
+        print(outcome[1])
+        return outcome[0]
+    for key, value in outcome:
         print(f"{key}\t{value}")
     return EXIT_OK
 

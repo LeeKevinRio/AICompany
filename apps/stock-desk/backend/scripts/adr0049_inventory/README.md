@@ -1,17 +1,45 @@
 # adr0049_inventory：在途買單唯讀盤點（ADR-0049 D9，PR-0）
 
-階段一上線後，排程台算買進額度時會先扣掉「已發出、尚未入帳的買單」。上線前先用這支工具，
-在帳冊的**複本**上數一次目前有多少這種買單，結果交風控撰寫給 CEO 的告知。
+> **這份文件只給開發者看。** CEO 的操作步驟另行起草，並經風控逐字審查；不要把這裡的步驟轉給 CEO。
+> CEO 只需要回報結果句和張數，不需要回報金額，也不需要傳帳戶截圖。
+
+階段一上線後，排程台算買進額度時會先扣掉「已發出、尚未入帳的買單」。啟動新版之前先用這支工具，
+在帳冊的**複本**上數一次目前有多少這種買單。
 
 - 只用 Python 標準函式庫；不 import `app`、不連網、不讀 `.env*`。
 - 只讀複本：以 `mode=ro` 開啟並設 `query_only`，寫入會失敗。
 - 只印彙總數字：不印股票代號、批次號、帳上現金、路徑，也不印錯誤細節。
 - `mode=ro` 讀取帶有 `-wal` 的複本時，SQLite 可能更新複本旁的 `-shm`；只影響複本資料夾。
 
-## 執行步驟
+| 檔案 | 內容 |
+|---|---|
+| `run_inventory.py` | 盤點本體與命令列 |
+| `result_text.py` | 給 CEO 看的中文結果（純函式）。字面是風控定稿，改任何一個字都要重新送審 |
 
-1. **停服務**：關掉 stock-desk 的全部視窗（後端、前端、排程）。Docker 執行的話先 `docker compose down`。
-2. **備份**：在 `backend/data/` 以外建一個新的空資料夾，用檔案總管或 `copy` 複製下列檔案。
+## 兩種模式
+
+在 `apps/stock-desk/backend` 下執行。沒有第三方依賴，直接用 Python 3.12 以上的 `python` 也可以。
+
+```
+uv run --frozen --no-sync python scripts/adr0049_inventory/run_inventory.py <複本路徑>
+uv run --frozen --no-sync python scripts/adr0049_inventory/run_inventory.py <複本路徑> --result
+```
+
+- **開發者模式**（不加參數）：印出下面「輸出」一節的全部項目。
+- **結果模式**（`--result`，給一鍵檔呼叫）：只印中文結果，編碼固定為 UTF-8。
+  - 沒有正常完成時（結束碼不是 0），只印「請先停在這裡」那一句和原因，不印任何數字，也不印錯誤代碼。
+    要查代碼，用開發者模式對同一份複本再跑一次。
+  - 結束碼 0 只代表盤點完成，結果句仍可能是「請先停在這裡」。
+  - 日期是電腦的本地日期；A／B 分類仍用 UTC 日期，和 app 評估時相同。因此這個模式不接受 `--as-of`。
+  - 外層流程在呼叫本工具之前就失敗時，顯示 `result_text.NOT_COMPLETED_TEXT`，不要另寫句子。
+
+## 準備複本（開發者手動執行時）
+
+以下只適用以 `dev-up.bat` 啟動的產品。用 Docker 執行時，帳冊在 named volume 裡，不在 `backend/data/`，
+照下面複製會拿到不存在或過期的檔案。
+
+1. **停服務**：關掉 stock-desk 的全部視窗（後端、前端、排程）。
+2. **複製**：在 `backend/data/` 以外建一個新的空資料夾，複製下列檔案。
    後兩個不一定存在，**有就要一起複製**，否則最近的資料會漏掉。
 3. **改名**：工具會拒絕檔名仍是 `stock-desk.db` 的檔案，三個檔要一起改名：
 
@@ -21,21 +49,15 @@
    | `stock-desk.db-wal`（若有） | `inventory-copy.db-wal` |
    | `stock-desk.db-shm`（若有） | `inventory-copy.db-shm` |
 
-4. **對複本執行**（在 `apps/stock-desk/backend` 下）：
-
-   ```
-   uv run --frozen --no-sync python scripts/adr0049_inventory/run_inventory.py <複本路徑>
-   ```
-
-   沒有第三方依賴，直接用 Python 3.12 以上的 `python` 執行也可以。
-5. 把畫面上的整段輸出交回，然後刪除複本資料夾（裡面是完整帳冊）。
+4. 執行後刪除複本資料夾（裡面是完整帳冊）。
 
 `--as-of YYYY-MM-DD`（放在路徑之後）指定「今天」，預設為 UTC 日期，和 app 評估時用的相同。
 它影響 A／B 分類、採用哪個收盤價，以及哪一版規則生效。
 
-## 輸出
+## 輸出（開發者模式）
 
-每行是「名稱、Tab、值」。金額以元為單位，預留金額進位到整數，所以各類相加可能比合計多幾元。
+每行是「名稱、Tab、值」。金額以元為單位，預留金額進位到整數，所以各類相加可能比合計多最多 3 元；
+`consistency_ok` 用進位前的數值核對，不受影響。
 
 | 名稱 | 意義 |
 |---|---|
@@ -47,11 +69,12 @@
 | `*_count` | 筆數 |
 | `*_reserve_bounded_lines` | 預留金額 R，**只含**限價帶完整的買單 |
 | `*_unbounded_count` | 限價帶缺任一端、算不出最高成交價的筆數。`total` 這一項大於 0 時，R 合計不完整 |
+| `consistency_ok` | 1 表示四類的筆數與金額加總等於合計；0 表示不等，結果不能用 |
 | `band_only_limit_low_missing` | 只缺下限的筆數 |
 | `band_only_limit_high_missing` | 只缺上限的筆數 |
 | `band_both_missing` | 兩端都缺的筆數 |
 | `band_complete_reference_missing` | 兩端都有、但沒有參考價的筆數（以上限計價，不會停買） |
-| `batch_no_null_count` | 沒有批次號的買單筆數；大於 0 要送風控，因為句子裡的「第 N 批」會無值可填 |
+| `batch_no_null_count` | 沒有批次號的買單筆數；大於 0 時結果句是「請先停在這裡」，並送風控 |
 | `ESTIMATE_cash_floor_ratio` | 估算採用的現金底線比例 |
 | `ESTIMATE_B0` | 上線後第一次評估的可買額度**估算**；`NA` 表示算不出來 |
 | `ESTIMATE_buys_paused` | 1 表示依估算會暫停全部新買單 |
@@ -71,12 +94,15 @@
 
 ## 結束碼
 
+兩種模式的結束碼相同；下表的輸出是開發者模式的。
+
 | 結束碼 | 輸出 | 處理 |
 |---|---|---|
-| 0 | 完整盤點 | 交回輸出 |
-| 1 | `INVENTORY ERROR <代碼>` | 沒有任何盤點數字可用；把這一行交回。`copy_not_found`：路徑不對。`wal_not_renamed`：`-wal` 沒有一起改名。`database_unreadable`：不是資料庫，或缺少資料表／欄位。`unexpected_value`：有 app 也讀不懂的值 |
+| 0 | 完整盤點 | 無 |
+| 1 | `INVENTORY ERROR <代碼>` | 沒有任何盤點數字可用。`copy_not_found`：路徑不對。`wal_not_renamed`：`-wal` 沒有一起改名。`database_unreadable`：不是資料庫，或缺少資料表／欄位。`unexpected_value`：有 app 也讀不懂的值 |
 | 2 | 用法說明 | 參數不對 |
 | 3 | `INVENTORY REFUSED <代碼>` | 指到正式帳冊（檔名、資料夾，或 `STOCK_DESK_DB_PATH` 指定的檔）；沒有開啟任何檔案。請改指向複本 |
 
-限制：正式帳冊的位置只能從預設路徑和目前視窗的 `STOCK_DESK_DB_PATH` 判斷。如果正式帳冊用了別的檔名，
+限制：正式帳冊的位置只能從預設路徑和目前視窗的 `STOCK_DESK_DB_PATH` 判斷
+（相對路徑會分別以目前資料夾和 `backend/` 解析）。如果正式帳冊用了別的檔名，
 又只寫在 `.env` 裡，工具認不出來，請自行確認指到的是複本。

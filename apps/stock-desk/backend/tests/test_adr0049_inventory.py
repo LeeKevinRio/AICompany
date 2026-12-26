@@ -208,6 +208,59 @@ def test_every_repeated_line_of_a_batch_is_reserved_and_classes_add_up(db: Path)
     assert sum(reserves) == int(result["total_reserve_bounded_lines"]) == 5 * 67932
 
 
+# --- the classes add up to the total ------------------------------------------------------
+
+
+def test_separate_rounding_of_the_classes_is_not_a_mismatch(db: Path) -> None:
+    """Each class holds 0.34 of a dollar: shown as 1 + 1 + 1 + 1 against a total of 2."""
+    add_batch(db, "2317", "open")
+    add_line(db, on=TOMORROW)
+    add_line(db)
+    add_line(db, "2317")
+    add_line(db, "1101", settled=1, status="executed")
+    _exec(db, "UPDATE playbook_directives SET shares = 1, reference_price = '0.33'")
+    _exec(db, "UPDATE playbook_directives SET limit_low = '0.32', limit_high = '0.34'")
+    result = inventory(db)
+    amounts = [result[f"class_{label}_reserve_bounded_lines"] for label in tool.CLASSES]
+    assert (amounts, result["total_reserve_bounded_lines"]) == (["1", "1", "1", "1"], "2")
+    assert result["consistency_ok"] == "1"
+
+
+def test_prices_with_many_digits_still_add_up(db: Path) -> None:
+    """At the default 28 digits, 1 + s + s and 1 + (s + s) round to two different sums."""
+    add_line(db, shares=1, low="0", high="1", reference=None, on=TOMORROW)
+    for _ in range(2):
+        add_line(db, shares=1, low="0", high="0." + "0" * 27 + "4", reference=None)
+    assert inventory(db)["consistency_ok"] == "1"
+
+
+def test_a_line_in_none_of_the_four_classes_is_a_mismatch(
+    db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_line(db)
+    monkeypatch.setattr(tool, "classify", lambda line, *, as_of: "E")
+    assert inventory(db)["consistency_ok"] == "0"
+
+
+@pytest.mark.parametrize(
+    ("total", "expected"),
+    [
+        (tool.Tally(count=3, reserve=Decimal("0.75"), unbounded=1), True),
+        (tool.Tally(count=4, reserve=Decimal("0.75"), unbounded=1), False),
+        (tool.Tally(count=3, reserve=Decimal("0.76"), unbounded=1), False),
+        (tool.Tally(count=3, reserve=Decimal("0.75"), unbounded=0), False),
+    ],
+)
+def test_count_amount_and_unbounded_lines_must_all_add_up(
+    total: tool.Tally, expected: bool
+) -> None:
+    parts = [
+        tool.Tally(count=1, reserve=Decimal("0.25"), unbounded=0),
+        tool.Tally(count=2, reserve=Decimal("0.5"), unbounded=1),
+    ]
+    assert tool.adds_up(parts, total) is expected
+
+
 # --- band gaps and NULL batch numbers ----------------------------------------------------
 
 
@@ -261,6 +314,8 @@ def test_null_batch_numbers_are_reserved_and_counted(db: Path) -> None:
 def test_estimate_matches_the_adr_same_day_examples(
     db: Path, cash: str, b0: str, shares: int
 ) -> None:
+    """The next line of the examples has the same band, so its shares follow from the tool's
+    budget and the tool's worst fill price."""
     add_batch(db, "2330", "planned")
     add_line(db)
     set_cash(db, cash)
@@ -268,7 +323,11 @@ def test_estimate_matches_the_adr_same_day_examples(
     assert result["ESTIMATE_B0"] == b0
     assert result["ESTIMATE_buys_paused"] == "0"
     assert result["ESTIMATE_pause_reasons"] == "none"
-    assert Decimal(b0) // Decimal("102") == shares
+    price = tool.worst_fill_price(
+        limit_low=Decimal(98), limit_high=Decimal(102), reference_price=Decimal(100)
+    )
+    assert price is not None
+    assert Decimal(result["ESTIMATE_B0"]) // price == shares
 
 
 def test_estimate_matches_the_adr_reissued_batch_example(db: Path) -> None:
@@ -415,16 +474,48 @@ def test_relative_default_path_is_refused(tmp_path: Path) -> None:
     assert _refusal(Path("data/copy.db"), tmp_path) == "production_folder"
 
 
-def test_links_to_the_production_file_are_refused(tmp_path: Path) -> None:
-    production = tmp_path / "backend" / "data" / "stock-desk.db"
-    production.parent.mkdir(parents=True)
-    production.write_bytes(b"x")
+def _symlink(link: Path, target: Path) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except (OSError, NotImplementedError):  # e.g. Windows without the privilege
+        pytest.skip("this platform does not allow symlinks")
+
+
+@pytest.fixture
+def production(tmp_path: Path) -> Path:
+    path = tmp_path / "backend" / "data" / "stock-desk.db"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"x")
     (tmp_path / "cwd").mkdir()
-    symlink, hardlink = tmp_path / "sym.db", tmp_path / "hard.db"
-    symlink.symlink_to(production)
+    return path
+
+
+def test_a_hard_link_to_the_production_file_is_refused(tmp_path: Path, production: Path) -> None:
+    hardlink = tmp_path / "hard.db"
     os.link(production, hardlink)
-    assert _refusal(symlink, tmp_path) == "production_file_name"
     assert _refusal(hardlink, tmp_path) == "production_file"
+
+
+def test_symlinks_to_the_production_file_or_folder_are_refused(
+    tmp_path: Path, production: Path
+) -> None:
+    _symlink(tmp_path / "sym.db", production)
+    _symlink(tmp_path / "folder", production.parent)
+    (production.parent / "renamed.db").write_bytes(b"x")
+    assert _refusal(tmp_path / "sym.db", tmp_path) == "production_file_name"
+    assert _refusal(tmp_path / "folder" / "renamed.db", tmp_path) == "production_folder"
+
+
+@pytest.mark.parametrize("base", ["cwd", "backend"])
+def test_a_relative_configured_path_is_refused_from_either_folder(
+    tmp_path: Path, base: str
+) -> None:
+    for name in ("cwd", "backend"):
+        (tmp_path / name / "data2").mkdir(parents=True)
+    env = {tool.DB_PATH_ENV_VAR: "data2/mine.db"}
+    configured = tmp_path / base / "data2" / "mine.db"
+    assert _refusal(configured, tmp_path, env) == "production_file"
+    assert _refusal(configured.with_name("copy.db"), tmp_path, env) is None
 
 
 def test_the_configured_database_is_refused_and_a_copy_is_not(tmp_path: Path) -> None:
@@ -465,6 +556,29 @@ def test_every_write_fails(db: Path, sql: str, query_only: str) -> None:
             conn.execute(sql)
 
 
+def _copy_with_wal(db: Path, folder: Path) -> Path:
+    """A copy whose cash balance of -5 is only in the ``-wal``, as after an unclean stop."""
+    folder.mkdir()
+    with closing(sqlite3.connect(db)) as writer:
+        writer.execute("PRAGMA wal_autocheckpoint=0")
+        writer.execute("INSERT INTO playbook_state (key, value) VALUES ('cash', '-5')")
+        writer.commit()
+        for suffix in ("", "-wal", "-shm"):
+            (folder / f"c.db{suffix}").write_bytes(Path(f"{db}{suffix}").read_bytes())
+    return folder / "c.db"
+
+
+@pytest.mark.parametrize("sql", ["DELETE FROM playbook_state", "CREATE TABLE t (x INTEGER)"])
+def test_every_write_fails_on_a_copy_with_a_wal(db: Path, tmp_path: Path, sql: str) -> None:
+    """No ``immutable=1`` here, so only ``mode=ro`` is left once ``query_only`` is off."""
+    copy = _copy_with_wal(db, tmp_path / "wal")
+    assert "immutable" not in tool.read_only_uri(copy)
+    with closing(tool.connect_read_only(copy)) as conn:
+        conn.execute("PRAGMA query_only=OFF")
+        with pytest.raises(sqlite3.OperationalError, match="readonly"):
+            conn.execute(sql)
+
+
 def test_a_run_leaves_the_copy_and_its_folder_unchanged(db: Path) -> None:
     add_line(db)
     before = _files(db.parent)
@@ -475,15 +589,9 @@ def test_a_run_leaves_the_copy_and_its_folder_unchanged(db: Path) -> None:
 
 def test_rows_still_in_a_copied_wal_are_read(db: Path, tmp_path: Path) -> None:
     folder = tmp_path / "wal"
-    folder.mkdir()
-    with closing(sqlite3.connect(db)) as writer:
-        writer.execute("PRAGMA wal_autocheckpoint=0")
-        writer.execute("INSERT INTO playbook_state (key, value) VALUES ('cash', '-5')")
-        writer.commit()
-        for suffix in ("", "-wal", "-shm"):
-            (folder / f"c.db{suffix}").write_bytes(Path(f"{db}{suffix}").read_bytes())
+    copy = _copy_with_wal(db, folder)
     before = _files(folder)
-    assert "cash_negative" in inventory(folder / "c.db")["ESTIMATE_pause_reasons"]
+    assert "cash_negative" in inventory(copy)["ESTIMATE_pause_reasons"]
     after = _files(folder)
     assert {name: after[name] for name in ("c.db", "c.db-wal")} == {
         name: before[name] for name in ("c.db", "c.db-wal")
@@ -598,6 +706,17 @@ def test_cli_prints_aggregates_only(db: Path) -> None:
         assert private not in result.stdout
 
 
+def test_as_of_moves_a_line_between_not_due_and_due(
+    db: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_line(db, on=TODAY)
+    for as_of, counts in ((YESTERDAY, ("1", "0")), (TODAY, ("0", "1"))):
+        assert tool.main([str(db), "--as-of", as_of]) == tool.EXIT_OK
+        lines = capsys.readouterr().out.splitlines()
+        assert f"class_A_count\t{counts[0]}" in lines
+        assert f"class_B_count\t{counts[1]}" in lines
+
+
 @pytest.mark.parametrize(
     "args",
     [
@@ -627,19 +746,31 @@ def test_readme_documents_every_output_key(db: Path) -> None:
     assert [key for key in keys if not any(re.fullmatch(p, key) for p in documented)] == []
 
 
-def test_tool_is_standard_library_only_without_app_or_network() -> None:
-    tree = ast.parse(RUNNER_PATH.read_text(encoding="utf-8"))
+RUNNER_IMPORTS = {
+    "__future__", "collections", "contextlib", "dataclasses", "datetime", "decimal",
+    "io", "json", "os", "pathlib", "scripts.adr0049_inventory.result_text", "sqlite3",
+    "sys", "typing",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("run_inventory.py", RUNNER_IMPORTS),
+        ("result_text.py", {"__future__", "collections", "datetime", "typing"}),
+    ],
+)
+def test_tool_is_standard_library_only_without_app_or_network(name: str, allowed: set[str]) -> None:
+    tree = ast.parse(RUNNER_PATH.with_name(name).read_text(encoding="utf-8"))
     imported: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            imported.update(alias.name.split(".")[0] for alias in node.names)
+            imported.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
             assert node.level == 0
-            imported.add((node.module or "").split(".")[0])
-    assert imported == {
-        "__future__", "collections", "contextlib", "dataclasses", "datetime", "decimal",
-        "json", "os", "pathlib", "sqlite3", "sys", "typing",
-    }  # fmt: skip
+            module = node.module or ""
+            imported.add(module if module.startswith("scripts") else module.split(".")[0])
+    assert imported == allowed
     names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
     assert not names & {"__import__", "eval", "exec", "open"}
 
