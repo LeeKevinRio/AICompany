@@ -126,7 +126,8 @@ def test_no_row_can_be_changed_or_removed(ledger: sqlite3.Connection, table: str
     ("table", "row"),
     [
         ("return_range_run", {**RUN, "run_id": 1}),
-        ("return_range_record", {**RECORD, "id": 1}),
+        ("return_range_record", {**RECORD, "id": 1, "as_of": "2026-12-14"}),  # the id only
+        ("return_range_record", {**RECORD, "id": 2}),  # the UNIQUE key only
         ("return_range_record", RECORD),
         ("return_range_outcome", OUTCOME),
     ],
