@@ -57,6 +57,16 @@ One more weekday cron job keeps the main DB's ex-dividend events current
     that accumulates, so a missed day costs nothing a later run does not
     recover. No environment variable switches it off or changes what it does.
 
+And one weekday cron job keeps the return range ledger (ADR-0050):
+
+``return_range_record`` (17:10 / 20:10 / 22:20 Asia/Taipei, and 3 min after start-up)
+    :func:`app.return_range.job.record_return_ranges`: settles the TAIEX
+    records that are due, then records the newest final session once. The
+    three points are a retry table, not three records. A missed session is
+    never written later. The first run backs the main DB up to ``backups/``
+    beside it before creating the job's three tables, and creates nothing when
+    the backup fails. Nothing reads the ledger yet: no API, no page.
+
 Robustness rules, because a scheduler that dies silently is worse than no
 scheduler:
 
@@ -104,6 +114,7 @@ from app.api.deps import (
     get_kelly_input_store,
     get_market_resolver,
     get_position_store,
+    get_price_bar_cache,
     get_settings_store,
     get_valuator,
 )
@@ -119,6 +130,8 @@ from app.dividends.sync import DividendFetcher, sync_dividends
 from app.env_status import log_env_status
 from app.logging_setup import configure_logging
 from app.positions.models import Market
+from app.return_range.job import record_return_ranges
+from app.return_range.store import ReturnRangeStore, RunResult
 from app.services.index import load_market_benchmark
 from app.services.market import load_bars
 from app.services.pit_snapshot import CaptureSummary, capture_once
@@ -185,6 +198,13 @@ DIVIDEND_SYNC_JOB_ID = "dividend_sync"
 DIVIDEND_SYNC_MINUTE = 50
 #: The CLI's own request spacing (``app.dividends.sync.main``).
 DIVIDEND_SYNC_MIN_INTERVAL_SECONDS = 0.5
+
+#: ADR-0050 D-4 ``return_range_record``. The start-up run waits for the start-up
+#: data refresh, capture and board refresh.
+RETURN_RANGE_JOB_ID = "return_range_record"
+RETURN_RANGE_DAYS = "mon-fri"
+RETURN_RANGE_TIMES: tuple[time, ...] = (time(17, 10), time(20, 10), time(22, 20))
+RETURN_RANGE_STARTUP_DELAY = timedelta(minutes=3)
 
 logger = logging.getLogger("scheduler")
 
@@ -603,6 +623,32 @@ def run_dividend_sync(
     return result
 
 
+def return_range_cron_trigger() -> OrTrigger:
+    """The ``return_range_record`` schedule: three weekday points, Taipei time."""
+    return OrTrigger(
+        [
+            CronTrigger(
+                day_of_week=RETURN_RANGE_DAYS,
+                hour=at.hour,
+                minute=at.minute,
+                timezone=TW_POLICY.timezone,
+            )
+            for at in RETURN_RANGE_TIMES
+        ]
+    )
+
+
+def run_return_range_record() -> RunResult:
+    """ADR-0050 D-4 ``return_range_record``: one ledger run on the main DB."""
+    calendar = get_price_bar_cache()
+    return record_return_ranges(
+        ReturnRangeStore(),
+        load_index=load_market_benchmark,
+        resolver=get_index_resolver(),
+        has_session=lambda day: calendar.market_has_session("TW", day),
+    )
+
+
 def _guarded(name: str, job: Callable[[], object]) -> Callable[[], None]:
     """Wrap a job so an exception is logged and the schedule survives it."""
 
@@ -701,10 +747,22 @@ def build_scheduler(scheduler: BlockingScheduler | None = None) -> BlockingSched
         coalesce=True,
         # No next_run_time: no start-up run (see the module docstring).
     )
+    engine.add_job(
+        _guarded(RETURN_RANGE_JOB_ID, run_return_range_record),
+        trigger=return_range_cron_trigger(),
+        id=RETURN_RANGE_JOB_ID,
+        name="TAIEX return range ledger",
+        max_instances=1,
+        coalesce=True,
+        next_run_time=started + RETURN_RANGE_STARTUP_DELAY,
+        # No misfire_grace_time: ADR-0010's T-1 test reserves 900 s for data_refresh.
+        # A point missed by more than a second is covered by the next one.
+    )
     logger.info(
         "scheduler jobs registered: data_refresh at start-up then %s, "
         "alert_evaluation every %d min, %s and %s on weekdays at %s (Asia/Taipei), "
-        "%s on weekdays at %s:%d (Asia/Taipei)",
+        "%s on weekdays at %s:%d (Asia/Taipei), "
+        "%s at start-up + %d min then weekdays at %s (Asia/Taipei)",
         _data_refresh_plan(data_minutes),
         alert_minutes,
         PIT_CAPTURE_JOB_ID,
@@ -713,6 +771,9 @@ def build_scheduler(scheduler: BlockingScheduler | None = None) -> BlockingSched
         DIVIDEND_SYNC_JOB_ID,
         SECTOR_JOBS_HOURS,
         DIVIDEND_SYNC_MINUTE,
+        RETURN_RANGE_JOB_ID,
+        RETURN_RANGE_STARTUP_DELAY // timedelta(minutes=1),
+        ",".join(f"{at:%H:%M}" for at in RETURN_RANGE_TIMES),
     )
     return engine
 
