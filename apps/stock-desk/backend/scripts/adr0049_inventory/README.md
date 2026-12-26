@@ -15,6 +15,38 @@
 |---|---|
 | `run_inventory.py` | 盤點本體與命令列 |
 | `result_text.py` | 給 CEO 看的中文結果（純函式）。字面是風控定稿，改任何一個字都要重新送審 |
+| `inventory.bat` | 一鍵檔入口（CEO 雙擊）。只用 ASCII、CRLF |
+| `one_click_start.py` | `.bat` 呼叫的最小 Python 入口，負責印中文 |
+| `one_click.py` | 一鍵流程本體 |
+
+## 一鍵檔
+
+雙擊 `inventory.bat`。它用 `dev-up.bat` 建好的 `backend/.venv` 直接執行 `one_click_start.py`，
+不經過 uv，不安裝或同步任何東西，不執行 git，不更新也不打開產品。沒有 `.venv` 就只印一行 `[ERROR]`。
+
+順序寫死，任一步失敗就停，畫面只顯示「請先停在這裡」那一句：
+
+1. 確認產品沒有在執行：8000、3000 port 沒有人接聽，而且沒有 `app.main:app`／`app.scheduler` 行程
+   （用 PowerShell 查，和 `dev-up.bat` 相同）。查不出來也當作失敗。
+2. 找到 `backend/data/stock-desk.db`。`STOCK_DESK_DB_PATH` 指到別處，或旁邊有 `-journal` 檔，就停下。
+3. 把整個 `data` 資料夾備份到使用者資料夾的 `stock-desk-backups/<日期-時間>`（repo 以外，每次新建，不覆寫），
+   並比對每個檔案的 SHA-256（來源複製前、備份、來源複製後三者一致）。檔名以 `.env` 開頭的不讀也不複製。
+4. 從備份把帳冊（與 `-wal`）複製到系統暫存資料夾並改名為 `inventory-copy.db`。
+5. 執行 `run_inventory.py <複本> --result`。
+6. 刪除暫存資料夾（成功或失敗都刪），備份保留。
+7. 顯示結果與備份位置。先刪除、後顯示，是為了刪除失敗時不會在數字之後又叫人停下。
+
+`one_click_start.py` 的結束碼：0 已顯示結果；10 已顯示「沒有正常完成」那一句；
+其他代表 Python 沒有印出可用的內容，由 `.bat` 補印 `[ERROR]` 那一行。
+畫面刻意不顯示失敗原因。要查是哪一步，在 `backend/` 下開 Python 呼叫
+`scripts.adr0049_inventory.one_click.run_steps(default_context())`，例外訊息就是步驟代碼。
+
+限制：
+
+- 尚未在 Windows 實測（`.bat`、PowerShell 行程查詢、中文顯示、檔案鎖定）。
+- 只寫在 `.env` 裡的 `STOCK_DESK_DB_PATH` 看不到（不讀 `.env`），此時盤點到的是預設位置的舊帳冊。
+- 中途直接關掉視窗，暫存資料夾 `stock-desk-inventory-*`（含完整帳冊）可能留在系統暫存資料夾。
+- 中途失敗的備份資料夾可能不完整，不會自動刪除。
 
 ## 兩種模式
 
