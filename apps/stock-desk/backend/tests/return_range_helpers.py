@@ -6,13 +6,13 @@ import csv
 import sqlite3
 from collections.abc import Sequence
 from contextlib import closing
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
-from app.data.interface import Market, PriceBar
+from app.data.interface import DataStatus, Market, PriceBar
 from app.return_range.job import record_return_ranges
 from app.return_range.store import TAIPEI, ReturnRangeStore, RunResult
 
@@ -68,7 +68,12 @@ def weekdays_after(day: date, count: int) -> list[date]:
 
 @dataclass(frozen=True)
 class Loaded:
+    """What the loader returned; by default a source that has just answered."""
+
     bars: Sequence[PriceBar]
+    status: DataStatus = DataStatus.BACKUP
+    is_within_ttl: bool | None = None
+    reason: str | None = None
 
 
 @dataclass
@@ -81,6 +86,8 @@ class World:
     #: Days another TW series traded, beyond the index bars themselves.
     sessions: set[date] = field(default_factory=set)
     calls: list[tuple[str, Market, date, date]] = field(default_factory=list)
+    #: The state of the load; its own ``bars`` are ignored.
+    load_state: Loaded = field(default_factory=lambda: Loaded(()))
 
     @property
     def store(self) -> ReturnRangeStore:
@@ -88,7 +95,7 @@ class World:
 
     def load(self, resolver: str, /, *, market: Market, start: date, end: date) -> Loaded:
         self.calls.append((resolver, market, start, end))
-        return Loaded([b for b in self.bars if start <= b.date <= end])
+        return replace(self.load_state, bars=[b for b in self.bars if start <= b.date <= end])
 
     def has_session(self, day: date) -> bool:
         # Like the bar cache: an index bar, final or not, is evidence too.

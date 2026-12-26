@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 from typing import Final, Protocol
 
 from app.data.freshness import TW_POLICY
-from app.data.interface import Market, PriceBar
+from app.data.interface import DataStatus, Market, PriceBar
 from app.data.session_calendar import is_final
 from app.return_range.methods import HORIZON_SESSIONS, interval_score, intervals_at, log_returns
 from app.return_range.schema import ensure_schema
@@ -54,6 +54,12 @@ logger = logging.getLogger(__name__)
 class IndexBars(Protocol):
     @property
     def bars(self) -> Sequence[PriceBar]: ...
+    @property
+    def status(self) -> DataStatus: ...
+    @property
+    def is_within_ttl(self) -> bool | None: ...
+    @property
+    def reason(self) -> str | None: ...
 
 
 class IndexLoader[R](Protocol):
@@ -66,6 +72,19 @@ class _Series:
 
     final: Sequence[PriceBar]
     unfinished: AbstractSet[date]
+
+
+def _source_failed(loaded: IndexBars) -> bool:
+    """Whether the bars are an older cache served because the source gave no answer.
+
+    A cache served because the source was just asked and had nothing newer has
+    no reason. Only the presence of one matters; its wording is never read.
+    """
+    return (
+        loaded.status is DataStatus.CACHED_STALE
+        and not loaded.is_within_ttl
+        and loaded.reason is not None
+    )
 
 
 def _digest(bars: Sequence[PriceBar]) -> str:
@@ -245,7 +264,13 @@ class _Run[R]:
     def execute(self) -> RunResult:
         local: datetime = self.started_at.astimezone(TAIPEI)
         today = local.date()
-        bars = self._load_index(self._resolver, market=MARKET, start=HISTORY_START, end=today).bars
+        if today.weekday() < 5 and TW_POLICY.session_close <= local.time() < (
+            TW_POLICY.publish_cutoff
+        ):
+            # A bar fetched now would be cached as today's and not fetched again tonight.
+            return self._finish("inputs_not_ready", "before_publish_cutoff")
+        loaded = self._load_index(self._resolver, market=MARKET, start=HISTORY_START, end=today)
+        bars = loaded.bars
         if not bars:
             return self._finish("inputs_not_ready", "no_bars")
         final = [bar for bar in bars if is_final(MARKET, bar.date, bar.as_of)]
@@ -279,27 +304,42 @@ class _Run[R]:
             and as_of != today
             and (today in series.unfinished or self._has_session(today))
         )
+        not_ready: str | None = None
+        if _source_failed(loaded):
+            not_ready = "source_failed"
+        elif waiting:
+            not_ready = "session_not_final"
         if as_of == last:
-            if waiting:
-                return self._finish("inputs_not_ready", "session_not_final")
+            if not_ready is not None:
+                return self._finish("inputs_not_ready", not_ready)
             return self._finish("no_new_session")
-        return self._record(final, last, waiting=waiting)
+        return self._record(series, last, not_ready=not_ready)
 
-    def _record(self, final: Sequence[PriceBar], last: date | None, *, waiting: bool) -> RunResult:
+    def _missed_sessions(self, series: _Series, last: date | None) -> int:
+        """Days strictly between the last origin and this one with any sign of trading."""
+        if last is None:
+            return 0
+        as_of = series.final[-1].date
+        barred = {bar.date for bar in series.final} | series.unfinished
+        between = (last + timedelta(days=n) for n in range(1, (as_of - last).days))
+        return sum(
+            1 for day in between if day in barred or (day.weekday() < 5 and self._has_session(day))
+        )
+
+    def _record(self, series: _Series, last: date | None, *, not_ready: str | None) -> RunResult:
+        final = series.final
         logret = log_returns([float(bar.close) for bar in final])
         intervals = intervals_at(logret, len(final) - 1, HORIZON_SESSIONS)
         if intervals is None:
             return self._finish("insufficient_history", "too_few_samples")
         origin = final[-1]
         result = RunResult(
-            "inputs_not_ready" if waiting else "ok",
+            "ok" if not_ready is None else "inputs_not_ready",
             candidate_as_of=origin.date,
             records_written=METHODS_PER_SESSION,
             outcomes_written=self.settled,
-            missed_sessions=(
-                0 if last is None else sum(1 for bar in final[:-1] if bar.date > last)
-            ),
-            reason="session_not_final" if waiting else None,
+            missed_sessions=self._missed_sessions(series, last),
+            reason=not_ready,
         )
         facts = InputFacts(
             as_of=origin.date,

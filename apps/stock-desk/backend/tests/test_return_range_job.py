@@ -8,20 +8,29 @@ import logging
 import math
 import sqlite3
 from collections.abc import Callable, Sequence
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from app.data.interface import PriceBar
+from app.data.interface import DataStatus, PriceBar
 from app.return_range import job as job_module
 from app.return_range.job import record_return_ranges
 from app.return_range.methods import CANDIDATE, Interval, intervals_at, log_returns
 from app.return_range.schema import BackupError
-from app.return_range.store import InputFacts, ReturnRangeStore, RunResult, StoredRecord
-from tests.return_range_helpers import LAST, World, at, bar, official_bars, utc, weekdays_after
+from app.return_range.store import TAIPEI, InputFacts, ReturnRangeStore, RunResult, StoredRecord
+from tests.return_range_helpers import (
+    LAST,
+    Loaded,
+    World,
+    at,
+    bar,
+    official_bars,
+    utc,
+    weekdays_after,
+)
 
 RUNS = "SELECT outcome, candidate_as_of, records_written, missed_sessions, reason FROM {}"
 RECORDS = "return_range_record"
@@ -156,7 +165,7 @@ def test_an_unfinished_bar_changes_nothing_in_the_record(world: World, tmp_path:
 
     other = World(tmp_path / "other.db")
     other.bars.append(bar(D1, "1.00", as_of=at(D1, 13, 40)))
-    other.run(at(D1, 14))
+    other.run(at(D1, 16))
     assert other.rows(f"SELECT {columns} FROM {RECORDS}") == plain
 
 
@@ -195,11 +204,111 @@ def test_todays_session_not_final_waits_for_the_next_point(world: World, evidenc
     assert (result.outcome, result.candidate_as_of) == ("ok", D1)
 
 
-def test_before_the_publish_cutoff_today_is_not_expected(world: World) -> None:
+@pytest.mark.parametrize("second", ["13:30:00", "14:59:59"])
+def test_between_the_close_and_the_publish_cutoff_nothing_is_fetched(
+    world: World, caplog: pytest.LogCaptureFixture, second: str
+) -> None:
     world.run()
-    world.bars.append(bar(D1, "36200.00", as_of=at(D1, 14)))
-    assert world.run(at(D1, 14, 59)).outcome == "no_new_session"
-    assert world.run(at(D1, 15)).outcome == "inputs_not_ready"
+    # Due and settleable, with a new origin: this run must leave all of it alone.
+    world.extend("36200", "36300", "36400", "36500", "36600", "36700")
+    calls = list(world.calls)
+    now = datetime.combine(weekdays_after(D6, 1)[0], time.fromisoformat(second), tzinfo=TAIPEI)
+    with caplog.at_level(logging.INFO, logger=job_module.logger.name):
+        result = world.run(now)
+    assert (result.outcome, result.reason) == ("inputs_not_ready", "before_publish_cutoff")
+    assert world.calls == calls
+    assert (world.count(RECORDS), world.count(OUTCOMES)) == (3, 0)
+    assert world.rows(RUNS.format("return_range_run"))[1:] == [
+        ("inputs_not_ready", None, 0, 0, "before_publish_cutoff")
+    ]
+    [line] = [r for r in caplog.records if "return range run" in r.getMessage()]
+    assert line.levelno == logging.WARNING
+
+
+def test_the_first_run_before_the_publish_cutoff_still_creates_the_tables(world: World) -> None:
+    assert world.run(at(LAST, 14)).reason == "before_publish_cutoff"
+    assert world.calls == []
+    assert world.count("return_range_run") == 1
+    assert world.count(RECORDS) == 0
+
+
+@pytest.mark.parametrize(
+    ("now", "outcome", "reason"),
+    [
+        (at(D1, 13, 30) - timedelta(seconds=1), "no_new_session", None),
+        (at(D1, 15), "inputs_not_ready", "session_not_final"),
+        (at(date(2026, 12, 19), 14), "no_new_session", None),  # a Saturday
+    ],
+)
+def test_outside_that_window_the_run_fetches_as_usual(
+    world: World, now: datetime, outcome: str, reason: str | None
+) -> None:
+    world.run()
+    world.bars.append(bar(D1, "36200.00", as_of=at(D1, 13, 40)))
+    result = world.run(now)
+    assert (result.outcome, result.reason) == (outcome, reason)
+    assert len(world.calls) == 2
+
+
+CACHED = DataStatus.CACHED_STALE
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        Loaded(()),  # just fetched
+        Loaded((), CACHED, is_within_ttl=True, reason="stated for another cause"),
+        Loaded((), CACHED, is_within_ttl=False),  # just asked, nothing newer
+    ],
+)
+def test_a_source_that_answered_is_normal(world: World, state: Loaded) -> None:
+    world.load_state = state
+    assert world.run().outcome == "ok"
+    result = world.run(at(D1, 17, 10))
+    assert (result.outcome, result.reason) == ("no_new_session", None)
+
+
+@pytest.mark.parametrize("today_expected", [False, True])
+def test_a_failed_source_is_never_read_as_normal(
+    world: World, caplog: pytest.LogCaptureFixture, today_expected: bool
+) -> None:
+    world.run()
+    world.load_state = Loaded((), CACHED, is_within_ttl=False, reason="WORDING-OF-THE-SOURCE")
+    if today_expected:  # the failure is named before the missing session
+        world.sessions.add(D1)
+    with caplog.at_level(logging.DEBUG):
+        result = world.run(at(D1, 17, 10))
+    assert (result.outcome, result.reason) == ("inputs_not_ready", "source_failed")
+    assert world.count(RECORDS) == 3
+    [line] = [r for r in caplog.records if "return range run" in r.getMessage()]
+    assert line.levelno == logging.WARNING
+    assert "WORDING-OF-THE-SOURCE" not in caplog.text
+
+
+@pytest.mark.parametrize(("now", "late"), [(at(LAST, 17, 10), 0), (at(D1, 17, 10), 1)])
+def test_an_unrecorded_session_is_written_but_not_ok_when_the_source_failed(
+    world: World, now: datetime, late: int
+) -> None:
+    world.load_state = Loaded((), CACHED, is_within_ttl=False, reason="any")
+    result = world.run(now)
+    assert (result.outcome, result.reason) == ("inputs_not_ready", "source_failed")
+    assert (result.candidate_as_of, result.records_written) == (LAST, 3)
+    assert set(world.rows(f"SELECT as_of, late FROM {RECORDS}")) == {("2026-12-15", late)}
+
+
+def test_settling_goes_on_when_the_source_failed(world: World) -> None:
+    world.run()
+    world.extend("36200", "36300", "36400", "36500", "36600", "36700")
+    world.load_state = Loaded((), CACHED, is_within_ttl=False, reason="any")
+    assert world.run(at(D6, 17, 10)).outcomes_written == 3
+
+
+def test_no_bars_and_bad_data_are_named_before_a_failed_source(world: World) -> None:
+    world.load_state = Loaded((), CACHED, is_within_ttl=False, reason="any")
+    _short_cache(world.bars)
+    assert world.run().reason == "history_incomplete"
+    world.bars.clear()
+    assert world.run().reason == "no_bars"
 
 
 def test_yesterdays_session_is_still_recorded_while_today_is_not_ready(world: World) -> None:
@@ -217,6 +326,29 @@ def test_missed_days_are_counted_and_never_written(world: World) -> None:
     assert (result.outcome, result.candidate_as_of, result.missed_sessions) == ("ok", D4, 3)
     assert set(world.rows(f"SELECT as_of FROM {RECORDS}")) == {("2026-12-15",), (D4.isoformat(),)}
     assert world.rows("SELECT missed_sessions FROM return_range_run") == [(0,), (3,)]
+
+
+@pytest.mark.parametrize(
+    ("d2", "missed"), [("another series", 2), ("unfinished bar", 2), ("closed", 1)]
+)
+def test_a_missed_day_without_a_final_bar_counts_when_it_traded(
+    world: World, monkeypatch: pytest.MonkeyPatch, d2: str, missed: int
+) -> None:
+    world.run()
+    world.bars.append(bar(D1, "36200"))
+    if d2 == "another series":
+        world.sessions.add(D2)
+    elif d2 == "unfinished bar":
+        world.bars.append(bar(D2, "36300", as_of=at(D2, 14)))
+        monkeypatch.setattr(world, "has_session", lambda _day: False)
+    world.bars.append(bar(D3, "36400"))
+    result = world.run(at(D3, 17, 10))
+    assert (result.outcome, result.missed_sessions) == ("ok", missed)
+
+
+def test_the_first_record_misses_nothing(world: World) -> None:
+    world.sessions.update(weekdays_after(date(2017, 7, 3), 30))
+    assert world.run().missed_sessions == 0
 
 
 @pytest.mark.parametrize(
