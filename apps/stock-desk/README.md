@@ -73,13 +73,17 @@ Docker 與原生各有自己的資料(Docker 在具名 volume,原生在 `backend
 
 | 檔案 | 內容 | 位置(程式碼) | 路徑環境變數 |
 | --- | --- | --- | --- |
-| `stock-desk.db` 主 DB | 持倉、風險設定、警示規則／事件、價格快取、證券目錄、除權息、Kelly 輸入與嘗試紀錄、API 額度帳本等 | `backend/app/data/cache.py:28` | `STOCK_DESK_DB_PATH` |
+| `stock-desk.db` 主 DB | 持倉、風險設定、警示規則／事件、價格快取、證券目錄、除權息、Kelly 輸入與嘗試紀錄、API 額度帳本、加權指數區間預測紀錄帳(三張 `return_range_*` 表,只增不改)等 | `backend/app/data/cache.py:28` | `STOCK_DESK_DB_PATH` |
 | `stock-desk-market.db` 市場 DB | 全市場日線與 point-in-time 快照(族群動能用,只增不改) | `backend/app/data/market_panel.py:95` | `STOCK_DESK_MARKET_DB_PATH` |
 | `stock-desk-research.db` 研究 DB | 研究用回填資料與研究結果,可重建;API 程序不開這顆(`backend/app/research/sector_biased/store.py:3-4`) | `backend/app/research/sector_biased/store.py:45` | `STOCK_DESK_RESEARCH_DB_PATH` |
 
 - 持倉、設定、警示等**使用者資料在主 DB**。市場 DB 的 point-in-time 快照依設計只能往前累積,
   遺失的歷史無法事後補(〔未查證:各表能否由資料源完全重建,以 ADR-0012 為準〕)。
   備份時**三顆一起備份**最單純。研究 DB 是否存在取決於有沒有跑過研究 CLI〔未查證〕。
+- **主 DB 旁的 `backups/` 資料夾**:scheduler 第一次建立區間預測紀錄帳的三張表之前,會自動把主 DB
+  備份成 `backups/stock-desk-before-return-range-<UTC 時間>.db`(原生路徑即 `backend/data/backups/`),
+  完整性檢查通過才建表;備份失敗就不建表、不記錄,其他功能不受影響。這份備份**只含主 DB**、只在建表前做,
+  不是定期備份;與主 DB 在同一顆硬碟,不能防硬碟故障。內含持倉資料,請勿外傳。
 - 主 DB 的 `STOCK_DESK_DB_PATH` 在 Docker 下由 `compose.yaml` 顯式設為 `/app/data/stock-desk.db`;
   市場 DB／研究 DB 在 compose 裡沒有另外設路徑,按預設解析成容器工作目錄 `/app` 下的
   `./data/…`,即同一個 volume `stock-desk-data` 內(依 `backend/Dockerfile` 的 `WORKDIR /app` 推論,
@@ -105,6 +109,18 @@ Docker 與原生各有自己的資料(Docker 在具名 volume,原生在 `backend
 2. 刪掉(或先另存)`backend/data/` 內現有的 `*.db`、`*.db-wal`、`*.db-shm`,
    **不要讓舊的 `-wal` 留在原地**,否則它可能被套用到剛還原的 `.db` 上。
 3. 把備份資料夾內的同一套檔案複製回 `backend/data/`,再重新啟動 `dev-up.bat`。
+
+**用 `backups/` 的自動備份還原主 DB**(只在主 DB 損壞時使用):
+
+備份之後新增或修改的持倉、設定、帳冊與區間預測紀錄**都會遺失**。只是要退回舊版程式時不必還原:
+舊版不會讀那三張 `return_range_*` 表,原樣留著即可。
+
+1. 先停掉三個程序。
+2. 把 `backend/data/` 內的 `stock-desk.db`、`stock-desk.db-wal`、`stock-desk.db-shm`(有就一起)
+   **移到別的資料夾**保留,不要刪除,也不要讓舊的 `-wal` 留在原地。市場 DB 與研究 DB 不用動。
+3. 把 `backend/data/backups/` 內要用的 `stock-desk-before-return-range-….db` **複製**到 `backend/data/`,
+   改名為 `stock-desk.db`。檔名結尾是 `.db.tmp` 的是沒完成的備份,不可使用。
+4. 重新啟動 `dev-up.bat`。scheduler 啟動約 3 分鐘後會再備份一次並重建三張空表,屬正常現象。
 
 〔原生路徑的備份／還原步驟為依 SQLite WAL 行為與本專案檔案配置寫成,尚未在 CEO 的 Windows 機器上演練。〕
 
@@ -241,7 +257,8 @@ apps/stock-desk/
 | `app/alerts/` | 警示規則定義、評估引擎、推播（Discord/Telegram）；規則可整條替換（PUT）或部分修改（PATCH），沿用原 id |
 | `app/directory/` | 證券目錄：`sync.py`（CEO 本機一鍵同步 TWSE/TPEx 清單 CLI）、`store.py`（SQLite 查詢）、`providers.py` |
 | `app/settings/` | 風險預算、規則版本、用戶偏好存儲 |
-| `app/scheduler.py` | APScheduler 驅動的定時工作（資料更新、警示評估） |
+| `app/scheduler.py` | APScheduler 驅動的定時工作（資料更新、警示評估、加權指數區間預測紀錄） |
+| `app/return_range/` | 加權指數區間預測紀錄帳（ADR-0050）：只記錄與對答案，狀態固定為未確認；沒有 API 與畫面，建議卡、排程台、警示都不使用 |
 
 ## 前端頁面概覽
 
