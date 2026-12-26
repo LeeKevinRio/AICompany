@@ -39,6 +39,10 @@
   任務單格式、退件與否決規則見 [`docs/handoff-protocol.md`](docs/handoff-protocol.md)。
 - **「通過審查」才算完成**：未經 qa-reviewer 審查通過（無 `BLOCKING_ISSUES`）的工作不得視為 done；
   涉及 UI 再加 qa-e2e 實機驗收。
+- **個人使用產品線的簡化（CEO 2026-12-26 核可）**：僅供 CEO 個人使用、不對外的產品線，
+  qa-e2e 實機驗收限縮在改到「建議類輸出、交易或下單指令、金額計算」的改動；
+  其餘改動以 qa-reviewer 一輪審查通過加 CI 綠燈為完成條件。
+  風控否決權（§0 第 5 點）、安全守則（§4）與唯讀邊界不在簡化範圍；哪條產品線適用，以該產品線追蹤清單所載 CEO 決策為準。
 - **派工必落地**:背景派工先寫派工單進 `work/dispatch/` 並 commit 才派;
   prompt 載明範圍與 token 預算上限;agent 邊做邊 commit 存檔點,協調者定期 push——
   環境回滾後從派工佇列恢復,不靠記憶。細節見 `docs/handoff-protocol.md`。

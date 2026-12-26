@@ -69,7 +69,7 @@ stateDiagram-v2
 | `draft` | 想法進來，還沒規格化 | product-manager |
 | `spec` | PRD 與驗收條件已定 | tech-architect（評估通過才放行）|
 | `build` | 實作中 | 實作部門 |
-| `review` | 審查中（qa-reviewer 必經；UI 加 qa-e2e） | qa-reviewer / qa-e2e |
+| `review` | 審查中（qa-reviewer 必經；UI 加 qa-e2e；個人使用產品線的 qa-e2e 範圍依 `CLAUDE.md` §2 簡化條款） | qa-reviewer / qa-e2e |
 | `risk-gate` | 風險閘門（僅面向使用者的建議類產出必經；其他任務可直接視為通過） | risk-compliance-officer |
 | `done` | 完成，待 CEO 驗收 | CEO |
 
