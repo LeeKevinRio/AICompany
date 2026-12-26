@@ -128,11 +128,17 @@ def test_the_s2_rule_text_says_the_blacklist_only_blocks_buying() -> None:
 def test_the_iron1_rule_text_states_the_cash_floor_as_a_parameter() -> None:
     """鐵律①的兩處百分比都來自 cash_floor_ratio，且句子逐字不變（qa 順修補 pin）."""
     assert wording.rule_text("IRON1", helper.params()) == (
-        "鐵律①現金 30% 不可破：進場金額使現金低於 30% 時縮減該批股數。"
+        "鐵律①現金 30%（目前有缺口）：依帳上現金和參考價計算，"
+        "本次要開的買單會讓帳上現金占總資產的比例低於 30% 時，縮減股數或不開該批買單。"
+        "先前已發出、還沒記入帳冊的買單沒有扣掉，所以實際現金比例可能低於 30%。"
     )
     # 換版後兩處一起走，且不留上一版的數字；30.00 這種尾零渲染同樣不得出現。
     altered = wording.rule_text("IRON1", ALTERED)
-    assert altered == "鐵律①現金 25% 不可破：進場金額使現金低於 25% 時縮減該批股數。"
+    assert altered == (
+        "鐵律①現金 25%（目前有缺口）：依帳上現金和參考價計算，"
+        "本次要開的買單會讓帳上現金占總資產的比例低於 25% 時，縮減股數或不開該批買單。"
+        "先前已發出、還沒記入帳冊的買單沒有扣掉，所以實際現金比例可能低於 25%。"
+    )
     assert "30" not in altered
     assert "25.00" not in altered
 
