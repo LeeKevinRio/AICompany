@@ -1,0 +1,3 @@
+$ bash -o pipefail -c docker compose config --format json | python3 /tmp/claude-0/s/335715294643/scratchpad/drill-adr0049/wt/.github/workflows/scripts/verify_stock_desk_compose.py
+[compose-guard] 通過:backend 與 scheduler 共用 volume「stock-desk-data」掛載於「/app/data」,且 STOCK_DESK_DB_PATH=「/app/data/stock-desk.db」一致;所有對外 port 皆只綁本機迴環介面。
+exit code: 0

@@ -1,0 +1,35 @@
+$ git diff --exit-code 053169e63e23447d0838b87b3d709af83bf8a1ce HEAD -- apps/stock-desk .github
+exit code: 0
+$ git -c core.quotepath=off diff --name-status a1ed2a4ecc35a7266e91f64cfd829f66ff982693 HEAD -- docs work
+exit code: 0
+$ git diff --exit-code --stat 053169e63e23447d0838b87b3d709af83bf8a1ce HEAD
+exit code: 0
+$ git -c core.quotepath=off diff --name-status 053169e63e23447d0838b87b3d709af83bf8a1ce a1ed2a4ecc35a7266e91f64cfd829f66ff982693
+M	apps/stock-desk/backend/app/playbook/engine.py
+M	apps/stock-desk/backend/app/playbook/models.py
+M	apps/stock-desk/backend/app/playbook/service.py
+M	apps/stock-desk/backend/app/playbook/store.py
+M	apps/stock-desk/backend/app/playbook/wording.py
+A	apps/stock-desk/backend/tests/cash_floor_helpers.py
+M	apps/stock-desk/backend/tests/same_day_helpers.py
+M	apps/stock-desk/backend/tests/test_playbook_acceptance.py
+A	apps/stock-desk/backend/tests/test_playbook_cash_floor_boundary.py
+M	apps/stock-desk/backend/tests/test_playbook_cash_floor_gap_notice.py
+A	apps/stock-desk/backend/tests/test_playbook_cash_floor_property.py
+A	apps/stock-desk/backend/tests/test_playbook_cash_floor_reserve.py
+A	apps/stock-desk/backend/tests/test_playbook_cash_floor_wording.py
+M	apps/stock-desk/backend/tests/test_playbook_entry_before_exit.py
+M	apps/stock-desk/backend/tests/test_playbook_exit_matrix.py
+M	apps/stock-desk/backend/tests/test_playbook_n190_contract.py
+M	apps/stock-desk/backend/tests/test_playbook_n190_marks.py
+A	apps/stock-desk/backend/tests/test_playbook_no_batch_number.py
+M	apps/stock-desk/backend/tests/test_playbook_page_summary.py
+M	apps/stock-desk/backend/tests/test_playbook_rc1654_status_labels.py
+M	apps/stock-desk/backend/tests/test_playbook_rc1703_r3_skip_note.py
+M	apps/stock-desk/backend/tests/test_playbook_same_day_anchors.py
+M	apps/stock-desk/backend/tests/test_playbook_same_day_flip.py
+M	apps/stock-desk/backend/tests/test_playbook_same_day_idempotency.py
+M	apps/stock-desk/backend/tests/test_playbook_wording.py
+A	apps/stock-desk/frontend/app/playbook/__tests__/LongSentences.test.ts
+exit code: 0
+documents withdrawn by the revert: none (list empty), so no restore commit was needed

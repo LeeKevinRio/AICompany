@@ -1,0 +1,24 @@
+$ git revert -m 1 --no-edit a1ed2a4ecc35a7266e91f64cfd829f66ff982693
+[drill/adr0049-revert 06e52f50] Revert "Merge commit 'f2bb342777c159b30bcee7484e1fd38ddbfda01f' into drill/adr0049-revert"
+ Date: Sun Dec 27 09:56:32 2026 +0000
+ 26 files changed, 170 insertions(+), 3479 deletions(-)
+ delete mode 100644 apps/stock-desk/backend/tests/cash_floor_helpers.py
+ delete mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_boundary.py
+ delete mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_property.py
+ delete mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_reserve.py
+ delete mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_wording.py
+ delete mode 100644 apps/stock-desk/backend/tests/test_playbook_no_batch_number.py
+ delete mode 100644 apps/stock-desk/frontend/app/playbook/__tests__/LongSentences.test.ts
+exit code: 0
+REVERT=06e52f50aac2e74e782e864bcfbf359366c78844
+$ git log -1 --format=%H%nparents: %P%n%B
+06e52f50aac2e74e782e864bcfbf359366c78844
+parents: a1ed2a4ecc35a7266e91f64cfd829f66ff982693
+Revert "Merge commit 'f2bb342777c159b30bcee7484e1fd38ddbfda01f' into drill/adr0049-revert"
+
+This reverts commit a1ed2a4ecc35a7266e91f64cfd829f66ff982693, reversing
+changes made to 053169e63e23447d0838b87b3d709af83bf8a1ce.
+
+exit code: 0
+$ git status --short
+exit code: 0

@@ -1,0 +1,5 @@
+HEAD=06e52f50aac2e74e782e864bcfbf359366c78844
+$ uv run mypy app tests scripts/replay_eval
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Success: no issues found in 573 source files
+exit code: 0

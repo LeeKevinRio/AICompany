@@ -1,0 +1,54 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
+Creating virtual environment at: /tmp/claude-0/s/335715294643/scratchpad/venv-drill-merge
+   Building stock-desk-backend @ file:///tmp/claude-0/s/335715294643/scratchpad/drill-adr0049/wt-merge/apps/stock-desk/backend
+      Built stock-desk-backend @ file:///tmp/claude-0/s/335715294643/scratchpad/drill-adr0049/wt-merge/apps/stock-desk/backend
+Prepared 1 package in 366ms
+Installed 46 packages in 16ms
+ + annotated-doc==0.0.4
+ + annotated-types==0.7.0
+ + anyio==4.14.2
+ + apscheduler==3.11.3
+ + ast-serialize==0.6.0
+ + certifi==2026.7.22
+ + click==8.4.2
+ + coverage==7.15.2
+ + fastapi==0.139.2
+ + h11==0.16.0
+ + httpcore==1.0.9
+ + httptools==0.8.0
+ + httpx==0.28.1
+ + idna==3.18
+ + iniconfig==2.3.0
+ + librt==0.13.0
+ + mypy==2.3.0
+ + mypy-extensions==1.1.0
+ + numpy==2.5.1
+ + packaging==26.2
+ + pandas==3.0.5
+ + pandas-stubs==3.0.3.260530
+ + pathspec==1.1.1
+ + pluggy==1.6.0
+ + pydantic==2.13.4
+ + pydantic-core==2.46.4
+ + pygments==2.20.0
+ + pytest==9.1.1
+ + pytest-cov==7.1.0
+ + python-dateutil==2.9.0.post0
+ + python-dotenv==1.2.2
+ + python-multipart==0.0.32
+ + pyyaml==6.0.3
+ + respx==0.23.1
+ + ruff==0.15.22
+ + six==1.17.0
+ + starlette==1.3.1
+ + stock-desk-backend==0.1.0 (from file:///tmp/claude-0/s/335715294643/scratchpad/drill-adr0049/wt-merge/apps/stock-desk/backend)
+ + types-pyyaml==6.0.12.20260724
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.2
+ + tzlocal==5.4.4
+ + uvicorn==0.51.0
+ + uvloop==0.22.1
+ + watchfiles==1.2.0
+ + websockets==16.1.1
+exit code: 0

@@ -1,0 +1,45 @@
+$ git merge --no-ff --no-edit f2bb342777c159b30bcee7484e1fd38ddbfda01f
+Merge made by the 'ort' strategy.
+ apps/stock-desk/backend/app/playbook/engine.py     |  302 +++++-
+ apps/stock-desk/backend/app/playbook/models.py     |  140 +++
+ apps/stock-desk/backend/app/playbook/service.py    |  143 ++-
+ apps/stock-desk/backend/app/playbook/store.py      |  203 +++-
+ apps/stock-desk/backend/app/playbook/wording.py    |  245 ++++-
+ .../stock-desk/backend/tests/cash_floor_helpers.py |  130 +++
+ apps/stock-desk/backend/tests/same_day_helpers.py  |   26 +-
+ .../backend/tests/test_playbook_acceptance.py      |   17 +-
+ .../tests/test_playbook_cash_floor_boundary.py     |  260 +++++
+ .../tests/test_playbook_cash_floor_gap_notice.py   |   42 +-
+ .../tests/test_playbook_cash_floor_property.py     |  411 ++++++++
+ .../tests/test_playbook_cash_floor_reserve.py      | 1075 ++++++++++++++++++++
+ .../tests/test_playbook_cash_floor_wording.py      |  214 ++++
+ .../tests/test_playbook_entry_before_exit.py       |    1 +
+ .../backend/tests/test_playbook_exit_matrix.py     |    2 +
+ .../backend/tests/test_playbook_n190_contract.py   |    1 +
+ .../backend/tests/test_playbook_n190_marks.py      |   20 +-
+ .../backend/tests/test_playbook_no_batch_number.py |  253 +++++
+ .../backend/tests/test_playbook_page_summary.py    |    1 +
+ .../tests/test_playbook_rc1654_status_labels.py    |    1 +
+ .../tests/test_playbook_rc1703_r3_skip_note.py     |    1 +
+ .../tests/test_playbook_same_day_anchors.py        |   17 +-
+ .../backend/tests/test_playbook_same_day_flip.py   |   28 +-
+ .../tests/test_playbook_same_day_idempotency.py    |    7 +-
+ .../backend/tests/test_playbook_wording.py         |   20 +-
+ .../app/playbook/__tests__/LongSentences.test.ts   |   89 ++
+ 26 files changed, 3479 insertions(+), 170 deletions(-)
+ create mode 100644 apps/stock-desk/backend/tests/cash_floor_helpers.py
+ create mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_boundary.py
+ create mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_property.py
+ create mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_reserve.py
+ create mode 100644 apps/stock-desk/backend/tests/test_playbook_cash_floor_wording.py
+ create mode 100644 apps/stock-desk/backend/tests/test_playbook_no_batch_number.py
+ create mode 100644 apps/stock-desk/frontend/app/playbook/__tests__/LongSentences.test.ts
+exit code: 0
+MERGE=a1ed2a4ecc35a7266e91f64cfd829f66ff982693
+$ git log -1 --format=%H%nparents: %P%n%s
+a1ed2a4ecc35a7266e91f64cfd829f66ff982693
+parents: 053169e63e23447d0838b87b3d709af83bf8a1ce f2bb342777c159b30bcee7484e1fd38ddbfda01f
+Merge commit 'f2bb342777c159b30bcee7484e1fd38ddbfda01f' into drill/adr0049-revert
+exit code: 0
+$ git status --short
+exit code: 0

@@ -1,0 +1,193 @@
+{
+ "user_authored": true,
+ "rules_version": 1,
+ "rules_effective_date": "2026-01-01",
+ "attribution": "此指令是你於 2026-01-01 自行設定的規則之機械執行結果，非本系統的判斷或建議。",
+ "rules": [
+  {
+   "rule_id": "R1",
+   "text": "R1 排程日進場：排程日買進該檔下一批。"
+  },
+  {
+   "rule_id": "R2",
+   "text": "R2 不追價煞車：當日漲幅 >3% 或 BIAS25 >+10% 時順延該批。"
+  },
+  {
+   "rule_id": "R3",
+   "text": "R3 順延上限：同一批順延累計 3 次後跳過該批。"
+  },
+  {
+   "rule_id": "R4",
+   "text": "R4 凍結期間不執行進場：凍結或排程暫停期間不產生 R 系列進場。"
+  },
+  {
+   "rule_id": "S1",
+   "text": "S1 單批停損：收盤 < 該批成本 ×0.90（防守模式 ×0.93）賣出該批，該檔排程暫停至收盤站回 25MA。"
+  },
+  {
+   "rule_id": "S2",
+   "text": "S2 整檔停損：收盤 < 該檔均成本 ×0.85 出清整檔，並列入黑名單 60 交易日。黑名單期間僅停止新增買進（R 系列），若有未出清批次殘留，S/P 系列停損停利仍照常評估。"
+  },
+  {
+   "rule_id": "S3",
+   "text": "S3 組合熔斷：新倉未實現 < -8% 時全組合凍結 10 交易日，期間僅產生賣出類指令。"
+  },
+  {
+   "rule_id": "P1",
+   "text": "P1 停利：收盤 ≥ 該批成本 ×1.20 賣出該批 1/3。"
+  },
+  {
+   "rule_id": "P2",
+   "text": "P2 停利：收盤 ≥ 該批成本 ×1.35 再賣 1/3，其餘轉移動停利（跌破 25MA 或波段最高收盤 ×0.88 出清）。"
+  },
+  {
+   "rule_id": "P3",
+   "text": "P3 過熱：BIAS25 >+15%（高波動清單 >+20%）強制減 1/3，每 10 交易日限一次。"
+  },
+  {
+   "rule_id": "M1",
+   "text": "M1 大盤總開關：指數收盤低於月線連續 3 日進入防守模式，站回月線解除。"
+  },
+  {
+   "rule_id": "IRON1",
+   "text": "鐵律①現金 30%：計算可買股數時，已發出、尚未入帳的買單和本次新開的買單，都按可能成交的最高價格計入；計入後帳上現金占總資產的比例會低於 30% 時，縮減或不開該批買單。這是決策當下的估算：總資產依最近取得的收盤價計算（缺價時為估算值），之後的股價變動、你另外下的單、超出限價帶的成交，以及你另外調整的帳上現金，都可能讓實際現金比例低於 30%。"
+  },
+  {
+   "rule_id": "EMERGENCY",
+   "text": "EMERGENCY_EXIT：使用者提交全部出清，系統產生全部持倉的賣出指令，並自提交日起暫停 R 系列（新倉進場）20 交易日；S/P 系列停損停利仍照常評估。"
+  },
+  {
+   "rule_id": "REBALANCE",
+   "text": "季末 REBALANCE：由使用者在季末提交，以提交當日總資產重算 TOTAL_DEPLOY=總資產 ×70%，重算後立即生效；期中已實現獲利不滾入批量。"
+  }
+ ],
+ "params": [
+  {
+   "field": "cash_floor_ratio",
+   "value": "0.30"
+  },
+  {
+   "field": "deploy_ratio",
+   "value": "0.70"
+  },
+  {
+   "field": "n_targets",
+   "value": "5"
+  },
+  {
+   "field": "batches_per_target",
+   "value": "3"
+  },
+  {
+   "field": "r2_change_pct_limit",
+   "value": "3"
+  },
+  {
+   "field": "r2_bias_limit",
+   "value": "10"
+  },
+  {
+   "field": "r3_max_defers",
+   "value": "3"
+  },
+  {
+   "field": "s1_ratio",
+   "value": "0.90"
+  },
+  {
+   "field": "s1_defense_ratio",
+   "value": "0.93"
+  },
+  {
+   "field": "s2_ratio",
+   "value": "0.85"
+  },
+  {
+   "field": "s2_blacklist_trading_days",
+   "value": "60"
+  },
+  {
+   "field": "s3_unrealized_pct",
+   "value": "-8"
+  },
+  {
+   "field": "s3_freeze_trading_days",
+   "value": "10"
+  },
+  {
+   "field": "p1_ratio",
+   "value": "1.20"
+  },
+  {
+   "field": "p2_ratio",
+   "value": "1.35"
+  },
+  {
+   "field": "p2_trailing_peak_ratio",
+   "value": "0.88"
+  },
+  {
+   "field": "p3_bias_limit",
+   "value": "15"
+  },
+  {
+   "field": "p3_bias_limit_high_vol",
+   "value": "20"
+  },
+  {
+   "field": "p3_cooldown_trading_days",
+   "value": "10"
+  },
+  {
+   "field": "m1_consecutive_days",
+   "value": "3"
+  },
+  {
+   "field": "index_monthly_line_window",
+   "value": "20"
+  },
+  {
+   "field": "fast_market_vol_threshold",
+   "value": "30.0"
+  },
+  {
+   "field": "fast_market_move_pct",
+   "value": "2"
+  },
+  {
+   "field": "fast_market_move_count",
+   "value": "2"
+  },
+  {
+   "field": "fast_market_lookback_days",
+   "value": "5"
+  },
+  {
+   "field": "emergency_freeze_trading_days",
+   "value": "20"
+  },
+  {
+   "field": "slippage_band_pct",
+   "value": "2"
+  }
+ ],
+ "deploy_ratio_pct": "70%",
+ "cap1_disclosure": {
+  "title": "排程台每檔規模與第 1 條上限",
+  "lines": [
+   "依此規則集的參數（部署比例 70%、5 檔均分、每檔分 3 批），每檔標的的預定投入金額為 TOTAL_DEPLOY ÷ 5，約為計算 TOTAL_DEPLOY 當時排程台總資產（含現金）的 14%；實際股數依各批進場時的收盤價換算，實際成本與日後市值的佔比可能與此數不同。",
+   "第 1 條・單一標的佔比上限目前設定為 10%，分母是庫存的已估值部位市值（不含現金，即設定頁所稱的「總資產」）。排程台與庫存是兩套獨立帳冊，上述兩個百分比的分母不同，不能直接比較大小。",
+   "如果你也把排程台的持股記入庫存，第 1 條會以庫存的分母計算這些持股的佔比：例如庫存只有排程台的 5 檔且各檔市值相同時，每檔約佔 20%；達到或超過第 1 條設定值時，個股頁會顯示該檔已達或超過上限。",
+   "排程台計算股數時不讀取第 1 條或其他任何一條風險上限的設定，也不會因這些上限調整任何一批的股數；兩邊各自計算，本系統不會自動調和兩者的結果。"
+  ],
+  "rules_version": 1,
+  "per_target_pct": "14%",
+  "cap1_pct": "10%",
+  "per_target_book_pct": "20%"
+ },
+ "cash": "-5000",
+ "total_deploy": "1000000",
+ "total_deploy_set_at": "2026-12-27T09:57:15.154052+00:00",
+ "total_deploy_source": "initial",
+ "as_of": "2026-12-27T09:57:15.243231+00:00"
+}

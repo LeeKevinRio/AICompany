@@ -1,0 +1,8 @@
+CEO_LAST=813e9975812dedb6e7c64ad8cfc1859db7ade913 (presumed oldest: the PR-0 merge commit, no commit reported by the CEO)
+Sat Dec 26 12:21:42 2026 +0000 docs: 併入產品線最新文件（ADR-0050 補充三、派工單與審查紀錄）
+ancestor of BASE: yes
+$ git diff --stat 813e9975812dedb6e7c64ad8cfc1859db7ade913 06e52f50aac2e74e782e864bcfbf359366c78844 -- apps/stock-desk/backend/app
+--- whole apps/stock-desk
+--- commits
+--- schema / JSON / status patterns in changed lines
+(none)

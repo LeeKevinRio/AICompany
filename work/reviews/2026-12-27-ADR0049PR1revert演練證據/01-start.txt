@@ -1,0 +1,15 @@
+++ git fetch origin product/stock-desk
+From https://github.com/LeeKevinRio/AICompany
+ * branch              product/stock-desk -> FETCH_HEAD
+BASE=053169e63e23447d0838b87b3d709af83bf8a1ce
+HEAD_PR=f2bb342777c159b30bcee7484e1fd38ddbfda01f (local feat/adr0049-stage1, not pushed)
+merge-base=03274478796b0e4b7fff0910cebf70479ac2ad46
+--- apps/.github changed on BASE since merge-base:
+--- PR-0 tool on BASE:
+apps/stock-desk/backend/scripts/adr0049_inventory/README.md
+apps/stock-desk/backend/scripts/adr0049_inventory/one_click.py
+apps/stock-desk/backend/scripts/adr0049_inventory/one_click_start.py
+apps/stock-desk/backend/scripts/adr0049_inventory/result_text.py
+apps/stock-desk/backend/scripts/adr0049_inventory/run_inventory.py
+Preparing worktree (detached HEAD 053169e6)
+HEAD is now at 053169e6 docs: 登記結算結果消失缺口的風控裁示與定稿 1 送出
