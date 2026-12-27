@@ -1,0 +1,158 @@
+{
+  "status": "compared",
+  "conditions": {
+    "symbol": "^TWII",
+    "start": "2017-07-03",
+    "end": "2026-12-15",
+    "attempts": 1,
+    "max_attempts": 1
+  },
+  "provenance": {
+    "commit": "a697fdbf769983cd231f560a9295e62969519a86",
+    "official_sha256": "3b6d8a835dbd8264e8561b8e303b4af9994c0cdcb04e41b13f0ae3ea260b0481",
+    "fetched_at_utc": "2026-12-26T17:03:36+00:00",
+    "source": "yfinance"
+  },
+  "limitation": "兩個來源不同，差距小不代表與研究結果等同；本結果未檢查使用者電腦內已存的資料，也不代表預測準確。",
+  "dates": {
+    "official_rows": 2306,
+    "yahoo_rows": 2301,
+    "yahoo_distinct_dates": 2301,
+    "row_count_diff": -5,
+    "common_dates": 2301,
+    "yahoo_first_date": "2017-07-03",
+    "yahoo_last_date": "2026-12-15",
+    "range_complete": true,
+    "official_only": [
+      "2017-09-30",
+      "2018-03-31",
+      "2018-12-22",
+      "2019-09-09",
+      "2021-04-06"
+    ],
+    "official_only_count": 5,
+    "yahoo_only": [],
+    "yahoo_only_count": 0,
+    "one_sided_total": 5,
+    "recent_window": {
+      "start": "2025-12-03",
+      "end": "2026-12-15",
+      "official_only": 0,
+      "yahoo_only": 0,
+      "one_sided_total": 0
+    },
+    "yahoo_duplicate_date_rows": 0,
+    "yahoo_weekend_rows": 0,
+    "yahoo_unusable_close_dates": [],
+    "whole_series_shifted_one_day": false
+  },
+  "close_gap_bp": {
+    "all_common": {
+      "days": 2301,
+      "max": 0.0005656889996300527,
+      "p99": 0.000539683596830888,
+      "over_1": 0,
+      "over_10": 0
+    },
+    "last_250_common": {
+      "days": 250,
+      "max": 0.0005458741097139179,
+      "p99": 0.0005122615393666015
+    },
+    "top10": [
+      {
+        "date": "2023-09-12",
+        "abs_bp": 0.0005656889996300527
+      },
+      {
+        "date": "2023-05-31",
+        "abs_bp": 0.000565475743562652
+      },
+      {
+        "date": "2022-06-06",
+        "abs_bp": 0.0005645563235189876
+      },
+      {
+        "date": "2022-04-26",
+        "abs_bp": 0.0005632393243883464
+      },
+      {
+        "date": "2023-07-07",
+        "abs_bp": 0.0005625829088652702
+      },
+      {
+        "date": "2021-10-18",
+        "abs_bp": 0.0005611937512655473
+      },
+      {
+        "date": "2023-11-13",
+        "abs_bp": 0.0005567337024270541
+      },
+      {
+        "date": "2021-09-29",
+        "abs_bp": 0.0005561995775813015
+      },
+      {
+        "date": "2023-06-30",
+        "abs_bp": 0.0005542241197458757
+      },
+      {
+        "date": "2023-11-14",
+        "abs_bp": 0.0005542185201510571
+      }
+    ]
+  },
+  "quality_d6": {
+    "passed": true,
+    "session_count_diff": -5,
+    "checks": {
+      "demo_data": "pass",
+      "nonpositive_close": "pass",
+      "date_gap": "pass",
+      "large_return": "pass",
+      "history_incomplete": "pass",
+      "insufficient_samples": "pass"
+    }
+  },
+  "ranges": {
+    "status": "computed",
+    "comparable_days": 1982,
+    "due_date_differs": 15,
+    "methods": {
+      "expanding-quantile-1.0": {
+        "bound_gap_pp": {
+          "max": 0.12206583207259314,
+          "p99": 0.09130341499241658,
+          "over_0_01": 1455,
+          "over_0_05": 134,
+          "over_0_1": 13
+        },
+        "inside_verdict_differs": 8
+      },
+      "rolling500-quantile-1.0": {
+        "bound_gap_pp": {
+          "max": 0.27915897784716104,
+          "p99": 0.1216407010686104,
+          "over_0_01": 383,
+          "over_0_05": 109,
+          "over_0_1": 36
+        },
+        "inside_verdict_differs": 3
+      },
+      "ewma-fhs-1.0": {
+        "bound_gap_pp": {
+          "max": 0.32234897547811364,
+          "p99": 0.17841768368773,
+          "over_0_01": 646,
+          "over_0_05": 298,
+          "over_0_1": 128
+        },
+        "inside_verdict_differs": 5
+      }
+    }
+  },
+  "self_check": {
+    "passed": true,
+    "problems": []
+  }
+}

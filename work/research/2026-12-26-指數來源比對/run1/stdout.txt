@@ -1,0 +1,11 @@
+status=compared attempts=1
+rows official=2306 yahoo=2301 official_only=5 yahoo_only=0 recent_one_sided=0 range_complete=True duplicates=0 weekend=0 shifted=False
+close_gap_bp all_common max=0.0005656889996300527 p99=0.000539683596830888
+close_gap_bp last_250_common max=0.0005458741097139179 p99=0.0005122615393666015
+d6 passed=True demo_data=pass nonpositive_close=pass date_gap=pass large_return=pass history_incomplete=pass insufficient_samples=pass
+ranges computed comparable_days=1982 due_date_differs=15
+  expanding-quantile-1.0 bound_gap_pp_max=0.12206583207259314 inside_verdict_differs=8
+  rolling500-quantile-1.0 bound_gap_pp_max=0.27915897784716104 inside_verdict_differs=3
+  ewma-fhs-1.0 bound_gap_pp_max=0.32234897547811364 inside_verdict_differs=5
+self_check passed=True
+兩個來源不同，差距小不代表與研究結果等同；本結果未檢查使用者電腦內已存的資料，也不代表預測準確。
