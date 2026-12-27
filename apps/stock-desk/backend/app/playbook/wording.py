@@ -150,16 +150,16 @@ PAGE_SUMMARY_ATTRIBUTION = (
     "非本系統的判斷或建議；實際成交結果以你的券商回報為準。"
 )
 
-#: RC-2284 B-1 (風控 2026-12-26, 定稿逐字): what the buy sizing does not deduct yet
-#: (RC-1907). Page-level, shown in every mode and on an empty ledger, in a
+#: RC-2284 B-1′ (風控 2026-12-26, 定稿逐字): what the first stage of the fix still
+#: leaves open (RC-1907, ADR-0049). Page-level, shown in every mode and on an empty ledger, in a
 #: response field of its own -- never part of :func:`page_summary` nor of the
 #: EMERGENCY_EXIT confirmation (RC-2287). Leaves with the fix, on 風控's ruling
 #: only (RC-2289 撤下條件), and no word of it may be changed here.
 CASH_FLOOR_GAP_LEAD = (
-    "注意：系統目前計算買進股數時，沒有扣掉已發出、還沒記入帳冊的買單（你在券商可能已經成交），"
-    "算出來的股數可能偏多；照著買，實際現金可能低於 {cash_floor_ratio}%。"
-    "請照你 2026-12-15 的決定：以自己的下單紀錄為準，暫停加碼，做法如下。（2026-12-11 查證；"
-    "修正全部上線並通知你解除之前，都適用。）"
+    "注意：系統計算買進股數時，已改為先扣掉已發出、還沒記入帳冊的買單，"
+    "但修正還沒有全部完成：同一批買單仍可能再次出現，頁面不會提醒。"
+    "請照你 2026-12-15 的決定：以自己的下單紀錄為準，暫停加碼，做法如下。"
+    "（修正全部上線並通知你解除之前，都適用。）"
 )
 
 #: RC-2285 B-2, the four numbered steps shown under :data:`CASH_FLOOR_GAP_LEAD`,
@@ -182,12 +182,14 @@ CASH_FLOOR_GAP_STEPS: tuple[str, ...] = (
     ),
 )
 
-#: RC-2285 B-2, the two paragraphs that close the block, after the steps.
+#: RC-2285 B-2, the two paragraphs that close the block, after the steps; the last
+#: one is B-2′ (RC-2306).
 CASH_FLOOR_GAP_FOOTNOTES: tuple[str, ...] = (
     ("減碼、停損、停利的賣出照常。其他另外通知你的暫停加碼限制仍然有效。"),
     (
-        "即使沒有上面的缺口，股價變動、你另外下的單、成交價高於參考價，"
-        "或有持股缺收盤價而沒有計入總資產，也可能讓實際現金比例低於 {cash_floor_ratio}%。"
+        "即使已經先扣掉還沒記入帳冊的買單，股價變動、你另外下的單、超出限價帶的成交、"
+        "你另外調整的帳上現金，或持股缺收盤價而改用估算價，"
+        "也可能讓實際現金比例低於 {cash_floor_ratio}%。"
     ),
 )
 
@@ -255,10 +257,13 @@ RULE_TEXT: dict[str, str] = {
         "M1 大盤總開關：指數收盤低於月線連續 {m1_consecutive_days} 日進入防守模式，站回月線解除。"
     ),
     "IRON1": (
-        "鐵律①現金 {cash_floor_ratio}%（目前有缺口）：依帳上現金和參考價計算，"
-        "本次要開的買單會讓帳上現金占總資產的比例低於 {cash_floor_ratio}% 時，"
-        "縮減股數或不開該批買單。先前已發出、還沒記入帳冊的買單沒有扣掉，"
-        "所以實際現金比例可能低於 {cash_floor_ratio}%。"
+        "鐵律①現金 {cash_floor_ratio}%：計算可買股數時，已發出、"
+        "尚未入帳的買單和本次新開的買單，都按可能成交的最高價格計入；"
+        "計入後帳上現金占總資產的比例會低於 {cash_floor_ratio}% 時，"
+        "縮減或不開該批買單。這是決策當下的估算："
+        "總資產依最近取得的收盤價計算（缺價時為估算值），之後的股價變動、你另外下的單、"
+        "超出限價帶的成交，以及你另外調整的帳上現金，"
+        "都可能讓實際現金比例低於 {cash_floor_ratio}%。"
     ),
     "EMERGENCY": (
         "EMERGENCY_EXIT：使用者提交全部出清，系統產生全部持倉的賣出指令，"

@@ -1,7 +1,8 @@
 """The 現金下限缺口 disclosure (風控 RC-2284～RC-2289), pinned word for word.
 
-The ``APPROVED_*`` texts are a second copy of 「定稿全文」 B-1, B-2 and B-3 in
-``work/reviews/2026-12-26-畫面揭露文字與題三問句-RC2280起-風控.md``. They change
+The ``APPROVED_*`` texts are a second copy of 風控's, as RC-2306 第 7 點 replaced
+them with the first stage of ADR-0049: B-1′ and B-2 in RC-2280 起, B-2′ (the last
+paragraph) in RC-2300 起, and B-3 by the ``IRON1`` of RC-2006 (Q-1 甲). They change
 only when 風控 rules on a new text, never to follow the code.
 """
 
@@ -29,10 +30,10 @@ from tests.api_helpers import CLIENT_HEADERS, FakePriceService, recent_bars
 from tests.playbook_helpers import batch, confirm_rule_set, params
 
 APPROVED_B1 = (
-    "注意：系統目前計算買進股數時，沒有扣掉已發出、還沒記入帳冊的買單（你在券商可能已經成交），"
-    "算出來的股數可能偏多；照著買，實際現金可能低於 {cash_floor_ratio}%。"
-    "請照你 2026-12-15 的決定：以自己的下單紀錄為準，暫停加碼，做法如下。（2026-12-11 查證；"
-    "修正全部上線並通知你解除之前，都適用。）"
+    "注意：系統計算買進股數時，已改為先扣掉已發出、還沒記入帳冊的買單，"
+    "但修正還沒有全部完成：同一批買單仍可能再次出現，頁面不會提醒。"
+    "請照你 2026-12-15 的決定：以自己的下單紀錄為準，暫停加碼，做法如下。"
+    "（修正全部上線並通知你解除之前，都適用。）"
 )
 
 APPROVED_B2_STEPS: tuple[str, ...] = (
@@ -56,16 +57,20 @@ APPROVED_B2_STEPS: tuple[str, ...] = (
 APPROVED_B2_FOOTNOTES: tuple[str, ...] = (
     ("減碼、停損、停利的賣出照常。其他另外通知你的暫停加碼限制仍然有效。"),
     (
-        "即使沒有上面的缺口，股價變動、你另外下的單、成交價高於參考價，"
-        "或有持股缺收盤價而沒有計入總資產，也可能讓實際現金比例低於 {cash_floor_ratio}%。"
+        "即使已經先扣掉還沒記入帳冊的買單，股價變動、你另外下的單、超出限價帶的成交、"
+        "你另外調整的帳上現金，或持股缺收盤價而改用估算價，"
+        "也可能讓實際現金比例低於 {cash_floor_ratio}%。"
     ),
 )
 
 APPROVED_B3 = (
-    "鐵律①現金 {cash_floor_ratio}%（目前有缺口）：依帳上現金和參考價計算，"
-    "本次要開的買單會讓帳上現金占總資產的比例低於 {cash_floor_ratio}% 時，"
-    "縮減股數或不開該批買單。先前已發出、還沒記入帳冊的買單沒有扣掉，"
-    "所以實際現金比例可能低於 {cash_floor_ratio}%。"
+    "鐵律①現金 {cash_floor_ratio}%：計算可買股數時，已發出、"
+    "尚未入帳的買單和本次新開的買單，都按可能成交的最高價格計入；"
+    "計入後帳上現金占總資產的比例會低於 {cash_floor_ratio}% 時，"
+    "縮減或不開該批買單。這是決策當下的估算："
+    "總資產依最近取得的收盤價計算（缺價時為估算值），之後的股價變動、你另外下的單、"
+    "超出限價帶的成交，以及你另外調整的帳上現金，"
+    "都可能讓實際現金比例低於 {cash_floor_ratio}%。"
 )
 
 #: Ratio stored in the rule set -> how the sentences must show it.
@@ -88,6 +93,10 @@ def _paragraphs(notice: dict[str, Any]) -> list[str]:
     return [notice["lead"], *notice["steps"], *notice["footnotes"]]
 
 
+#: What only the sentences replaced with ADR-0049 said.
+RETIRED = ("沒有扣掉", "目前有缺口", "2026-12-11 查證", "即使沒有上面的缺口", "沒有計入總資產")
+
+
 # --- wording ------------------------------------------------------------------
 
 
@@ -96,6 +105,12 @@ def test_the_constants_are_the_approved_text_word_for_word() -> None:
     assert wording.CASH_FLOOR_GAP_STEPS == APPROVED_B2_STEPS
     assert wording.CASH_FLOOR_GAP_FOOTNOTES == APPROVED_B2_FOOTNOTES
     assert wording.RULE_TEXT["IRON1"] == APPROVED_B3
+
+
+def test_the_replaced_sentences_do_not_promise_the_floor() -> None:
+    """ADR-0049 C49-13 (RC-1914 第 2 點)."""
+    for text in (APPROVED_B1, *APPROVED_B2_FOOTNOTES, APPROVED_B3):
+        assert not [word for word in ("照常把關", "不會低於三成", "保證", "一定") if word in text]
 
 
 @pytest.mark.parametrize(("ratio", "shown"), RATIOS)
@@ -185,6 +200,8 @@ def _assert_only_in_its_own_field(body: dict[str, Any]) -> None:
     )
     for paragraph in _paragraphs(_expected()):
         assert paragraph not in elsewhere
+    whole = json.dumps(body, ensure_ascii=False)
+    assert not [text for text in RETIRED if text in whole]
 
 
 def test_an_unconfirmed_empty_book_carries_the_notice(client: TestClient) -> None:
@@ -227,3 +244,4 @@ def test_the_rule_set_states_the_approved_iron1_text(client: TestClient) -> None
     rules = client.get("/api/playbook/rule-set").json()["rules"]
     texts = {rule["rule_id"]: rule["text"] for rule in rules}
     assert texts["IRON1"] == _filled(APPROVED_B3, "30")
+    assert not [text for text in RETIRED if any(text in rule for rule in texts.values())]
