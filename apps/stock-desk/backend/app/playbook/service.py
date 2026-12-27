@@ -1278,8 +1278,17 @@ def _labeled_snapshot(
 
 
 def _entry_item(line: Directive) -> str:
-    """One ``{entry_items}`` entry in the N-168 item format (ENTRY and W-B6b)."""
-    return wording.SAME_DAY_EARLIER_ENTRY_ITEM.format(
+    """One ``{entry_items}`` entry, for every sentence that lists buys.
+
+    The N-168 item format, or 風控 RC-2448's for a line without a 批次號, which says
+    what that sentence does not hold for. The choice is made here and nowhere else.
+    """
+    template = (
+        wording.SAME_DAY_EARLIER_ENTRY_ITEM_NO_BATCH
+        if line.batch_no is None
+        else wording.SAME_DAY_EARLIER_ENTRY_ITEM
+    )
+    return template.format(
         symbol=line.symbol,
         batch_no=line.batch_no,
         shares=line.shares,

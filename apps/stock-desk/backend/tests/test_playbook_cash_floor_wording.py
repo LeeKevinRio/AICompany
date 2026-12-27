@@ -52,6 +52,13 @@ APPROVED: dict[str, str] = {
         "{symbol_list} 在依據資料日 {data_date} 沒有收盤價，"
         "總資產改用買進後的最高收盤價估算（沒有時用買進成本），估算值可能和實際市值不同。"
     ),
+    # RC-2448; it is listed by the W-series sentences too.
+    "SAME_DAY_EARLIER_ENTRY_ITEM_NO_BATCH": (
+        "{symbol}（沒有批次編號）買進 {shares} 股（規則 {rule_id}，預定執行日 {execution_date}；"
+        "這筆是例外：因為沒有批次編號，帳冊即使判定成交，也不會記為持有批次，不會扣除帳冊現金，"
+        "停損停利與全部出清都不涵蓋它；"
+        "是否成交請以你的券商回報為準，並請告訴我們，查明之前不要加碼）"
+    ),
     "UNBOUNDED_ITEM": "{symbol} 第 {batch_no} 批（預定 {execution_date} 執行）",
     "UNBOUNDED_ITEM_NO_BATCH": "{symbol}（沒有批次編號，預定 {execution_date} 執行）",
 }

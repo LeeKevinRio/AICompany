@@ -535,6 +535,16 @@ SAME_DAY_EARLIER_ENTRY_ITEM = (
     "{symbol}第 {batch_no} 批買進 {shares} 股（規則 {rule_id}，預定執行日 {execution_date}）"
 )
 
+#: The same entry for a buy without a 批次號 (風控 RC-2448, 定稿逐字). It carries its own
+#: exception: the book never holds nor pays for such a buy, whatever the sentence
+#: around the list says of the others.
+SAME_DAY_EARLIER_ENTRY_ITEM_NO_BATCH = (
+    "{symbol}（沒有批次編號）買進 {shares} 股（規則 {rule_id}，"
+    "預定執行日 {execution_date}；這筆是例外：因為沒有批次編號，"
+    "帳冊即使判定成交，也不會記為持有批次，不會扣除帳冊現金，停損停利與全部出清都不涵蓋它；"
+    "是否成交請以你的券商回報為準，並請告訴我們，查明之前不要加碼）"
+)
+
 #: 風控 CEO #87 回審 二-3 第 4 點, revised 2026-11-01 (解讀點 (c)): a symbol whose
 #: data is unusable on this run but which already has 買賣 lines (action in
 #: ORDER_ACTIONS) in the 預定執行日's log; {line_count} counts those lines

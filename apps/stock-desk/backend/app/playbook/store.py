@@ -1717,8 +1717,9 @@ class PlaybookStore:
         parameter row in force, and ``plan`` sizes the new buys from them. A buy an
         earlier run logged costs nothing here: it is already reserved. When the
         parameters are no longer the ones the evaluation ran with, no buy is written
-        and nothing is recomputed under the new ones (RC-1984). A buy left with no
-        share is not written, so a later run may still decide it.
+        and nothing is recomputed under the new ones (RC-1984); the buys are then not
+        sized one by one, so no sentence about a single buy is stated (RC-2449). A buy
+        left with no share is not written, so a later run may still decide it.
 
         ``plan`` has no default: a caller that forgot it would write unsized buys.
         ``as_of`` is the day the run is for, not the 依據資料日.
