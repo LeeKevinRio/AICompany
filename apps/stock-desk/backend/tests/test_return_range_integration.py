@@ -6,7 +6,9 @@ Only the provider and the clock are replaced (ADR-0050 supplement 3).
 from __future__ import annotations
 
 import logging
+import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -161,3 +163,25 @@ def test_a_closed_day_is_not_a_failed_source(desk: _Desk) -> None:
     # Inside the cooldown after an answer with nothing newer.
     assert _said(desk.run(now + timedelta(minutes=30))) == ("no_new_session", None, LAST, 0)
     assert len(desk.source.asked) == asked + 1
+
+
+@pytest.mark.parametrize(
+    ("source", "due", "missed"),
+    [("demo_synthetic", ["2026-12-22"] * 3, 5), ("twse", [], 6)],
+)
+def test_only_a_live_series_is_evidence_of_a_saturday_session(
+    desk: _Desk, source: str, due: list[str], missed: int
+) -> None:
+    desk.run(at(LAST, 17, 10))
+    days = weekdays_after(LAST, 6)
+    desk.source.closes.update(dict.fromkeys(days, "36200.00"))
+    saturday = date(2026, 12, 19)
+    stock = bar(saturday, source=source).model_copy(update={"symbol": "2330"})
+    desk.cache.put([stock], source=source)
+
+    result = desk.run(at(days[-1], 17, 10))
+    assert _said(result) == ("ok", None, days[-1], 3)
+    assert (result.outcomes_written, result.missed_sessions) == (len(due), missed)
+    with closing(sqlite3.connect(desk.db_path)) as conn:
+        rows = conn.execute("SELECT due_date FROM return_range_outcome").fetchall()
+    assert [day for (day,) in rows] == due

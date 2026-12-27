@@ -36,6 +36,7 @@ RUNS = "SELECT outcome, candidate_as_of, records_written, missed_sessions, reaso
 RECORDS = "return_range_record"
 OUTCOMES = "return_range_outcome"
 D1, D2, D3, D4, D5, D6 = weekdays_after(LAST, 6)  # Dec 16 (Wed) .. Dec 23
+SATURDAY, SUNDAY = date(2026, 12, 19), date(2026, 12, 20)  # between D3 and D4
 
 
 @pytest.fixture
@@ -344,6 +345,19 @@ def test_a_missed_day_without_a_final_bar_counts_when_it_traded(
     world.bars.append(bar(D3, "36400"))
     result = world.run(at(D3, 17, 10))
     assert (result.outcome, result.missed_sessions) == ("ok", missed)
+
+
+@pytest.mark.parametrize(
+    ("traded", "missed"), [(set(), 3), ({SATURDAY}, 4), ({SUNDAY}, 4)], ids=["none", "sat", "sun"]
+)
+def test_a_missed_weekend_day_counts_only_when_another_series_traded(
+    world: World, traded: set[date], missed: int
+) -> None:
+    world.run()
+    world.sessions |= traded
+    world.extend("36200", "36300", "36400", "36500")
+    result = world.run(at(D4, 17, 10))
+    assert (result.outcome, result.candidate_as_of, result.missed_sessions) == ("ok", D4, missed)
 
 
 def test_the_first_record_misses_nothing(world: World) -> None:
@@ -744,6 +758,89 @@ def test_settling_stands_when_recording_fails(
         ("ok", 0),
         ("error", 3),
     ]
+
+
+# --- weekend days in the window (ADR-0050 supplement 4) -------------------------------
+
+SIX = ("36200", "36300", "36400", "36500", "36600", "36700")
+FIRST = f"record_id IN (SELECT id FROM {RECORDS} WHERE as_of = '2026-12-15')"
+SETTLED = f"SELECT due_date, void_reason FROM {OUTCOMES} WHERE {FIRST}"
+
+
+def _add_saturday_bar(world: World) -> None:
+    world.bars.append(bar(SATURDAY, "36450"))
+    world.bars.sort(key=lambda b: b.date)
+
+
+@pytest.mark.parametrize("day", [SATURDAY, SUNDAY], ids=["saturday", "sunday"])
+def test_a_weekend_day_only_another_series_traded_holds_the_settlement(
+    world: World, day: date
+) -> None:
+    world.run()
+    world.sessions.add(day)
+    world.extend(*SIX)
+    assert world.run(at(D6, 17, 10)).outcomes_written == 0
+    assert world.count(OUTCOMES) == 0
+
+
+def test_a_weekend_hole_is_void_on_day_thirty(world: World) -> None:
+    world.run()
+    world.sessions.add(SATURDAY)
+    world.bars += [bar(day, "36200") for day in weekdays_after(LAST, 25)]
+    world.run(at(LAST + timedelta(days=29), 17, 10))
+    assert world.rows(SETTLED) == []
+    world.run(at(LAST + timedelta(days=30), 17, 10))
+    assert world.rows(SETTLED) == [(None, "data_gap")] * 3
+
+
+def test_an_ordinary_weekend_does_not_hold_the_settlement(world: World) -> None:
+    world.run()
+    world.extend(*SIX)
+    assert not {SATURDAY, SUNDAY} & (world.sessions | {b.date for b in world.bars})
+    assert world.run(at(D6, 17, 10)).outcomes_written == 3
+    assert world.rows(SETTLED) == [(D5.isoformat(), None)] * 3
+
+
+def test_a_saturday_the_index_traded_counts_as_a_session(world: World) -> None:
+    world.run()
+    world.extend(*SIX)
+    _add_saturday_bar(world)
+    assert world.run(at(D6, 17, 10)).outcomes_written == 3
+    assert world.rows(SETTLED) == [(D4.isoformat(), None)] * 3
+
+
+def test_a_weekend_hole_after_the_due_day_does_not_hold_the_settlement(world: World) -> None:
+    world.run()
+    after = SATURDAY + timedelta(days=7)
+    world.sessions.add(after)
+    world.extend(*SIX, "36800", "36900", "37000")
+    assert world.bars[-1].date > after
+    world.run(at(world.bars[-1].date, 17, 10))
+    assert world.rows(SETTLED) == [(D5.isoformat(), None)] * 3
+
+
+def test_a_weekend_hole_filled_later_settles(world: World) -> None:
+    world.run()
+    world.sessions.add(SATURDAY)
+    world.extend(*SIX)
+    assert world.run(at(D6, 17, 10)).outcomes_written == 0
+    _add_saturday_bar(world)
+    assert world.run(at(D6, 20, 10)).outcomes_written == 3
+    assert world.rows(SETTLED) == [(D4.isoformat(), None)] * 3
+
+
+def test_weekend_evidence_after_settling_changes_nothing(world: World) -> None:
+    """The known limit of supplement 4 point 1: pinned, not wanted."""
+    world.run()
+    world.extend(*SIX)
+    assert world.run(at(D6, 17, 10)).outcomes_written == 3
+    query = f"SELECT * FROM {OUTCOMES} WHERE {FIRST} ORDER BY record_id"
+    before = world.rows(query)
+    world.sessions.add(SATURDAY)
+    assert world.run(at(D6, 20, 10)).outcomes_written == 0
+    world.bars += [bar(day, "36700") for day in weekdays_after(D6, 20)]
+    world.run(at(LAST + timedelta(days=30), 17, 10))
+    assert world.rows(query) == before
 
 
 # --- failures and log lines ---------------------------------------------------------

@@ -134,6 +134,8 @@ def _window_problem(
     """Why the bars from the origin to ``until``, both included, cannot be trusted.
 
     A bad bar is named before a gap. Bars outside the window never matter here.
+    A date with no final bar, weekend or not, is a gap only when ``has_session``
+    says the market traded; an ordinary weekend is not (ADR-0050 supplement 4).
     """
     if any(_unusable_close(bar) for bar in window):
         return "bad_bar"
@@ -145,7 +147,7 @@ def _window_problem(
     missing = [
         day
         for offset in range(1, (until - origin).days + 1)
-        if (day := origin + timedelta(days=offset)).weekday() < 5 and day not in held
+        if (day := origin + timedelta(days=offset)) not in held
     ]
     if any(day in series.unfinished for day in missing):
         return "bad_bar"
@@ -316,15 +318,16 @@ class _Run[R]:
         return self._record(series, last, not_ready=not_ready)
 
     def _missed_sessions(self, series: _Series, last: date | None) -> int:
-        """Days strictly between the last origin and this one with any sign of trading."""
+        """Days strictly between the last origin and this one with any sign of trading.
+
+        Weekend days are asked about too (ADR-0050 supplement 4).
+        """
         if last is None:
             return 0
         as_of = series.final[-1].date
         barred = {bar.date for bar in series.final} | series.unfinished
         between = (last + timedelta(days=n) for n in range(1, (as_of - last).days))
-        return sum(
-            1 for day in between if day in barred or (day.weekday() < 5 and self._has_session(day))
-        )
+        return sum(1 for day in between if day in barred or self._has_session(day))
 
     def _record(self, series: _Series, last: date | None, *, not_ready: str | None) -> RunResult:
         final = series.final
