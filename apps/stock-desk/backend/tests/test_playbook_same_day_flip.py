@@ -478,15 +478,21 @@ def test_no_rule_hit_note_still_shows_on_a_truly_empty_day(desk: Desk) -> None:
 
 
 def test_a_shrink_of_a_blocked_entry_is_not_stated(desk: Desk) -> None:
-    """Run 2 reads less cash and would shrink the R1 to 350 股; the page lists run 1's
-    666 股 line, so 「由 666 股縮減為 350 股」 is not true there."""
+    """Run 2 reads less cash and would shrink the R1 to 343 股; the page lists run 1's
+    666 股 line, so 「由 666 股縮減為 343 股」 is not true there."""
     desk.service.evaluate_today(today=TUESDAY)
-    desk.store.set_cash(Decimal("50000"))  # budget 35,000 -> 350 股 at 100
+    desk.store.set_cash(Decimal("50000"))  # 35,000 without the line itself -> 343 股 at 102
     second = desk.service.evaluate_today(today=TUESDAY)
 
-    shrink = "2330：" + wording.SHRINK_NOTE.format(planned=ONE_BUY_SHARES, actual=350)
-    assert shrink not in second.warnings
-    assert not [warning for warning in second.warnings if "鐵律①" in warning]
+    assert not [warning for warning in second.warnings if "縮減為" in warning]
+    # Run 1's own line now holds back 666 x 102 = 67,932 of the 50,000, which stops
+    # further buys (RC-2303: stated on a refresh too): 50,000 - 67,932 = -17,932,
+    # and -17,932 / 50,000 = -35.864%.
+    assert second.warnings.count(wording.BUYS_PAUSED_NOTE) == 1
+    assert [warning for warning in second.warnings if "鐵律①" in warning] == [
+        "計入尚未入帳買單的預留 67,932 元後，帳上現金為 -17,932 元，"
+        "約占總資產 50,000 元的 -35.9%，沒有高於鐵律①的 30%，沒有可用來買進的額度。"
+    ]
     assert [line.shares for line in second.directives] == [ONE_BUY_SHARES]
 
 
@@ -496,7 +502,8 @@ def test_a_cancellation_of_a_blocked_entry_is_not_stated(desk: Desk) -> None:
     desk.store.set_cash(Decimal("100"))
     second = desk.service.evaluate_today(today=TUESDAY)
 
-    assert wording.SHRINK_TO_ZERO_NOTE.format(symbol="2330", batch_no=1) not in second.warnings
+    zero = wording.SHRINK_TO_ZERO_NOTE.format(cash_floor_ratio="30", symbol="2330", batch_no=1)
+    assert zero not in second.warnings
     assert second.warnings[0] == _entry_note(("2330", 1, ONE_BUY_SHARES))
 
 
@@ -505,10 +512,11 @@ def test_a_shrink_on_the_first_run_is_still_stated(tmp_path: Path) -> None:
     desk = open_desk(tmp_path / "playbook.db", cash=Decimal("50000"))
     first = desk.service.evaluate_today(today=TUESDAY)
 
-    assert "2330：" + wording.SHRINK_NOTE.format(planned=ONE_BUY_SHARES, actual=350) in (
-        first.warnings
+    shrink = "2330：" + wording.SHRINK_NOTE.format(
+        cash_floor_ratio="30", reserved_amount="0", planned=ONE_BUY_SHARES, actual=343
     )
-    assert [line.shares for line in first.directives] == [350]
+    assert shrink in first.warnings
+    assert [line.shares for line in first.directives] == [343]
 
 
 def test_the_index_gap_deferral_note_needs_an_m1_deferral_line(desk: Desk) -> None:

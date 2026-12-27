@@ -331,20 +331,25 @@ def test_t6_entry_is_shrunk_so_cash_stays_at_or_above_30pct() -> None:
     (directive,) = evaluation.directives
     assert directive.rule_id == "R1"
     # planned = floor(1,000,000/5/3 / 100) = 666; budget = 50,000 - 30% x 50,000
-    # = 35,000 -> 350 股, and 350 x 100 leaves exactly the 30% floor.
-    assert directive.shares == 350
+    # = 35,000, charged at the highest fill price 102 (ADR-0049 D2, Q-1 甲)
+    # -> floor(35,000 / 102) = 343 股.
+    assert directive.shares == 343
     assert any("縮減" in warning for warning in evaluation.warnings)
 
 
 def test_t6_entry_is_dropped_when_nothing_fits_above_the_cash_floor() -> None:
-    """T6 邊界：縮到 0 股時不發出「0 股」指令，改為說明本批不進場."""
+    """T6 邊界：現金 0 時不發出「0 股」指令，改為開頭句加原因句（RC-2007、RC-2303）."""
     evaluation = run(
         markets={"2330": helper.market(close="100", change_pct="0", bias25="0")},
         batches=[helper.planned()],
         portfolio=helper.portfolio(cash="0", total_deploy="1000000"),
     )
     assert evaluation.directives == []
-    assert any("本批不進場" in warning for warning in evaluation.warnings)
+    # C = 0 and nothing held: T = 0, so 總資產 is the one reason that holds.
+    assert evaluation.warnings[-2:] == [
+        "這次評估不會再開新買單。額度計算方面的原因如下：",
+        "帳上現金加上持股市值合計為 0 元，不是正數，無法計算現金比例。",
+    ]
 
 
 def test_t6_full_allocation_when_cash_is_ample() -> None:

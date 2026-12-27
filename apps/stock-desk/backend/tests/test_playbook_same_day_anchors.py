@@ -167,9 +167,11 @@ _MARKET = {"2330": helper.market(close="100")}
 
 def test_round_trip_shrink_note() -> None:
     """The service's SHRINK_NOTE for a blocked R1 is the engine's sentence, verbatim."""
-    poor = helper.portfolio(cash="50000")  # budget 35,000 -> 350 股 at 100
+    poor = helper.portfolio(cash="50000")  # budget 35,000 -> 343 股 at 102 (ADR-0049 D2)
     evaluation = _engine(markets=_MARKET, batches=_planned(), portfolio=poor)
-    engine_said = "2330：" + wording.SHRINK_NOTE.format(planned=ONE_BUY_SHARES, actual=350)
+    engine_said = "2330：" + wording.SHRINK_NOTE.format(
+        cash_floor_ratio="30", reserved_amount="0", planned=ONE_BUY_SHARES, actual=343
+    )
     assert engine_said in evaluation.warnings  # the engine did emit it this run
 
     reconciled = _reconcile(
@@ -186,7 +188,9 @@ def test_round_trip_shrink_note() -> None:
 def test_round_trip_shrink_to_zero_note() -> None:
     poor = helper.portfolio(cash="100")
     evaluation = _engine(markets=_MARKET, batches=_planned(), portfolio=poor)
-    engine_said = wording.SHRINK_TO_ZERO_NOTE.format(symbol="2330", batch_no=1)
+    engine_said = wording.SHRINK_TO_ZERO_NOTE.format(
+        cash_floor_ratio="30", symbol="2330", batch_no=1
+    )
     assert engine_said in evaluation.warnings
     assert evaluation.directives == []
 
@@ -207,7 +211,9 @@ def test_round_trip_shrink_to_zero_of_the_batch_the_engine_chose_now() -> None:
     batches = [helper.batch("2330", 1, status="skipped"), *_planned()[1:]]
     poor = helper.portfolio(cash="100")
     evaluation = _engine(markets=_MARKET, batches=batches, portfolio=poor)
-    engine_said = wording.SHRINK_TO_ZERO_NOTE.format(symbol="2330", batch_no=2)
+    engine_said = wording.SHRINK_TO_ZERO_NOTE.format(
+        cash_floor_ratio="30", symbol="2330", batch_no=2
+    )
     assert engine_said in evaluation.warnings
 
     reconciled = _reconcile(
@@ -233,7 +239,7 @@ def test_shrink_to_zero_of_the_chosen_batch_is_removed_end_to_end(tmp_path: Path
 
     second = desk.service.evaluate_today(today=TUESDAY)
 
-    zero = wording.SHRINK_TO_ZERO_NOTE.format(symbol="2330", batch_no=2)
+    zero = wording.SHRINK_TO_ZERO_NOTE.format(cash_floor_ratio="30", symbol="2330", batch_no=2)
     assert zero not in second.warnings
     assert second.directives == first.directives
 
