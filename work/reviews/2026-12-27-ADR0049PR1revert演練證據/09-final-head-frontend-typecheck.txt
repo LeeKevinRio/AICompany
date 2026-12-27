@@ -1,0 +1,6 @@
+HEAD=f2bb342777c159b30bcee7484e1fd38ddbfda01f
+
+> stock-desk-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+TYPECHECK_EXIT 0

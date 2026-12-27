@@ -1,0 +1,17 @@
+HEAD=f2bb342777c159b30bcee7484e1fd38ddbfda01f
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /backtest
+├ ○ /icon.svg
+├ ○ /playbook
+├ ƒ /position/[symbol]
+├ ○ /positions
+└ ○ /settings
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+BUILD_EXIT 0

@@ -1,0 +1,10 @@
+HEAD=f2bb342777c159b30bcee7484e1fd38ddbfda01f
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/agent-ae070499455a2cd91/apps/stock-desk/frontend
+
+
+ Test Files  150 passed (150)
+      Tests  4401 passed (4401)
+   Start at  10:30:08
+   Duration  11.37s (transform 3.52s, setup 0ms, import 12.21s, tests 8.48s, environment 10ms)
+
+TEST_EXIT 0
