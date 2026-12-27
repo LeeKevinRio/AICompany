@@ -167,8 +167,9 @@ def test_t4_a_reissued_batch_keeps_both_reservations(
     assert state.reserved_total == ONE_RESERVE
     assert (state.cash, state.total_assets) == (Decimal("933400"), Decimal("1000000"))
     assert state.budget == Decimal("565468")
-    # Both lines bought for real, at the highest price.
-    assert Decimal("1000000") - 2 * ONE_RESERVE >= FLOOR * Decimal("1000000")
+    # Every line in the log bought for real, at the highest price.
+    bought = sum(shares for _, _, shares in buys(_db(desk)))
+    assert Decimal("1000000") - bought * Decimal("102") >= FLOOR * Decimal("1000000")
 
 
 # --- T-5: two evaluations from one state --------------------------------------------------
