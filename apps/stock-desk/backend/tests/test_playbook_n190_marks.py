@@ -55,7 +55,7 @@ from tests.n190_helpers import (
     build,
     hold_shares,
 )
-from tests.same_day_helpers import buy_line, evaluation_of
+from tests.same_day_helpers import buy_line, evaluation_of, floor_plan
 
 # --- the store ------------------------------------------------------------------------
 
@@ -90,9 +90,13 @@ def test_a_commit_returns_the_marks_that_existed_before_it_and_writes_its_own_on
     m1 = _mark(MARK_KIND_M1, "^TWII", evaluation.execution_date, TUE)
     other_day = _mark(MARK_KIND_SP, "2330", date(2026, 9, 1), TUE)
 
-    first = store.commit_evaluation(evaluation, marks=[sp, sp, other_day])
-    second = store.commit_evaluation(evaluation, marks=[sp, m1])
-    third = store.commit_evaluation(evaluation)
+    first = store.commit_evaluation(
+        evaluation, marks=[sp, sp, other_day], plan=floor_plan(evaluation), as_of=TUE
+    )
+    second = store.commit_evaluation(
+        evaluation, marks=[sp, m1], plan=floor_plan(evaluation), as_of=TUE
+    )
+    third = store.commit_evaluation(evaluation, plan=floor_plan(evaluation), as_of=TUE)
 
     assert first.earlier_marks == frozenset()
     assert second.earlier_marks == {sp}  # another 預定執行日 is not read
@@ -126,7 +130,10 @@ def test_marks_are_read_and_written_inside_the_commits_write_lock(
 
     monkeypatch.setattr(sqlite3, "connect", tracing)
     store.commit_evaluation(
-        evaluation, marks=[_mark(MARK_KIND_SP, "2330", evaluation.execution_date, TUE)]
+        evaluation,
+        marks=[_mark(MARK_KIND_SP, "2330", evaluation.execution_date, TUE)],
+        plan=floor_plan(evaluation),
+        as_of=TUE,
     )
 
     begin, commit = traced.index("BEGIN IMMEDIATE"), traced.index("COMMIT")
@@ -155,6 +162,7 @@ def _run(
         batches=list(batches),
         symbols={} if symbol_state is None else {"2330": symbol_state},
         portfolio=helper.portfolio(),
+        pending_buys=(),
     )
 
 
@@ -231,6 +239,7 @@ def test_evaluation_marks_names_what_was_evaluated_on_what() -> None:
         batches=batches,
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
     )
     marks = evaluation_marks(
         evaluation,
@@ -266,6 +275,7 @@ def _evaluation(
         batches=batches,
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
         previous_fast_market=None,
     )
 

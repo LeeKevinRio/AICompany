@@ -27,6 +27,7 @@ def _run(
         batches=[batch],
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
         previous_fast_market=None,
     )
 

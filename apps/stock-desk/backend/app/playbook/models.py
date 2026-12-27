@@ -624,6 +624,137 @@ class PendingExitBlock(BaseModel):
     closing_notes: list[str]
 
 
+#: ADR-0049 D1: why a buy is still in the reservation set P. ``A`` not due yet,
+#: ``B`` due without an opening price, ``C`` refused by G1, ``D`` claimed but not
+#: booked (its batch is neither open nor closed).
+ReserveClass = Literal["A", "B", "C", "D"]
+
+#: ADR-0049 D3: why no new buy may be opened, in the fixed order the reason
+#: sentences are shown in (RC-2006 第 1～6 號). Several may hold at once.
+CashFloorReason = Literal[
+    "cash_negative",
+    "total_assets_not_positive",
+    "holding_unvalued",
+    "reserve_unbounded",
+    "rules_changed",
+    "insufficient_after_reserve",
+]
+
+#: What the cash floor did to one new buy. ``paused`` is the whole-run stop
+#: (:attr:`CashFloorState.reasons`); the other zero-share outcomes are the line's own.
+BuyOutcome = Literal[
+    "full", "reduced", "exhausted", "no_reference_price", "no_worst_price", "paused"
+]
+
+
+class PendingBuy(BaseModel):
+    """One row of the reservation set P as the store read and classified it (ADR-0049 D1)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    directive_id: int
+    directive: Directive
+    reserve_class: ReserveClass
+
+
+class ReservedBuy(BaseModel):
+    """A :class:`PendingBuy` with the highest price it can still fill at (ADR-0049 D2)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    directive_id: int
+    directive: Directive
+    reserve_class: ReserveClass
+    #: ``None`` when the price has no upper bound: either end of the band is missing.
+    worst_price: Decimal | None
+
+    @property
+    def amount(self) -> Decimal | None:
+        """Cash this buy holds back, ``shares x worst_price``; ``None`` when unbounded."""
+        if self.worst_price is None:
+            return None
+        return self.worst_price * Decimal(self.directive.shares)
+
+
+class CashFloorInputs(BaseModel):
+    """What the cash floor is computed from, read in one transaction (ADR-0049 D4)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    batches: tuple[BatchState, ...]
+    portfolio: PortfolioState
+    #: The reservation set P, oldest first.
+    pending_buys: tuple[PendingBuy, ...]
+    #: Version of the parameter row in force when the write lock was held; ``None``
+    #: on the preview, which runs before the lock.
+    rules_version_in_force: int | None = None
+    #: That row differs from the parameters the evaluation ran with (RC-1984).
+    rules_changed: bool = False
+
+
+class BuyAllocation(BaseModel):
+    """How many shares the cash floor left one new buy, and why."""
+
+    model_config = ConfigDict(frozen=True)
+
+    symbol: str
+    batch_no: int | None
+    planned: int
+    shares: int
+    outcome: BuyOutcome
+
+
+class CashFloorState(BaseModel):
+    """鐵律①'s figures for one decision (ADR-0049 D3, D4).
+
+    A figure that cannot be computed is ``None``, never a stand-in number.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    #: C, the cash on the book.
+    cash: Decimal
+    #: R, what P holds back; ``None`` when one of its buys has no price bound.
+    reserved_total: Decimal | None
+    #: H, the open batches' value; ``None`` when one of them cannot be valued.
+    holdings_value: Decimal | None
+    #: T = C + H.
+    total_assets: Decimal | None
+    #: B0 = C - f x T - R, before any new buy.
+    budget: Decimal | None
+    #: (C - R) / T; ``None`` as well when T is not positive.
+    ratio_after_reserve: Decimal | None
+    #: Every reason that holds, in :data:`CashFloorReason` order; empty when buys may go on.
+    reasons: tuple[CashFloorReason, ...]
+    #: Held symbols valued at ``peak_close`` or ``cost`` for want of a close.
+    estimated_symbols: tuple[str, ...]
+    #: Held symbols with none of the three prices.
+    unvalued_symbols: tuple[str, ...]
+    #: The parameter version compared under the lock; the evaluation's own on the preview.
+    rules_version: int
+    reserved: tuple[ReservedBuy, ...]
+    allocations: tuple[BuyAllocation, ...]
+
+    @property
+    def buys_paused(self) -> bool:
+        return bool(self.reasons)
+
+    @property
+    def cut_nothing(self) -> bool:
+        """Buys were allowed and none was reduced or refused (C49-8 完整性旗標)."""
+        return not self.reasons and all(item.outcome == "full" for item in self.allocations)
+
+
+class CashFloorAllocation(BaseModel):
+    """The buys that may be written, and the state they were decided from."""
+
+    model_config = ConfigDict(frozen=True)
+
+    #: In the order they were handed in; a buy left with no share is absent.
+    directives: tuple[Directive, ...]
+    state: CashFloorState
+
+
 class PlaybookEvaluation(BaseModel):
     """Everything one schedule-day evaluation produced."""
 
@@ -692,6 +823,15 @@ class PlaybookEvaluation(BaseModel):
     #: the same in-flight read as ``pending_exit_directives``, which holds every
     #: line of it in all three kinds; ``None`` when it has no row.
     pending_exit_block: PendingExitBlock | None = None
+    #: ADR-0049 C49-10, never serialized: the R1 buys as planned, before the cash
+    #: floor. :meth:`PlaybookStore.commit_evaluation` sizes them under its lock;
+    #: ``directives`` above holds the engine's preview only.
+    buy_candidates: tuple[Directive, ...] = Field(default=(), exclude=True, repr=False)
+    #: Same: the cash-floor sentences of the preview, which are the last entries of
+    #: the engine's ``warnings``. The service swaps them for the locked result's.
+    floor_preview_notes: tuple[str, ...] = Field(default=(), exclude=True, repr=False)
+    #: Same: ``rules_fully_evaluated`` before the cash floor was applied.
+    complete_before_floor: bool = Field(default=False, exclude=True, repr=False)
 
 
 class EmergencyExitResult(BaseModel):

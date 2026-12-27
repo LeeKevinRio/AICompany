@@ -250,6 +250,7 @@ def _run(
         batches=batches or [],
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
         previous_fast_market=previous,
     )
 

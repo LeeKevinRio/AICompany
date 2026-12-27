@@ -11,7 +11,7 @@ importable from a spawned process, so the process race test uses it too.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import date
@@ -20,9 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from app.data.interface import PriceBar
+from app.playbook.engine import allocate_cash_floor
 from app.playbook.models import BatchState, Directive, FastMarketState, PlaybookEvaluation
 from app.playbook.service import PlaybookService
-from app.playbook.store import PlaybookStore
+from app.playbook.store import CashFloorPlan, EvaluationCommit, PlaybookStore
 from tests.api_helpers import FakePriceService, recent_bars
 from tests.playbook_helpers import confirm_rule_set
 
@@ -204,7 +205,28 @@ def evaluation_of(
         effects=[],
         warnings=[],
         snapshot=[],
+        # ADR-0049: the store sizes the buys it is told are candidates, and no other.
+        buy_candidates=tuple(line for line in lines if line.action == "buy"),
     ).model_copy(update=changes)
+
+
+def floor_plan(
+    evaluation: PlaybookEvaluation, closes: Mapping[str, Decimal] | None = None
+) -> CashFloorPlan:
+    """The service's own ``plan`` (ADR-0049 D4) for a commit made without it."""
+    return lambda inputs, buys: allocate_cash_floor(
+        inputs=inputs, buys=buys, closes=closes or {}, params=evaluation.params
+    )
+
+
+def commit_of(
+    store: PlaybookStore,
+    evaluation: PlaybookEvaluation,
+    *,
+    as_of: date = TUESDAY,
+    closes: Mapping[str, Decimal] | None = None,
+) -> EvaluationCommit:
+    return store.commit_evaluation(evaluation, plan=floor_plan(evaluation, closes), as_of=as_of)
 
 
 def log_like_before_n172a(store: PlaybookStore, lines: list[Directive]) -> None:

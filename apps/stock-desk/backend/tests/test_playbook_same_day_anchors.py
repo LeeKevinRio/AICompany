@@ -79,6 +79,7 @@ def _engine(
         batches=batches,
         symbols={},
         portfolio=portfolio or helper.portfolio(),
+        pending_buys=(),
     )
 
 

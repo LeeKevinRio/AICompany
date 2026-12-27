@@ -27,14 +27,18 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import TYPE_CHECKING, NamedTuple
 
 from app.playbook.models import (
     Action,
     BatchStatus,
+    BuyAllocation,
+    CashFloorReason,
+    CashFloorState,
     Directive,
     Mode,
+    ReservedBuy,
     RuleParams,
     RuleSetAuthorship,
 )
@@ -429,9 +433,77 @@ NOT_SCHEDULE_DAY_NOTE = (
     "{data_date} 非排程日（排程日為週二、週四的交易日），不產生 R 系列進場指令。"
 )
 
-#: 鐵律① reduced or cancelled an entry.
-SHRINK_NOTE = "鐵律①現金 30%：本批股數由 {planned} 股縮減為 {actual} 股。"
-SHRINK_TO_ZERO_NOTE = "鐵律①現金 30%：{symbol} 第 {batch_no} 批進場後將跌破現金下限，本批不進場。"
+#: 鐵律① reduced an entry, or left it no share while the run could still buy.
+#: ADR-0049 (this block): 風控 RC-2006 (CEO's Q-1 甲, Q-2 甲), with RC-2302 and
+#: RC-2303 on top, word for word. Rendered by :func:`cash_floor_notes` only.
+SHRINK_NOTE = (
+    "鐵律①現金 {cash_floor_ratio}%："
+    "計入尚未入帳買單的預留 {reserved_amount} 元後，"
+    "本批股數由 {planned} 股縮減為 {actual} 股。"
+)
+SHRINK_TO_ZERO_NOTE = (
+    "鐵律①現金 {cash_floor_ratio}%：計入尚未入帳買單的預留後，"
+    "本次可用額度依代號順序分配，"
+    "輪到 {symbol} 第 {batch_no} 批時已不足買進 1 股，"
+    "本批不開買單。"
+)
+
+#: The one lead sentence above the reasons (RC-2303); the second stage reuses it.
+BUYS_PAUSED_NOTE = "這次評估不會再開新買單。額度計算方面的原因如下："
+
+#: Reason -> its sentence. All that hold are shown, in :data:`CashFloorReason` order.
+BUYS_PAUSED_REASONS: dict[CashFloorReason, str] = {
+    "cash_negative": "帳上現金為 {cash} 元，是負數。請對照券商帳戶的實際餘額，確認兩者是否一致。",
+    "total_assets_not_positive": (
+        "帳上現金加上持股市值合計為 {total_assets} 元，不是正數，無法計算現金比例。"
+    ),
+    "holding_unvalued": (
+        "持股 {unvalued_list} 沒有當天收盤價、買進後的最高收盤價，"
+        "也沒有買進成本，無法估算總資產，所以算不出現金比例。"
+    ),
+    "reserve_unbounded": (
+        "有 {unbounded_count} 張已發出、尚未入帳的買單沒有完整的限價帶（{unbounded_list}），"
+        "系統無法估算它們最多會用掉多少現金。這些買單仍在預留中的期間，"
+        "每次評估都不會開新買單。"
+    ),
+    "rules_changed": (
+        "這次計算過程中規則設定有變動，買進股數是依變動前的設定算出，所以不採用；"
+        "下一次評估會依目前生效的設定重新計算。"
+    ),
+    "insufficient_after_reserve": (
+        "計入尚未入帳買單的預留 {reserved_amount} 元後，"
+        "帳上現金為 {cash_after_reserve} 元，"
+        "約占總資產 {total_assets} 元的 {ratio_after_reserve}%，"
+        "沒有高於鐵律①的 {cash_floor_ratio}%，沒有可用來買進的額度。"
+    ),
+}
+
+#: One item of ``{unbounded_list}`` (RC-2007 第 6 點), and the same without a 批次號.
+UNBOUNDED_ITEM = "{symbol} 第 {batch_no} 批（預定 {execution_date} 執行）"
+UNBOUNDED_ITEM_NO_BATCH = "{symbol}（沒有批次編號，預定 {execution_date} 執行）"
+
+#: This one batch cannot be sized; shown with or without the reasons above.
+BUY_REFERENCE_PRICE_MISSING_NOTE = (
+    "{symbol} 第 {batch_no} 批："
+    "依據資料日 {data_date} 沒有參考價，無法估算這張買單最多會用掉多少現金，"
+    "本批不開買單。"
+)
+BUY_WORST_PRICE_UNKNOWN_NOTE = (
+    "{symbol} 第 {batch_no} 批：無法估算這張買單最多會用掉多少現金，本批不開買單。"
+)
+
+#: 總資產 rests on an estimated price: the first when the ratio could be computed,
+#: the second when it could not (RC-2302). Neither when a holding has no price at all.
+TOTAL_ASSETS_ESTIMATED_NOTE = (
+    "{symbol_list} 在依據資料日 {data_date} 沒有收盤價，"
+    "總資產改用買進後的最高收盤價估算（沒有時用買進成本），"
+    "本次的現金比例以這個估算值計算。當天實際收盤如果高於估算用的價格，"
+    "實際現金比例會比本次計算的低。"
+)
+TOTAL_ASSETS_ESTIMATED_SHORT_NOTE = (
+    "{symbol_list} 在依據資料日 {data_date} 沒有收盤價，"
+    "總資產改用買進後的最高收盤價估算（沒有時用買進成本），估算值可能和實際市值不同。"
+)
 
 #: ADR-0035 Decision 5 / 風控 CEO #87 回審 二-1 (N-174(c), CEO #86 合併門檻):
 #: the 預定執行日's log holds R-series buys this evaluation did not produce --
@@ -1367,6 +1439,130 @@ def ratio_pct(value: Decimal) -> str:
     scaled = value * 100
     integral = scaled.to_integral_value()
     return _threshold(integral if scaled == integral else scaled.normalize())
+
+
+def _amount_up(value: Decimal) -> str:
+    """Whole dollars rounded up: what is held back is never understated (RC-2007 第 4 點)."""
+    return f"{int(value.to_integral_value(rounding=ROUND_CEILING)):,}"
+
+
+def _amount_down(value: Decimal) -> str:
+    """Whole dollars rounded toward the negative (RC-2007 第 4 點)."""
+    return f"{int(value.to_integral_value(rounding=ROUND_FLOOR)):,}"
+
+
+def _ratio_down(value: Decimal) -> str:
+    """A ratio as a percentage, one decimal, rounded toward the negative (RC-2007 第 4 點)."""
+    return f"{(value * 100).quantize(Decimal('0.1'), rounding=ROUND_FLOOR)}"
+
+
+def shrink_note(
+    *, planned: int, actual: int, reserved_total: Decimal | None, params: RuleParams
+) -> str:
+    """:data:`SHRINK_NOTE` filled in; the same text goes on the line's ``rule_summary``."""
+    if reserved_total is None:
+        raise ValueError("a buy is only reduced when the reservation can be computed")
+    return SHRINK_NOTE.format(
+        cash_floor_ratio=ratio_pct(params.cash_floor_ratio),
+        reserved_amount=_amount_up(reserved_total),
+        planned=planned,
+        actual=actual,
+    )
+
+
+def _unbounded_item(line: ReservedBuy) -> str:
+    directive = line.directive
+    template = UNBOUNDED_ITEM_NO_BATCH if directive.batch_no is None else UNBOUNDED_ITEM
+    return template.format(
+        symbol=directive.symbol,
+        batch_no=directive.batch_no,
+        execution_date=directive.execution_date.isoformat(),
+    )
+
+
+def _paused_reason(reason: CashFloorReason, state: CashFloorState, params: RuleParams) -> str:
+    """One reason sentence. A figure its own reason needs but lacks is an error, not a 「—」."""
+    template = BUYS_PAUSED_REASONS[reason]
+    if reason == "cash_negative":
+        return template.format(cash=_amount_down(state.cash))
+    if reason == "holding_unvalued":
+        return template.format(unvalued_list="、".join(state.unvalued_symbols))
+    if reason == "reserve_unbounded":
+        unbounded = [line for line in state.reserved if line.worst_price is None]
+        return template.format(
+            unbounded_count=len(unbounded),
+            unbounded_list="、".join(_unbounded_item(line) for line in unbounded),
+        )
+    if reason == "rules_changed":
+        return template
+    if state.total_assets is None:
+        raise ValueError(f"{reason} without 總資產")
+    if reason == "total_assets_not_positive":
+        return template.format(total_assets=_amount_down(state.total_assets))
+    if state.reserved_total is None or state.ratio_after_reserve is None:
+        raise ValueError(f"{reason} without the reservation or the ratio")
+    return template.format(
+        reserved_amount=_amount_up(state.reserved_total),
+        cash_after_reserve=_amount_down(state.cash - state.reserved_total),
+        total_assets=_amount_down(state.total_assets),
+        ratio_after_reserve=_ratio_down(state.ratio_after_reserve),
+        cash_floor_ratio=ratio_pct(params.cash_floor_ratio),
+    )
+
+
+def _allocation_note(
+    item: BuyAllocation, state: CashFloorState, params: RuleParams, data_date: date
+) -> str | None:
+    if item.outcome == "reduced":
+        note = shrink_note(
+            planned=item.planned,
+            actual=item.shares,
+            reserved_total=state.reserved_total,
+            params=params,
+        )
+        return f"{item.symbol}：{note}"
+    if item.outcome == "exhausted":
+        return SHRINK_TO_ZERO_NOTE.format(
+            cash_floor_ratio=ratio_pct(params.cash_floor_ratio),
+            symbol=item.symbol,
+            batch_no=item.batch_no,
+        )
+    if item.outcome == "no_reference_price":
+        return BUY_REFERENCE_PRICE_MISSING_NOTE.format(
+            symbol=item.symbol, batch_no=item.batch_no, data_date=data_date.isoformat()
+        )
+    if item.outcome == "no_worst_price":
+        return BUY_WORST_PRICE_UNKNOWN_NOTE.format(symbol=item.symbol, batch_no=item.batch_no)
+    return None
+
+
+def cash_floor_notes(state: CashFloorState, *, params: RuleParams, data_date: date) -> list[str]:
+    """Every 鐵律① sentence of one decision, in order (RC-2007, RC-2302, RC-2303).
+
+    The lead and all the reasons when no buy may be opened -- whether or not a buy
+    was due today -- then the estimate disclosure, then each buy's own sentence.
+    The preview and the locked result are both rendered here and nowhere else.
+    """
+    notes: list[str] = []
+    if state.reasons:
+        notes.append(BUYS_PAUSED_NOTE)
+        notes.extend(_paused_reason(reason, state, params) for reason in state.reasons)
+    if state.estimated_symbols and not state.unvalued_symbols:
+        template = (
+            TOTAL_ASSETS_ESTIMATED_SHORT_NOTE
+            if state.ratio_after_reserve is None
+            else TOTAL_ASSETS_ESTIMATED_NOTE
+        )
+        notes.append(
+            template.format(
+                symbol_list="、".join(state.estimated_symbols), data_date=data_date.isoformat()
+            )
+        )
+    for item in state.allocations:
+        note = _allocation_note(item, state, params, data_date)
+        if note is not None:
+            notes.append(note)
+    return notes
 
 
 def _rule_text_values(params: RuleParams) -> dict[str, str]:

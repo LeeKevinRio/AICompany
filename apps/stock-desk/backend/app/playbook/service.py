@@ -35,10 +35,11 @@ from app.demo.series import DEMO_SOURCE
 from app.playbook import indicators, wording
 from app.playbook.engine import (
     _symbol_average_cost,
+    allocate_cash_floor,
     emergency_mode_reason,
     evaluate,
     is_usable,
-    planned_batch_shares,
+    new_buy_price,
     settle_directive,
 )
 from app.playbook.models import (
@@ -728,6 +729,61 @@ def _gap_sentence(template: str, symbol: str, snapshot: MarketSnapshot | None) -
     return template.format(symbol=symbol, status_label=status_label, source_clause=source_clause)
 
 
+def _with_locked_floor_notes(evaluation: PlaybookEvaluation, commit: EvaluationCommit) -> list[str]:
+    """The engine's warnings with the locked 鐵律① sentences in place of the preview's.
+
+    The preview's are the engine's last warnings, and are taken off by count from
+    the field that lists them, never found by re-rendering them (C49-10).
+    """
+    warnings = list(evaluation.warnings)
+    preview = list(evaluation.floor_preview_notes)
+    keep = len(warnings) - len(preview)
+    if warnings[keep:] != preview:
+        raise ValueError("the preview's cash floor sentences are not the last warnings")
+    warnings = warnings[:keep]
+    if commit.cash_floor is not None:
+        warnings.extend(
+            wording.cash_floor_notes(
+                commit.cash_floor, params=evaluation.params, data_date=evaluation.data_date
+            )
+        )
+    return warnings
+
+
+def _buys_decided_now(
+    evaluation: PlaybookEvaluation, commit: EvaluationCommit
+) -> set[tuple[str, int | None, str, str, str]]:
+    """K1 of every buy this run decided, for choosing sentences only (ADR-0049 C49-8).
+
+    The buys written now, plus each planned buy an earlier run logged that this
+    run would still open: with that line's own reservation handed back, the
+    budget pays for one share or more, and nothing but the reservation itself
+    stops buying. Otherwise a refresh would find the budget taken by the very
+    line it is about and say the rules changed their mind. No share count is
+    changed and nothing is released.
+
+    A commit built by hand carries no locked result; the preview stands in.
+    """
+    state = commit.cash_floor
+    if state is None:
+        return {decision_key(line) for line in evaluation.directives if line.action == "buy"}
+    decided = {decision_key(line) for line in commit.written if line.action == "buy"}
+    if state.budget is None or set(state.reasons) - {"insufficient_after_reserve"}:
+        return decided
+    logged = {decision_key(line) for line in commit.logged}
+    for candidate in evaluation.buy_candidates:
+        key = decision_key(candidate)
+        price = new_buy_price(candidate)
+        if key not in logged or price is None:
+            continue
+        own = next(
+            (item.amount for item in state.reserved if decision_key(item.directive) == key), None
+        )
+        if state.budget + (own or Decimal("0")) >= price:
+            decided.add(key)
+    return decided
+
+
 def same_day_warnings(
     evaluation: PlaybookEvaluation,
     commit: EvaluationCommit,
@@ -750,9 +806,11 @@ def same_day_warnings(
     only located, to drop or to anchor one, by the exact text their own
     template renders for the same values.
 
-    * **Shrink notes of a K2-blocked R decision are dropped** (二-3 第 2 點).
-      The symbol's R line on the page is the earlier run's, and its own
-      ``rule_summary`` already carries the shrink that applied to it.
+    * **The 鐵律① sentences come from the locked result** (ADR-0049 C49-8): the
+      preview's are taken out and ``commit.cash_floor``'s put in their place. An
+      R decision an earlier run logged was not sized again, so no shrink is
+      stated for it (二-3 第 2 點); its own ``rule_summary`` carries the one that
+      applied to it. ``portfolio`` is no longer read for this.
     * **INDEX_DATA_GAP_DEFER_NOTE needs an M1 deferral on the list** (二-3
       第 3 點): without one, 「計入順延次數（逐批列示）」 is not true.
     * **SAME_DAY_EARLIER_LINES_DATA_GAP_NOTE** (A, 二-3 第 4 點) and
@@ -763,9 +821,9 @@ def same_day_warnings(
       (:data:`DECISION_RECORD_ACTIONS`); each only when its count is one or
       more. Missing anchors put them at the end of the list.
     * **SAME_DAY_EARLIER_ENTRY_NOTE** (二-1) when the list has an R-series buy
-      this run produced no buy of the same K1 for: right after FROZEN_NOTE when
-      the mode is not ``normal`` (the condition FROZEN_NOTE is written on),
-      otherwise first.
+      this run produced no buy of the same K1 for (:func:`_buys_decided_now`):
+      right after FROZEN_NOTE when the mode is not ``normal`` (the condition
+      FROZEN_NOTE is written on), otherwise first.
     * **PENDING_ENTRY_BLOCKED_NOTE** (W-B6b, 風控 2026-11-01 P2(d)／P4／P5, N-182)
       for ``blocked`` -- the in-flight buys G1 refuses, from the one in-flight
       read, K1-deduplicated (:func:`g1_blocked_entries`) -- in every mode, minus the
@@ -817,36 +875,11 @@ def same_day_warnings(
     and W-B6b and ENTRY／A would then come from two snapshots); removing the
     residue needs a new 補充 from tech-architect.
     """
-    warnings = list(evaluation.warnings)
+    warnings = _with_locked_floor_notes(evaluation, commit)
     logged = commit.logged
     blocked_keys = {decision_key(item.directive) for item in blocked}
-    written_r = {directive.symbol for directive in commit.written if _is_r_series(directive)}
-    blocked_r = {directive.symbol for directive in logged if _is_r_series(directive)} - written_r
 
-    # The engine's two 鐵律① sentences, rendered for the blocked symbols. The
-    # 「{symbol}：」 prefix is the engine's own (``_apply_cash_floor``).
-    stale: set[str] = {
-        wording.SHRINK_TO_ZERO_NOTE.format(symbol=batch.symbol, batch_no=batch.batch_no)
-        for batch in batches
-        if batch.symbol in blocked_r
-    }
-    for directive in evaluation.directives:
-        if (
-            directive.symbol not in blocked_r
-            or directive.action != "buy"
-            or directive.batch_no is None
-            or directive.reference_price is None
-        ):
-            continue
-        planned = planned_batch_shares(
-            batch_no=directive.batch_no,
-            close=directive.reference_price,
-            symbol_batches=[batch for batch in batches if batch.symbol == directive.symbol],
-            total_deploy=portfolio.total_deploy,
-            params=evaluation.params,
-        )
-        shrink = wording.SHRINK_NOTE.format(planned=planned, actual=directive.shares)
-        stale.add(f"{directive.symbol}：{shrink}")
+    stale: set[str] = set()
     if not any(line.rule_id == "M1" and line.action == "defer" for line in logged):
         stale.add(wording.INDEX_DATA_GAP_DEFER_NOTE)
     warnings = [warning for warning in warnings if warning not in stale]
@@ -945,7 +978,7 @@ def same_day_warnings(
 
     frozen_entries = list(entries) if evaluation.mode == "emergency_frozen" else []
     listed_keys = {decision_key(line) for line in frozen_entries}
-    produced = {decision_key(line) for line in evaluation.directives if line.action == "buy"}
+    produced = _buys_decided_now(evaluation, commit)
     earlier = sorted(
         (
             line
@@ -2392,8 +2425,11 @@ class PlaybookService:
         self._store.roll_peak_closes(
             {symbol: snapshot.close for symbol, snapshot in markets.items()}
         )
-        book = self._store.list_batches()
-        portfolio = self._store.portfolio_state()
+        # One read transaction for the book, the cash and the buys in flight
+        # (ADR-0049 D4), after the peaks moved: 總資產 may fall back on them.
+        floor_inputs = self._store.read_cash_floor_inputs(as_of)
+        book = list(floor_inputs.batches)
+        portfolio = floor_inputs.portfolio
         evaluation = evaluate(
             data_date=data_date,
             calendar=calendar,
@@ -2403,6 +2439,7 @@ class PlaybookService:
             batches=book,
             symbols=self._store.symbol_states(data_date),
             portfolio=portfolio,
+            pending_buys=floor_inputs.pending_buys,
             previous_fast_market=self._store.fast_market_state(),
         )
         # The line-bound effects go with their lines, under the lock (C5).
@@ -2415,7 +2452,18 @@ class PlaybookService:
         # (甲) marks: a pure reading of what the engine was handed, written under
         # the commit's lock (ADR-0040 Decision 9, Decision 14 第 1 點).
         marks = evaluation_marks(evaluation, batches=book, markets=markets, index=index)
-        commit = self._store.commit_evaluation(evaluation, marks=marks)
+        closes = {symbol: snapshot.close for symbol, snapshot in markets.items()}
+        # Pure: it runs with the write lock held (ADR-0049 C49-4).
+        commit = self._store.commit_evaluation(
+            evaluation,
+            marks=marks,
+            plan=lambda inputs, buys: allocate_cash_floor(
+                inputs=inputs, buys=buys, closes=closes, params=params
+            ),
+            as_of=as_of,
+        )
+        if commit.cash_floor is None:
+            raise RuntimeError("commit_evaluation returned no cash floor result")
         # N190-I: an earlier S/P sell still unsettled next to a later one on this
         # page, from the settlement and the logged lines of this response only.
         settlement = with_earlier_sell_notes(settlement, logged=commit.logged, loaded=run.loaded)
@@ -2462,6 +2510,12 @@ class PlaybookService:
                 # statements derived from it (``no_directive_note``) read the
                 # same list the page shows (風控 二-3 第 1 點).
                 "directives": commit.logged,
+                # Decided on the locked result, not on the preview (ADR-0049 C49-8).
+                "rules_fully_evaluated": (
+                    evaluation.complete_before_floor and commit.cash_floor.cut_nothing
+                ),
+                # Its sentences are no longer in ``warnings``.
+                "floor_preview_notes": (),
                 "snapshot": _labeled_snapshot(evaluation.snapshot, labeled),
                 "labeled_batches": labeled,
                 "warnings": warnings,

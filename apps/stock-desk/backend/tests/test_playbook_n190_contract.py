@@ -298,6 +298,7 @@ def test_qb13_a_cache_within_ttl_never_gets_a_gap_sentence(seed: int) -> None:
         batches=batches,
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
     )
     for symbol, snapshot in markets.items():
         for template in (

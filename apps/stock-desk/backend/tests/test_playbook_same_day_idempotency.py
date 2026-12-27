@@ -53,6 +53,7 @@ from tests.same_day_helpers import (
     bars,
     buy_line,
     capped,
+    commit_of,
     evaluation_of,
     hold,
     log_like_before_n172a,
@@ -365,7 +366,7 @@ def test_unkeyed_lines_are_never_dropped_by_the_evaluation_commit(desk: Desk) ->
         update={"rule_id": "REBALANCE", "action": "none", "batch_no": None, "shares": 0}
     )
     for _ in range(2):
-        commit = desk.store.commit_evaluation(evaluation_of(desk.store, [exit_line, rebalance]))
+        commit = commit_of(desk.store, evaluation_of(desk.store, [exit_line, rebalance]))
         assert commit.written == [exit_line, rebalance]
         assert commit.logged == []  # not part of the /today list either
     assert len(log_rows(_db(desk))) == 4
@@ -401,7 +402,7 @@ def test_m1_lines_only_come_from_the_entry_pass() -> None:
 
 def test_a_blocked_line_does_not_apply_its_bound_effects(desk: Desk) -> None:
     """``defer_increment`` and ``batch_skipped`` of a line K2 refused change nothing."""
-    first = desk.store.commit_evaluation(evaluation_of(desk.store, [buy_line()]))
+    first = commit_of(desk.store, evaluation_of(desk.store, [buy_line()]))
     assert len(first.written) == 1
     skip = buy_line().model_copy(update={"rule_id": "R3", "action": "skip", "shares": 0})
     effects = [
@@ -409,7 +410,7 @@ def test_a_blocked_line_does_not_apply_its_bound_effects(desk: Desk) -> None:
         StateEffect(kind="batch_skipped", symbol="2330", batch_no=1, value=3, note="x"),
     ]
 
-    second = desk.store.commit_evaluation(evaluation_of(desk.store, [skip], effects=effects))
+    second = commit_of(desk.store, evaluation_of(desk.store, [skip], effects=effects))
 
     assert second.written == []
     batch = desk.store.get_batch("2330", 1)

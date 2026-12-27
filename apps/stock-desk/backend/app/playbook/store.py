@@ -58,10 +58,15 @@ from app.data.sqlite_util import add_missing_columns, enable_wal
 from app.playbook.models import (
     BatchState,
     BatchStatus,
+    CashFloorAllocation,
+    CashFloorInputs,
+    CashFloorState,
     Directive,
     FastMarketState,
+    PendingBuy,
     PlaybookEvaluation,
     PortfolioState,
+    ReserveClass,
     RuleParams,
     RuleSetAuthorship,
     StateEffect,
@@ -549,6 +554,14 @@ class EvaluationCommit(NamedTuple):
     #: ADR-0040 Decision 9 第 1 點: the marks of the 預定執行日 that existed
     #: **before** this commit wrote its own, read under the same lock. Additive.
     earlier_marks: frozenset[EvaluationMark] = frozenset()
+    #: ADR-0049 D4: 鐵律①'s figures as computed under this commit's lock.
+    #: ``commit_evaluation`` always fills it; ``None`` is a commit built by hand.
+    cash_floor: CashFloorState | None = None
+
+
+#: ADR-0049 D4 第 6 點: sizes the buys of one evaluation, called with the write lock
+#: held. It must be pure -- no resolver, no network, no store call.
+CashFloorPlan = Callable[[CashFloorInputs, Sequence[Directive]], CashFloorAllocation]
 
 
 def decision_key(directive: Directive) -> tuple[str, int | None, str, str, str]:
@@ -609,6 +622,59 @@ def _new_decisions(conn: sqlite3.Connection, directives: Iterable[Directive]) ->
         if is_r:
             taken_r.add(r_key)
     return fresh
+
+
+def _merge_buy_candidates(evaluation: PlaybookEvaluation) -> list[Directive]:
+    """The evaluation's lines with its previewed buys swapped for the planned ones.
+
+    The engine's order is kept (ADR-0049 D4 第 2 點): each candidate goes before the
+    first R-series line of a later symbol, so buys are not all moved to the end.
+    A previewed buy with no candidate raises: dropping it silently would lose it,
+    and writing it would bypass the cash floor.
+    """
+    candidates = evaluation.buy_candidates
+    if any(line.action != "buy" for line in candidates):
+        raise ValueError("buy_candidates may hold buys only")
+    planned = {decision_key(line) for line in candidates}
+    lines: list[Directive] = []
+    for line in evaluation.directives:
+        if line.action != "buy":
+            lines.append(line)
+        elif decision_key(line) not in planned:
+            raise ValueError(f"buy without a candidate: {decision_key(line)}")
+    for candidate in candidates:
+        position = next(
+            (
+                place
+                for place, line in enumerate(lines)
+                if line.rule_id in R_SERIES_RULE_IDS and line.symbol > candidate.symbol
+            ),
+            len(lines),
+        )
+        lines.insert(position, candidate)
+    return lines
+
+
+def _sized_lines(
+    fresh: Sequence[Directive], buys: Sequence[Directive], sized: Sequence[Directive]
+) -> list[Directive]:
+    """``fresh`` with every buy replaced by its ``sized`` version, or left out.
+
+    ``buys`` is what the plan was handed. A plan that returns anything else, or
+    more shares than planned, raises instead of being written.
+    """
+    limits = {decision_key(line): line.shares for line in buys}
+    by_key = {decision_key(line): line for line in sized}
+    for key, line in by_key.items():
+        if line.action != "buy" or not 1 <= line.shares <= limits.get(key, 0):
+            raise ValueError(f"the cash floor plan returned a line it was not given: {key}")
+    lines: list[Directive] = []
+    for line in fresh:
+        if line.action != "buy":
+            lines.append(line)
+        elif decision_key(line) in by_key:
+            lines.append(by_key[decision_key(line)])
+    return lines
 
 
 def _apply_bound_effects(
@@ -963,6 +1029,71 @@ def _portfolio_from_state(state: Mapping[str, str]) -> PortfolioState:
     )
 
 
+#: ADR-0049 D1: every row that may be in the reservation set P -- a buy not settled
+#: yet, or judged executed. Nothing about age, 規則版本, rule or 預定執行日 may be
+#: added: rows older than this feature count from the first evaluation on. Which
+#: of them are booked already is decided in Python (:func:`_reserve_class`).
+_RESERVE_CANDIDATE_SQL = (
+    f"SELECT {_PENDING_SELECT}, settled FROM playbook_directives "
+    "WHERE action = 'buy' AND (settled = 0 OR status = 'executed') ORDER BY id ASC"
+)
+
+
+def _reserve_class(
+    directive: Directive, *, settled: bool, batch_status: BatchStatus | None, as_of: date
+) -> ReserveClass | None:
+    """ADR-0049 D1's class of a candidate row; ``None`` when it is on the book already.
+
+    ``batch_status`` is ``None`` when the row's batch does not exist, which is
+    also how a row without a 批次號 is classified.
+    """
+    if settled:
+        return None if batch_status in ("open", "closed") else "D"
+    if batch_status in ("open", "closed", "skipped"):
+        return "C"
+    return "A" if directive.execution_date > as_of else "B"
+
+
+def _read_cash_floor_inputs(conn: sqlite3.Connection, as_of: date) -> CashFloorInputs:
+    """The book, the cash and the reservation set P on ``conn`` (ADR-0049 D4). SELECT only.
+
+    The one reader of the three, before the lock and under it, so both sides
+    count the same rows by the same rule.
+    """
+    batches = _read_all_batches(conn)
+    portfolio = _portfolio_from_state(_read_state_map(conn))
+    statuses = {(batch.symbol, batch.batch_no): batch.status for batch in batches}
+    pending: list[PendingBuy] = []
+    for row in conn.execute(_RESERVE_CANDIDATE_SQL).fetchall():
+        item = _row_to_pending(row[:-1])
+        line = item.directive
+        kind = _reserve_class(
+            line,
+            settled=bool(row[-1]),
+            batch_status=(
+                None if line.batch_no is None else statuses.get((line.symbol, line.batch_no))
+            ),
+            as_of=as_of,
+        )
+        if kind is not None:
+            pending.append(
+                PendingBuy(directive_id=item.directive_id, directive=line, reserve_class=kind)
+            )
+    return CashFloorInputs(batches=tuple(batches), portfolio=portfolio, pending_buys=tuple(pending))
+
+
+def _params_in_force(conn: sqlite3.Connection, on_date: date) -> RuleParams:
+    """The parameter row in force on ``on_date``, read on ``conn``; else the default."""
+    row = conn.execute(
+        "SELECT payload FROM playbook_rule_params WHERE effective_date <= ? "
+        "ORDER BY effective_date DESC, version DESC LIMIT 1",
+        (on_date.isoformat(),),
+    ).fetchone()
+    if row is None:
+        return system_default_params(on_date)
+    return RuleParams.model_validate(json.loads(str(row[0])))
+
+
 def system_default_params(on_date: date) -> RuleParams:
     """The parameter set used before the user has submitted one of their own.
 
@@ -1203,6 +1334,25 @@ class PlaybookStore:
                 raise
         return RebalanceRead(batches=batches, portfolio=portfolio)
 
+    def read_cash_floor_inputs(self, as_of: date) -> CashFloorInputs:
+        """The book, the cash and the buys still in flight, from one snapshot (ADR-0049 D4).
+
+        One connection, one ``BEGIN`` (DEFERRED: no write lock is taken), ``COMMIT``
+        -- the pattern of :meth:`read_rebalance_inputs`. ``as_of`` only tells a buy
+        that is not due yet from one that is. What the engine previews on;
+        :meth:`commit_evaluation` reads the same again under its lock.
+        """
+        with closing(self._connect()) as conn:
+            conn.execute("BEGIN")
+            try:
+                inputs = _read_cash_floor_inputs(conn, as_of)
+                conn.execute("COMMIT")
+            except BaseException:
+                if conn.in_transaction:
+                    conn.execute("ROLLBACK")
+                raise
+        return inputs
+
     def set_capital(
         self,
         *,
@@ -1305,14 +1455,7 @@ class PlaybookStore:
         this value (覆審: 預設 fallback 須隔離).
         """
         with closing(self._connect()) as conn:
-            row = conn.execute(
-                "SELECT payload FROM playbook_rule_params WHERE effective_date <= ? "
-                "ORDER BY effective_date DESC, version DESC LIMIT 1",
-                (on_date.isoformat(),),
-            ).fetchone()
-        if row is None:
-            return system_default_params(on_date)
-        return RuleParams.model_validate(json.loads(str(row[0])))
+            return _params_in_force(conn, on_date)
 
     def in_force_effective_date(self, on_date: date) -> date | None:
         """``effective_date`` of the stored parameter row in force on ``on_date``.
@@ -1539,7 +1682,12 @@ class PlaybookStore:
             )
 
     def commit_evaluation(
-        self, evaluation: PlaybookEvaluation, *, marks: Iterable[EvaluationMark] = ()
+        self,
+        evaluation: PlaybookEvaluation,
+        *,
+        marks: Iterable[EvaluationMark] = (),
+        plan: CashFloorPlan,
+        as_of: date,
     ) -> EvaluationCommit:
         """Log one evaluation's new decisions under a single write lock (ADR-0035).
 
@@ -1563,6 +1711,18 @@ class PlaybookStore:
            before this commit are read, then each of ``marks`` not there yet
            is inserted -- the same lock, still nothing but this connection.
 
+        ADR-0049 D4: the buys are sized here and not by the engine. Step 2 runs on
+        ``evaluation.buy_candidates`` in place of the previewed buys; then the book,
+        the cash and the buys in flight are read again on this connection, with the
+        parameter row in force, and ``plan`` sizes the new buys from them. A buy an
+        earlier run logged costs nothing here: it is already reserved. When the
+        parameters are no longer the ones the evaluation ran with, no buy is written
+        and nothing is recomputed under the new ones (RC-1984). A buy left with no
+        share is not written, so a later run may still decide it.
+
+        ``plan`` has no default: a caller that forgot it would write unsized buys.
+        ``as_of`` is the day the run is for, not the 依據資料日.
+
         No resolver, network or other store call runs while the lock is held
         (N172-C2): ``evaluation`` was computed before this method was called.
         Errors follow :meth:`commit_emergency_exit` (C-11): roll back if SQLite
@@ -1573,10 +1733,25 @@ class PlaybookStore:
         for the callers that are not an evaluation (REBALANCE, tests).
         """
         moment = datetime.now(UTC).isoformat()
+        lines = _merge_buy_candidates(evaluation)
         with closing(self._connect()) as conn:
             conn.execute("BEGIN IMMEDIATE")
             try:
-                written = _new_decisions(conn, evaluation.directives)
+                fresh = _new_decisions(conn, lines)
+                inputs = _read_cash_floor_inputs(conn, as_of)
+                in_force = _params_in_force(conn, evaluation.data_date)
+                changed = in_force != evaluation.params
+                buys = [] if changed else [line for line in fresh if line.action == "buy"]
+                allocation = plan(
+                    inputs.model_copy(
+                        update={
+                            "rules_version_in_force": in_force.version,
+                            "rules_changed": changed,
+                        }
+                    ),
+                    buys,
+                )
+                written = _sized_lines(fresh, buys, allocation.directives)
                 _apply_bound_effects(conn, evaluation.effects, written, moment=moment)
                 _insert_directives(
                     conn, written, rules_version=evaluation.rules_version, moment=moment
@@ -1592,7 +1767,12 @@ class PlaybookStore:
                 if conn.in_transaction:
                     conn.execute("ROLLBACK")
                 raise
-        return EvaluationCommit(written=written, logged=logged, earlier_marks=earlier_marks)
+        return EvaluationCommit(
+            written=written,
+            logged=logged,
+            earlier_marks=earlier_marks,
+            cash_floor=allocation.state,
+        )
 
     def commit_emergency_exit[PlanT: EmergencyExitWrite](
         self, plan: Callable[[EmergencyExitState], PlanT], *, stamped_on: date

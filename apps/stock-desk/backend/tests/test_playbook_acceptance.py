@@ -52,6 +52,7 @@ def run(
         batches=batches or [],
         symbols=symbols or {},
         portfolio=portfolio if portfolio is not None else helper.portfolio(),
+        pending_buys=(),
     )
 
 
@@ -596,6 +597,7 @@ def test_a_stale_index_carries_an_active_fast_market_forward() -> None:
         batches=[helper.planned()],
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
         previous_fast_market=previous,
     )
     assert evaluation.fast_market.active is True
@@ -626,6 +628,7 @@ def test_a_carried_verdict_carries_its_explanation_on_the_state_itself() -> None
         batches=[helper.planned()],
         symbols={},
         portfolio=helper.portfolio(),
+        pending_buys=(),
         previous_fast_market=previous,
     ).fast_market
 
@@ -644,6 +647,7 @@ def test_a_carried_verdict_carries_its_explanation_on_the_state_itself() -> None
             batches=[helper.planned()],
             symbols={},
             portfolio=helper.portfolio(),
+            pending_buys=(),
             previous_fast_market=previous,
         ).warnings
     )

@@ -197,6 +197,7 @@ def _run(**overrides: object) -> PlaybookEvaluation:
         ],
         "symbols": {},
         "portfolio": helper.portfolio(),
+        "pending_buys": (),
     }
     kwargs.update(overrides)
     return evaluate(**kwargs)  # type: ignore[arg-type]

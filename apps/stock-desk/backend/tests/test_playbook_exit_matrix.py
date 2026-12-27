@@ -81,6 +81,7 @@ def _run(name: str, *, close: str, **batch_kwargs: object) -> PlaybookEvaluation
         batches=[helper.batch(cost="100", shares=300, **batch_kwargs)],  # type: ignore[arg-type]
         symbols=symbols,
         portfolio=portfolio,
+        pending_buys=(),
     )
 
 
@@ -198,6 +199,7 @@ def test_a_blacklisted_symbol_still_gets_no_entry_but_keeps_its_exits() -> None:
         ],
         symbols=symbols,
         portfolio=portfolio,
+        pending_buys=(),
     )
     rules = [item.rule_id for item in evaluation.directives]
     assert rules == ["P1"]

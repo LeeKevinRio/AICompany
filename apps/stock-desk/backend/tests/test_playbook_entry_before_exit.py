@@ -1303,6 +1303,7 @@ def test_e30c_an_s2_line_and_the_labels_of_its_own_book_always_satisfy_p() -> No
             batches=book,
             symbols={},
             portfolio=helper.portfolio(),
+            pending_buys=(),
         )
         lines = [line for line in evaluation.directives if line.rule_id == "S2"]
         labeled = service_module.labeled_batches_of(book)
