@@ -116,6 +116,49 @@ def test_control_only_the_buy_when_no_exit_condition_is_met(tmp_path: Path) -> N
     assert _lines(desk.service.evaluate_today(today=THURSDAY)) == [("buy", "R1", 2, 666)]
 
 
+def test_control_trailing_batch_that_has_not_broken_the_line(tmp_path: Path) -> None:
+    """Trailing on, flat 100: close equals the 25MA and the peak; only batch 2 is bought."""
+    desk = open_book(
+        tmp_path / "a.db",
+        _bars([100.0] * 31, end=THURSDAY),
+        symbol=SYMBOL,
+        cost="80",
+        p1_done=True,
+        p2_done=True,
+        trailing_active=True,
+    )
+
+    assert _lines(desk.service.evaluate_today(today=THURSDAY)) == [("buy", "R1", 2, 666)]
+
+
+def test_current_behaviour_trailing_peak_exit_day_also_buys_the_next_batch(
+    tmp_path: Path,
+) -> None:
+    """The other trailing trigger: 92 < peak 110 x 0.88 = 96.80, above the 25MA.
+
+    25MA (24 x 90 + 92) / 25 = 90.08; change +2.22 %, so R2 does not defer.
+    Batch 2 = 66,666.67 // 92 = 724. Next day both are judged filled.
+    """
+    bars = _bars([90.0] * 30 + [92.0, 92.0], end=FRIDAY)
+    desk = open_book(
+        tmp_path / "a.db",
+        bars,
+        symbol=SYMBOL,
+        cost="80",
+        p1_done=True,
+        p2_done=True,
+        trailing_active=True,
+        peak_close=Decimal("110"),
+    )
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert _lines(evaluation) == [("sell", "P2", 1, 300), ("buy", "R1", 2, 724)]
+    assert "波段最高收盤" in evaluation.directives[0].rule_summary
+    result = desk.service.settle_pending(today=FRIDAY)
+    assert (result.executed, result.missed) == (2, 0)
+
+
 def test_current_behaviour_overheat_day_defers_the_buy_instead(tmp_path: Path) -> None:
     """Not reproduced for P3: its BIAS25 line (15 %) is above R2's chase line (10 %).
 
@@ -139,30 +182,15 @@ LONG_BREAK = tuple(date(2026, 9, 28) + timedelta(days=n) for n in (0, 1, 2, 3, 4
 BLACKLIST_UNTIL = date(2026, 11, 5)
 
 
-@pytest.mark.parametrize(
-    ("closed", "sessions"),
-    [
-        pytest.param(LONG_BREAK, 51, id="current-with-nine-closed-weekdays"),
-        pytest.param((), 60, id="control-without-closed-weekdays"),
-    ],
-)
-def test_current_behaviour_blacklist_end_counts_unknown_holidays_as_sessions(
-    tmp_path: Path, closed: tuple[date, ...], sessions: int
-) -> None:
+def _blacklist_over(db_path: Path, closed: tuple[date, ...], sessions: int) -> None:
     """S2 on Thursday 2026-08-13 (84 < 85.00, cost 100), flat 84 afterwards.
 
-    The end date is fixed at the trigger, when later holidays are not known: 60
-    weekdays on = 11-05 in both arms. Sessions actually inside (08-13, 11-05]:
-    60 - 9 = 51 with the break. Still listed on 11-05, free on 11-06; batch 2 is
-    bought on Tuesday 11-10: 66,666.67 // 84 = 793.
+    ``sessions`` counts the bars this test seeds inside (08-13, 11-05]; it only
+    describes the scenario. The end date, the listing and the lines are the
+    service's own output.
     """
-    bars = _weekdays(
-        date(2026, 6, 1),
-        date(2026, 11, 10),
-        closed=closed,
-        prices={THURSDAY: "84"},
-    )
-    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+    bars = _weekdays(date(2026, 6, 1), date(2026, 11, 10), closed=closed, prices={THURSDAY: "84"})
+    desk = open_book(db_path, bars, symbol=SYMBOL, cost="100", shares=666)
     assert [x.rule_id for x in sells(desk.service.evaluate_today(today=THURSDAY))] == ["S2"]
     desk.service.settle_pending(today=FRIDAY)
 
@@ -179,28 +207,33 @@ def test_current_behaviour_blacklist_end_counts_unknown_holidays_as_sessions(
     assert _lines(evaluation) == [("buy", "R1", 2, 793)]
 
 
+def test_current_behaviour_blacklist_end_counts_unknown_holidays_as_sessions(
+    tmp_path: Path,
+) -> None:
+    """The end date is fixed at the trigger, when later holidays are not known.
+
+    60 weekdays on = 11-05; with the nine-weekday break only 60 - 9 = 51
+    sessions lie inside. Still listed on 11-05, free on 11-06; batch 2 is bought
+    on Tuesday 11-10: 66,666.67 // 84 = 793.
+    """
+    _blacklist_over(tmp_path / "a.db", LONG_BREAK, 51)
+
+
+def test_control_blacklist_end_without_closed_weekdays(tmp_path: Path) -> None:
+    """Same end date 11-05, with all 60 sessions inside it."""
+    _blacklist_over(tmp_path / "a.db", (), 60)
+
+
 FREEZE_UNTIL = date(2026, 8, 27)  # 2026-08-13 plus 10 weekdays
 
 
-@pytest.mark.parametrize(
-    ("closed", "sessions"),
-    [
-        pytest.param(
-            tuple(date(2026, 8, 17) + timedelta(days=n) for n in range(5)),
-            5,
-            id="current-with-five-closed-weekdays",
-        ),
-        pytest.param((), 10, id="control-without-closed-weekdays"),
-    ],
-)
-def test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions(
-    tmp_path: Path, closed: tuple[date, ...], sessions: int
-) -> None:
+def _freeze_over(db_path: Path, closed: tuple[date, ...], sessions: int) -> None:
     """S3 only on 2026-08-13 (91.50, cost 100: -8.5 %), 93 from 08-14 on.
 
-    Frozen until 08-27 (10 weekdays). With the break only 5 sessions lie in
-    (08-13, 08-27]. Frozen on 08-27, normal on 08-28; batch 2 is bought on
-    Tuesday 09-01: 66,666.67 // 93 = 716.
+    The price goes back to 93 (-7 %) so that S3 does not arm again when the
+    freeze ends; with the loss still below -8 % it would, and "can buy again
+    after the end date" would not be observable. ``sessions`` counts the seeded
+    bars inside (08-13, 08-27] and only describes the scenario.
     """
     bars = _weekdays(
         date(2026, 6, 1),
@@ -208,7 +241,7 @@ def test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions(
         closed=closed,
         prices={THURSDAY: "91.5", FRIDAY: "93"},
     )
-    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+    desk = open_book(db_path, bars, symbol=SYMBOL, cost="100", shares=666)
 
     first = desk.service.evaluate_today(today=THURSDAY)
 
@@ -220,11 +253,32 @@ def test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions(
     assert _lines(desk.service.evaluate_today(today=date(2026, 9, 1))) == [("buy", "R1", 2, 716)]
 
 
+def test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions(
+    tmp_path: Path,
+) -> None:
+    """Frozen until 08-27 (10 weekdays); with five closed weekdays, 5 sessions.
+
+    Frozen on 08-27, normal on 08-28; batch 2 is bought on Tuesday 09-01:
+    66,666.67 // 93 = 716.
+    """
+    closed = tuple(date(2026, 8, 17) + timedelta(days=n) for n in range(5))
+    _freeze_over(tmp_path / "a.db", closed, 5)
+
+
+def test_control_freeze_end_without_closed_weekdays(tmp_path: Path) -> None:
+    """Same end date 08-27, with all 10 sessions inside it."""
+    _freeze_over(tmp_path / "a.db", (), 10)
+
+
 # --- 3. a skipped batch and the size of the last one (RC-2533) --------------------------
 
 
 def test_current_behaviour_last_batch_includes_the_skipped_batchs_shares(tmp_path: Path) -> None:
     """Flat 100. Batch 1 holds 666; batch 2 has used up three deferrals.
+
+    "Planned with defer_count 3" is written directly: in the normal flow the
+    third deferral turns the batch into skipped in that same evaluation. The
+    last-batch sum reads only the skipped batch's share count (0).
 
     Thursday: R3 skips batch 2 (its shares stay 0). Next Tuesday: batch 3 =
     200,000 // 100 - (666 + 0) = 1,334.
@@ -342,55 +396,82 @@ def test_current_behaviour_sell_is_issued_again_after_new_years_day(
     assert _book(desk)[0] == after
 
 
+def test_current_behaviour_p2_sell_dated_new_years_day_stays_unsettled(
+    tmp_path: Path,
+) -> None:
+    """Cost 70, P1 done: 100 >= 94.50, P2 sells 100 on 12-31, dated 01-01.
+
+    Batch 2 is bought by the same evaluation; both lines stay unsettled. P2 is
+    issued again on 01-04 and fills on 01-05.
+    """
+    desk = open_book(
+        tmp_path / "a.db", _new_year(date(2027, 1, 5)), symbol=SYMBOL, cost="70", p1_done=True
+    )
+    issued = desk.service.evaluate_today(today=NEW_YEARS_EVE)
+    assert _lines(issued) == [("sell", "P2", 1, 100), ("buy", "R1", 2, 666)]
+
+    again = desk.service.evaluate_today(today=MONDAY)
+    assert [(x.rule_id, x.shares) for x in sells(again)] == [("P2", 100)]
+    result = desk.service.settle_pending(today=date(2027, 1, 5))
+
+    assert result.executed == 1
+    assert [x.directive.rule_id for x in result.unsettled] == ["P2", "R1"]
+    assert {x.directive.execution_date for x in result.unsettled} == {NEW_YEARS_DAY}
+    assert _book(desk)[0] == ("open", 300, 200)
+
+
 # --- 5. a sold-out batch bought before a split (RC-2530) --------------------------------
 
 
-@pytest.mark.parametrize(
-    ("first_shares", "third"),
-    [
-        # 200,000 // 47.49 = 4,211; 4,211 - (370 + 1,415) = 2,426.
-        pytest.param(370, 2426, id="current-pre-split-count"),
-        # control: 4,211 - (1,480 + 1,415) = 1,316.
-        pytest.param(1480, 1316, id="control-count-times-four"),
-    ],
-)
-def test_current_behaviour_third_batch_still_subtracts_a_sold_out_pre_split_batch(
-    tmp_path: Path, first_shares: int, third: int
-) -> None:
-    """Real 0050 bars. Batch 1 (370 = 66,666.67 // 180) was sold out before the split.
+def _third_after_sold_out(db_path: Path, first_shares: int) -> list[tuple[str, str, object, int]]:
+    """Batch 1 closed with ``first_shares``; batch 2 bought through the service.
 
-    Batch 2 is bought after it through the service: decided 06-19 at 47.10
-    (1,415 shares), filled 06-20. The book's remaining shares are then all
-    post-split. Batch 3 on Tuesday 06-24 (close 47.49) still subtracts batch 1's
-    pre-split count. Ratio 4 in the control is inferred from the prices.
+    Batch 1 is written straight into the book as closed (the sale itself is not
+    run). Batch 2 is decided on 06-19 at 47.10 (1,415 shares) and filled 06-20.
+    Returns the lines of Tuesday 06-24 (close 47.49).
     """
     bars = real_bars("0050", date(2025, 5, 1), date(2025, 6, 24))
-    desk = open_book(tmp_path / "a.db", bars, symbol="0050", cost="180", shares=first_shares)
+    desk = open_book(db_path, bars, symbol="0050", cost="180", shares=first_shares)
     first = desk.store.get_batch("0050", 1)
     assert first is not None
     desk.store.save_batch(first.model_copy(update={"status": "closed", "remaining_shares": 0}))
     assert _lines(desk.service.evaluate_today(today=date(2025, 6, 19))) == [("buy", "R1", 2, 1415)]
     desk.service.settle_pending(today=date(2025, 6, 20))
     assert [b.remaining_shares for b in desk.store.list_batches()] == [0, 1415, 0]
+    return _lines(desk.service.evaluate_today(today=date(2025, 6, 24)))
 
-    evaluation = desk.service.evaluate_today(today=date(2025, 6, 24))
 
-    assert _lines(evaluation) == [("buy", "R1", 3, third)]
+def test_current_behaviour_third_batch_still_subtracts_a_sold_out_pre_split_batch(
+    tmp_path: Path,
+) -> None:
+    """Real 0050 bars. Batch 1 (370 = 66,666.67 // 180) was sold out before the split.
+
+    The book's remaining shares are all post-split, yet batch 3 still subtracts
+    batch 1's pre-split count: 200,000 // 47.49 = 4,211; - (370 + 1,415) = 2,426.
+    """
+    assert _third_after_sold_out(tmp_path / "a.db", 370) == [("buy", "R1", 3, 2426)]
+
+
+def test_control_third_batch_with_the_sold_out_count_times_four(tmp_path: Path) -> None:
+    """4,211 - (1,480 + 1,415) = 1,316. The ratio 4 is inferred from the prices."""
+    assert _third_after_sold_out(tmp_path / "a.db", 1480) == [("buy", "R1", 3, 1316)]
 
 
 # --- 6. S1 and a buy of one symbol without any second holding ---------------------------
 
 
 def test_current_behaviour_s1_on_one_of_two_batches_also_buys_the_third(tmp_path: Path) -> None:
-    """Batch 1 at 100, batch 2 at 75 (666 each), close 89 on a Thursday.
+    """Batch 1 at 100, batch 2 at 92 (666 each), close 89 on a Thursday.
 
-    S1 on batch 1 only (89 < 90.00); average cost 87.50, no S2. Portfolio
-    (118,548 - 116,550) / 116,550 = +1.71 %, not frozen. Batch 3 =
-    200,000 // 89 - 1,332 = 915. Next day (open 89) both are judged filled.
+    The book is written directly, not reached through earlier evaluations.
+    S1 on batch 1 only (89 < 90.00, batch 2's line is 82.80); average cost
+    96.00, no S2 (81.60). Portfolio (118,548 - 127,872) / 127,872 = -7.29 %,
+    not frozen. Batch 3 = 200,000 // 89 - 1,332 = 915. Next day (open 89) both
+    are judged filled.
     """
     bars = _bars([100.0] * 30 + [95.0, 89.0, 89.0], end=FRIDAY)
     desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
-    hold(desk.store, SYMBOL, 2, shares=666, cost="75")
+    hold(desk.store, SYMBOL, 2, shares=666, cost="92")
 
     evaluation = desk.service.evaluate_today(today=THURSDAY)
 
@@ -407,28 +488,13 @@ def test_current_behaviour_s1_on_one_of_two_batches_also_buys_the_third(tmp_path
 # --- 7. the last batch when the price moved since the first two (TA D93 3.2) ------------
 
 
-@pytest.mark.parametrize(
-    ("price", "third", "invested"),
-    [
-        # 200,000 // 93 = 2,150; - 1,332 = 818 > one batch 66,666.67 // 93 = 716.
-        pytest.param(93.0, 818, "209274", id="current-price-lower"),
-        # control: 200,000 // 100 - 1,332 = 668 (one batch 666 plus the remainder).
-        pytest.param(100.0, 668, "200000", id="control-price-unchanged"),
-        # control: 200,000 // 110 = 1,818; - 1,332 = 486 < one batch 606.
-        pytest.param(110.0, 486, "186660", id="control-price-higher"),
-    ],
-)
-def test_current_behaviour_last_batch_size_follows_the_price_of_the_day(
-    tmp_path: Path, price: float, third: int, invested: str
-) -> None:
+def _last_batch_at(db_path: Path, price: float, third: int, invested: str) -> None:
     """Nothing skipped: batches 1 and 2 hold 666 bought at 100; quota 200,000.
 
-    The last batch is quota // today's close minus the *share count* held, not
-    minus the money spent. At 93: 133,200 + 818 x 93 = 209,274, above the quota.
-    The move is five or more sessions old, so R2 does not defer.
+    The move to ``price`` is five or more sessions old, so R2 does not defer.
     """
     bars = _bars([100.0] * 25 + [price] * 7, end=FRIDAY)
-    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+    desk = open_book(db_path, bars, symbol=SYMBOL, cost="100", shares=666)
     hold(desk.store, SYMBOL, 2, shares=666, cost="100")
 
     evaluation = desk.service.evaluate_today(today=THURSDAY)
@@ -444,33 +510,40 @@ def test_current_behaviour_last_batch_size_follows_the_price_of_the_day(
     assert sum(b.shares * (b.cost or Decimal("0")) for b in held) == Decimal(invested)
 
 
+def test_current_behaviour_last_batch_at_a_lower_price_goes_over_the_quota(
+    tmp_path: Path,
+) -> None:
+    """200,000 // 93 = 2,150; - 1,332 = 818 > one batch 66,666.67 // 93 = 716.
+
+    The share count held is subtracted, not the money spent:
+    133,200 + 818 x 93 = 209,274, above the quota.
+    """
+    _last_batch_at(tmp_path / "a.db", 93.0, 818, "209274")
+
+
+def test_control_last_batch_at_an_unchanged_price(tmp_path: Path) -> None:
+    """2,000 - 1,332 = 668 (one batch 666 plus the remainder): 200,000."""
+    _last_batch_at(tmp_path / "a.db", 100.0, 668, "200000")
+
+
+def test_control_last_batch_at_a_higher_price(tmp_path: Path) -> None:
+    """200,000 // 110 = 1,818; - 1,332 = 486 < one batch 606: 186,660."""
+    _last_batch_at(tmp_path / "a.db", 110.0, 486, "186660")
+
+
 # --- 8. the freeze after a full exit, with closed weekdays (TA D93 2.1) -----------------
 
 EXIT_UNTIL = date(2026, 9, 10)  # 2026-08-13 plus 20 weekdays
 
 
-@pytest.mark.parametrize(
-    ("closed", "sessions"),
-    [
-        pytest.param(
-            tuple(date(2026, 8, 24) + timedelta(days=n) for n in range(5)),
-            15,
-            id="current-with-five-closed-weekdays",
-        ),
-        pytest.param((), 20, id="control-without-closed-weekdays"),
-    ],
-)
-def test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions(
-    tmp_path: Path, closed: tuple[date, ...], sessions: int
-) -> None:
+def _exit_freeze_over(db_path: Path, closed: tuple[date, ...], sessions: int) -> None:
     """Full exit on Thursday 2026-08-13, flat 100, one batch of 666 held.
 
-    The resume date is 20 weekdays on = 09-10 in both arms; with five closed
-    weekdays only 15 sessions lie in (08-13, 09-10]. Still frozen on 09-10,
-    normal on 09-11; batch 2 (666) is bought on Tuesday 09-15.
+    ``sessions`` counts the seeded bars inside (08-13, 09-10] and only describes
+    the scenario.
     """
     bars = _weekdays(date(2026, 6, 1), date(2026, 9, 15), closed=closed)
-    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+    desk = open_book(db_path, bars, symbol=SYMBOL, cost="100", shares=666)
 
     desk.service.emergency_exit(today=THURSDAY)
     result = desk.service.settle_pending(today=FRIDAY)
@@ -484,3 +557,19 @@ def test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions(
     day_after = desk.service.evaluate_today(today=date(2026, 9, 11))
     assert (day_after.mode, buys(day_after)) == ("normal", [])  # Friday: no entries
     assert _lines(desk.service.evaluate_today(today=date(2026, 9, 15))) == [("buy", "R1", 2, 666)]
+
+
+def test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions(
+    tmp_path: Path,
+) -> None:
+    """The resume date is 20 weekdays on = 09-10; with five closed weekdays only
+    15 sessions lie inside. Still frozen on 09-10, normal on 09-11; batch 2
+    (666) is bought on Tuesday 09-15.
+    """
+    closed = tuple(date(2026, 8, 24) + timedelta(days=n) for n in range(5))
+    _exit_freeze_over(tmp_path / "a.db", closed, 15)
+
+
+def test_control_exit_freeze_end_without_closed_weekdays(tmp_path: Path) -> None:
+    """Same resume date 09-10, with all 20 sessions inside it."""
+    _exit_freeze_over(tmp_path / "a.db", (), 20)
