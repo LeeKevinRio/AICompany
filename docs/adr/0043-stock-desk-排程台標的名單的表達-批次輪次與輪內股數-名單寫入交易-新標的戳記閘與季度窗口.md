@@ -735,3 +735,9 @@ def planned_batch_shares(*, batch_no, close, symbol_batches, total_deploy, param
 - **C-D7-5**：「今日仍用高波動門檻」與「不受這次取消影響」在 app/ 與前端的 grep 計數都為 0（RC-77、RC-87）。W-25f 只實作 RC-84 全文。
 - **C-D7-6**：`engine.py` 的名稱檢查擴到 D7 第 2 點所列 10 個名稱。
 - **C-D7-7**（CEO #131）：`high_volatility_value_valid` 只用於歷程列的 value，不用於 B。歷程任一列判為 False 時整檔退回，`parse_high_volatility_flag` 只處理基準值 B 和已經通過驗證的歷程值。這項由 E16（B 是壞值時不整檔退回）、E18、L12、W8、W11 釘住。
+
+## 補註（2026-12-28，附加；上文原文不改；隨 ADR-0056 經 CEO 決定生效）
+
+- D3 第 5 點「skipped 批次在末批計算中以 `shares` 計入，末批補足被跳過批次的金額，這是第 1 輪現況照搬」，由 **ADR-0056** 修訂：最後一批取現行算法與單批份額的較小者，被跳過的份額留在現金。CEO 若選擇其他方案，以 ADR-0056 最後核可的版本為準。
+- 風控於 2026-11-09 對該項的接受（`work/reviews/2026-11-09-N207與ADR0043審查-風控.md`）**已由 RC-2536 取代**。該次接受與 CEO #136，都不得引用為 CEO 已知情或已同意這個行為。
+- 本 ADR 其餘內容不變。N-207 解凍時，輪內算式、N207-T1～T3 與 W-24 字面須依 ADR-0056 重審。
