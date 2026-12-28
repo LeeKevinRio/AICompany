@@ -1,0 +1,98 @@
+HEAD=cb7bbfea31fb01358120d3ea7009ae9d3512f9f1 COMMAND: uv run --no-env-file pytest -p no:cacheprovider -v tests/test_playbook_gaps_repro.py tests/test_playbook_corporate_actions_repro.py tests/test_playbook_corporate_actions_buying_repro.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /tmp/claude-0/s/335715294643/scratchpad/venv/bin/python
+rootdir: /home/user/AICompany/.claude/worktrees/agent-ace9f8557d99803b5/apps/stock-desk/backend
+configfile: pyproject.toml
+plugins: respx-0.23.1, anyio-4.14.2, cov-7.1.0
+collecting ... collected 80 items
+
+tests/test_playbook_gaps_repro.py::test_current_behaviour_take_profit_day_also_buys_the_next_batch[trailing-25ma] PASSED [  1%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_take_profit_day_also_buys_the_next_batch[p1] PASSED [  2%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_take_profit_day_also_buys_the_next_batch[p2] PASSED [  3%]
+tests/test_playbook_gaps_repro.py::test_control_only_the_buy_when_no_exit_condition_is_met PASSED [  5%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_overheat_day_defers_the_buy_instead PASSED [  6%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_blacklist_end_counts_unknown_holidays_as_sessions[current-with-nine-closed-weekdays] PASSED [  7%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_blacklist_end_counts_unknown_holidays_as_sessions[control-without-closed-weekdays] PASSED [  8%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions[current-with-five-closed-weekdays] PASSED [ 10%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_freeze_end_counts_unknown_holidays_as_sessions[control-without-closed-weekdays] PASSED [ 11%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_last_batch_includes_the_skipped_batchs_shares PASSED [ 12%]
+tests/test_playbook_gaps_repro.py::test_control_last_batch_when_nothing_was_skipped PASSED [ 13%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_line_dated_new_years_day_stays_unsettled[buy] PASSED [ 15%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_line_dated_new_years_day_stays_unsettled[stop-sell] PASSED [ 16%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_line_dated_new_years_day_stays_unsettled[take-profit-sell] PASSED [ 17%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_buy_is_issued_again_after_new_years_day PASSED [ 18%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_sell_is_issued_again_after_new_years_day[stop-sell] PASSED [ 20%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_sell_is_issued_again_after_new_years_day[take-profit-sell] PASSED [ 21%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_third_batch_still_subtracts_a_sold_out_pre_split_batch[current-pre-split-count] PASSED [ 22%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_third_batch_still_subtracts_a_sold_out_pre_split_batch[control-count-times-four] PASSED [ 23%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_s1_on_one_of_two_batches_also_buys_the_third PASSED [ 25%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_last_batch_size_follows_the_price_of_the_day[current-price-lower] PASSED [ 26%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_last_batch_size_follows_the_price_of_the_day[control-price-unchanged] PASSED [ 27%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_last_batch_size_follows_the_price_of_the_day[control-price-higher] PASSED [ 28%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions[current-with-five-closed-weekdays] PASSED [ 30%]
+tests/test_playbook_gaps_repro.py::test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions[control-without-closed-weekdays] PASSED [ 31%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_fires_on_the_ex_dividend_step PASSED [ 32%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s1_on_the_path_without_the_dividend PASSED [ 33%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s2_fires_and_blacklists_on_the_ex_dividend_step PASSED [ 35%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s2_on_the_path_without_the_dividend PASSED [ 36%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_freeze_counts_the_dividend_step_as_a_loss PASSED [ 37%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_from_a_split_stops_the_other_symbols_buy PASSED [ 38%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_from_a_price_step_stops_the_other_symbols_buy PASSED [ 40%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_triggers_s2_blacklist_and_freeze PASSED [ 41%]
+tests/test_playbook_corporate_actions_repro.py::test_control_split_path_times_four_has_no_stop PASSED [ 42%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_exit_fires_on_the_split_step PASSED [ 43%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_does_not_fire_on_the_ex_dividend_day PASSED [ 45%]
+tests/test_playbook_corporate_actions_repro.py::test_control_p1_fires_on_the_path_without_the_dividend PASSED [ 46%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_25ma_exit_fires_on_the_ex_dividend_day PASSED [ 47%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_buy_is_missed_when_executed_on_the_ex_date PASSED [ 48%]
+tests/test_playbook_corporate_actions_repro.py::test_control_buy_fills_on_the_path_without_the_dividend PASSED [ 50%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_sell_is_missed_when_executed_on_the_ex_date PASSED [ 51%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p2_sell_is_missed_when_executed_on_the_ex_date PASSED [ 52%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p3_sell_is_missed_when_executed_on_the_ex_date PASSED [ 53%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_sell_has_no_band_and_is_judged_filled_on_the_ex_date PASSED [ 55%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_step_triggers_p3_without_a_gain PASSED [ 56%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_delays_s1 PASSED [ 57%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_sell_orders_more_than_is_held PASSED [ 58%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_stock_dividend_leaves_book_shares_and_cost PASSED [ 60%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_sells_and_books_the_pre_split_share_count PASSED [ 61%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_cash_floor_allows_the_full_batch_after_a_split PASSED [ 62%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_cash_floor_shrinks_the_batch_with_the_share_count_scaled PASSED [ 63%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_cash_floor_shrinks_the_batch_on_prices_times_four PASSED [ 65%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_buys_although_scaled_holding_is_already_past_the_floor PASSED [ 66%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_subtracts_pre_split_share_counts PASSED [ 67%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_is_one_share_when_units_agree[share-count-times-four] PASSED [ 68%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_is_one_share_when_units_agree[prices-times-four] PASSED [ 70%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_no_third_batch_when_a_split_freezes_the_book PASSED [ 71%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_a_small_ratio_event PASSED [ 72%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_after_a_small_ratio_event_with_shares_scaled PASSED [ 73%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[buy] PASSED [ 75%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[take-profit-sell] PASSED [ 76%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[stop-sell] PASSED [ 77%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_same_batch_is_issued_again_after_the_halt PASSED [ 78%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_settlement_writes_the_execution_date_as_entry_date PASSED [ 80%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_book_accepts_a_held_batch_without_an_entry_date PASSED [ 81%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_blacklist_expiry_counts_sold_batches[current-pre-split-counts] PASSED [ 82%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_blacklist_expiry_counts_sold_batches[control-counts-times-four] PASSED [ 83%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_an_s3_freeze_expires[current-pre-event-counts] PASSED [ 85%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_an_s3_freeze_expires[control-counts-scaled] PASSED [ 86%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_uses_the_under_valued_holding[current-pre-split-count] PASSED [ 87%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_uses_the_under_valued_holding[control-count-times-four] PASSED [ 88%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_after_the_split_holding_was_booked_as_sold PASSED [ 90%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_other_symbol_buy_with_the_unsold_shares_in_the_book PASSED [ 91%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_plain_s2_day_also_buys_the_third_batch PASSED [ 92%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_split_s2_day_without_freeze_also_buys_the_third_batch PASSED [ 93%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_plain_s1_day_also_buys_the_next_batch PASSED [ 95%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_bought_after_the_step_trailing_exit_comes_early PASSED [ 96%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_no_trailing_exit_with_the_step_added_back PASSED [ 97%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_bought_after_the_step_p3_is_held_back PASSED [ 98%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_p3_fires_with_the_step_added_back PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../../../tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 80 passed, 1 warning in 3.60s =========================
+EXIT=0
