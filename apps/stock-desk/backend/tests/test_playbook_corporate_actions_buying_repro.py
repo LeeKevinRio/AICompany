@@ -571,9 +571,10 @@ def test_current_behaviour_plain_s2_day_also_buys_the_third_batch(tmp_path: Path
     frozen. Third batch = 200,000 // 84 - 1,332 = 2,380 - 1,332 = 1,048.
     Both lines are issued; next day (open 84) both are judged filled.
 
-    With only this one holding in the book, an S1 / S2 trigger necessarily puts
-    the portfolio past the freeze threshold, so it freezes and this buy is not
-    issued; the case relies on a second holding in gain to keep it unfrozen.
+    With only this one holding in the book, an S2, or an S1 on a symbol with a
+    single held batch, puts the portfolio past the freeze threshold, so it
+    freezes and this buy is not issued; the case relies on a second holding in
+    gain to keep it unfrozen.
     """
     series = [100.0] * 30 + [92.0, 84.0, 84.0]
     bars = recent_bars(series, symbol="0050", end=date(2026, 8, 14))
@@ -612,9 +613,10 @@ def test_current_behaviour_split_s2_day_without_freeze_also_buys_the_third_batch
     B (3,000 at 50, close 100) keeps the portfolio in gain, so no S3. S2 for 706
     and, in the same evaluation, batch 3 = 200,000 // 47.10 - 706 = 3,540.
 
-    With only this one holding in the book, an S1 / S2 trigger necessarily puts
-    the portfolio past the freeze threshold, so it freezes and this buy is not
-    issued; the case relies on a second holding in gain to keep it unfrozen.
+    With only this one holding in the book, an S2, or an S1 on a symbol with a
+    single held batch, puts the portfolio past the freeze threshold, so it
+    freezes and this buy is not issued; the case relies on a second holding in
+    gain to keep it unfrozen.
     """
     desk = _two_batches_held(
         open_book(tmp_path / "a.db", _split(BUY_DAY), symbol="0050", cost="180", shares=353),
@@ -640,9 +642,10 @@ def test_current_behaviour_plain_s1_day_also_buys_the_next_batch(tmp_path: Path)
     batch 1 and R1 buys batch 2 (66,666.67 // 89 = 749) in the same evaluation:
     the pause S1 sets is not yet read by the R pass.
 
-    With only this one holding in the book, an S1 / S2 trigger necessarily puts
-    the portfolio past the freeze threshold, so it freezes and this buy is not
-    issued; the case relies on a second holding in gain to keep it unfrozen.
+    With only this one holding in the book, an S2, or an S1 on a symbol with a
+    single held batch, puts the portfolio past the freeze threshold, so it
+    freezes and this buy is not issued; the case relies on a second holding in
+    gain to keep it unfrozen.
     """
     series = [100.0] * 30 + [95.0, 89.0, 89.0]
     bars = recent_bars(series, symbol="0050", end=date(2026, 8, 14))
