@@ -1,0 +1,4 @@
+HEAD=faa7d1ad9ffa958e00a91d0faa5464858a9b9fa9 COMMAND: cd ../../.. && git status --porcelain && git diff f945c182 HEAD --stat
+ ...test_playbook_corporate_actions_buying_repro.py | 190 ++++++++++++++++++++-
+ 1 file changed, 185 insertions(+), 5 deletions(-)
+EXIT=0
