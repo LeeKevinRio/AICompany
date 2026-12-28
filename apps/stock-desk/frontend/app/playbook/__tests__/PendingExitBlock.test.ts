@@ -633,7 +633,8 @@ describe("independence (C7, C19, C22, T27)", () => {
   it("imports only the today query, format, the date helper and types; no receipt store, mutation or other hook", () => {
     const imports = [...code.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
     expect(imports.sort()).toEqual(["../lib/format", "../lib/noBreakDates", "../lib/queries", "../lib/types", "react"]);
-    expect(code).toContain("usePlaybookToday(true)");
+    // Subscriber only: the page owns the request (see singleFetch.test.ts).
+    expect(code.match(/usePlaybookToday\([^)]*\)/g)).toEqual(["usePlaybookToday(false)"]);
     expect(code).not.toMatch(/useEmergencyExit|useMutation|useQueryClient|ReceiptStore|exitReceipt|useConfirmPlaybookRules|setQueryData/);
   });
 

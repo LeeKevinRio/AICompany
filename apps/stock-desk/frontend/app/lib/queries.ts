@@ -413,6 +413,10 @@ export function useDirectoryResolve(symbol: string, enabled: boolean) {
  * `GET /api/playbook/today` — the single query the whole `/playbook` page is
  * built on (mode badge, ledger, snapshot, settlement all come from this one
  * response). `retry: 1` matches this app's other single-resource queries.
+ *
+ * Only the page passes `enabled: true`. A child that mounts after the data has
+ * arrived passes `false`: with no `staleTime`, an enabled observer would refetch
+ * on mount, and the second response no longer carries the settlement results.
  */
 export function usePlaybookToday(enabled: boolean) {
   return useQuery({

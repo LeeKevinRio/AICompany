@@ -25,7 +25,10 @@ export function hasPendingExitRows(block: PlaybookPendingExitBlock): boolean {
  * N-171 group A: the standing disclosure of sell directives that an
  * emergency exit produced and that are not yet settled (ADR-0039).
  *
- * Independent component: it reads only the `["playbook-today"]` query, imports
+ * Independent component: it reads only the `["playbook-today"]` query, and only
+ * as a subscriber (`usePlaybookToday(false)`): the page owns the request, so
+ * mounting this block after the first response does not fetch a second time and
+ * replace it. Invalidation still updates the block through that cache. It imports
  * no receipt store and no mutation, and renders only strings the backend sent
  * (`title`, `lead_template`, `label`, `lead`, `text`, `notes`,
  * `entry_before_exit_note`, `closing_notes`). The one front-end substitution
@@ -40,7 +43,7 @@ export function hasPendingExitRows(block: PlaybookPendingExitBlock): boolean {
  * on a container.
  */
 export function PendingExitBlock() {
-  const today = usePlaybookToday(true);
+  const today = usePlaybookToday(false);
   const titleId = useId();
   const labelPrefix = useId();
   if (!today.isSuccess) return null;
