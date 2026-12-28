@@ -226,7 +226,10 @@ class RecentSettlementsBlock(BaseModel):
 - S2 的條件沿用 `is_s2_fill` 的定義（`store.py:324`、`:338-345`），SQL 用參數綁定或 `s2_fill_entry_sql`。
 - `PlaybookService` 新增可注入時鐘並給預設值，不改既有建構處；新區塊只從這個時鐘取現在時刻。
 - `evaluate_today` 與 `_unauthored_evaluation` 共用同一個組裝函式。
-- seam golden 不重錄，依 `approved/<owner>.json` 的 `added_keys` 登記。
+- seam 登記（golden 不重錄，`seam_helpers.py` 零 diff；核准見 `work/reviews/2026-12-28-買進側保護評估與ADR0052草案及seam裁定-tech-architect.md` 第 3 節）：
+  - `recent_settlements` 與 `result_text` 登記在新檔 `approved/adr0051.json` 的 `added_keys`。T2 不比對這兩個鍵，所以要另寫測試，在 golden 情境上以固定時鐘斷言精確內容，並斷言 `result_text` 只出現在 `settlement.settled` 的列內。
+  - 三個結算句的差異不更新既有登記的 `after`。依 ADR-0035 補充四釐清八 E-34 與釐清十 E-38，在保管者檔末尾追加：`n168.json` 一筆（ADR51-D1）、`n171a.json` 三筆（ADR51-D2～D4）；既有各筆零 diff。
+  - 合併前要有風控對這四處既有揭露改變的書面確認。
 
 ### 風控必備要素（RC-2474，含 RC-2478 增修；取代 RC-2455 的十點）與約束的對應
 
