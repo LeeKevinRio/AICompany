@@ -138,6 +138,7 @@ def test_current_behaviour_trailing_peak_exit_day_also_buys_the_next_batch(
 
     25MA (24 x 90 + 92) / 25 = 90.08; change +2.22 %, so R2 does not defer.
     Batch 2 = 66,666.67 // 92 = 724. Next day both are judged filled.
+    ``peak_close`` 110 is written into the book; no seeded bar ever closed at 110.
     """
     bars = _bars([90.0] * 30 + [92.0, 92.0], end=FRIDAY)
     desk = open_book(
@@ -154,9 +155,32 @@ def test_current_behaviour_trailing_peak_exit_day_also_buys_the_next_batch(
     evaluation = desk.service.evaluate_today(today=THURSDAY)
 
     assert _lines(evaluation) == [("sell", "P2", 1, 300), ("buy", "R1", 2, 724)]
-    assert "波段最高收盤" in evaluation.directives[0].rule_summary
+    # The measured trigger, not the P2 rule text (which names both triggers).
+    assert (
+        "移動停利觸發：收盤 92.00 < 波段最高收盤 110.00 ×0.88"
+        in evaluation.directives[0].rule_summary
+    )
     result = desk.service.settle_pending(today=FRIDAY)
     assert (result.executed, result.missed) == (2, 0)
+
+
+def test_control_no_trailing_exit_with_a_lower_written_peak(tmp_path: Path) -> None:
+    """Same bars, peak_close written as 100: 92 >= 100 x 0.88 = 88, above the 25MA.
+
+    Nothing is sold; batch 2 (724) alone is bought.
+    """
+    desk = open_book(
+        tmp_path / "a.db",
+        _bars([90.0] * 30 + [92.0], end=THURSDAY),
+        symbol=SYMBOL,
+        cost="80",
+        p1_done=True,
+        p2_done=True,
+        trailing_active=True,
+        peak_close=Decimal("100"),
+    )
+
+    assert _lines(desk.service.evaluate_today(today=THURSDAY)) == [("buy", "R1", 2, 724)]
 
 
 def test_current_behaviour_overheat_day_defers_the_buy_instead(tmp_path: Path) -> None:

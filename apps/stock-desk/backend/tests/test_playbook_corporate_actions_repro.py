@@ -273,7 +273,8 @@ def test_current_behaviour_trailing_exit_fires_on_the_split_step(tmp_path: Path)
     (line,) = sells(desk.service.evaluate_today(today=SPLIT_RESUME))
 
     assert (line.rule_id, line.shares) == ("P2", 300)
-    assert "跌破 25MA" in line.rule_summary
+    # The measured trigger, not the P2 rule text (which names both triggers).
+    assert "移動停利觸發：收盤 47.57 跌破 25MA 174.62" in line.rule_summary
     batch = desk.store.get_batch("0050", 1)
     assert batch is not None and batch.peak_close == Decimal("188.65")
 
@@ -331,7 +332,7 @@ def test_current_behaviour_trailing_25ma_exit_fires_on_the_ex_dividend_day(
     (line,) = sells(desk.service.evaluate_today(today=ETF_2019_EX))
 
     assert (line.rule_id, line.shares) == ("P2", 300)
-    assert "跌破 25MA" in line.rule_summary
+    assert "移動停利觸發：收盤 74.05 跌破 25MA 74.78" in line.rule_summary
     unchanged = control.service.evaluate_today(today=ETF_2019_EX)
     assert sells(unchanged) == []
     assert _close_seen(unchanged) == Decimal("76.35")
