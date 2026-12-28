@@ -11,6 +11,7 @@
  * and a counting `fetch`. The browser-level check belongs to the E2E pass.
  */
 
+import { readdirSync, readFileSync } from "node:fs";
 import { focusManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import type { QueryObserverOptions } from "@tanstack/react-query";
 import { createElement } from "react";
@@ -160,6 +161,7 @@ describe("/playbook requests today's data once on open", () => {
 
   it("returning to the tab still refetches (expected remainder, left to the backend fix)", async () => {
     const block = await openPage();
+    expect(todayRequests()).toHaveLength(1);
 
     focusManager.setFocused(false);
     focusManager.setFocused(true);
@@ -168,5 +170,26 @@ describe("/playbook requests today's data once on open", () => {
     await idle();
 
     expect(block.getCurrentResult().data?.mode_reason).toBe("SENTINEL-RESPONSE-2");
+  });
+});
+
+describe("only the page owns the request (source)", () => {
+  /** Every product source under `app/playbook`, tests excluded, comments stripped. */
+  function sources(dir: URL): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      if (entry.isDirectory()) {
+        return entry.name === "__tests__" ? [] : sources(new URL(`${entry.name}/`, dir));
+      }
+      if (!/\.tsx?$/.test(entry.name)) return [];
+      const text = readFileSync(new URL(entry.name, dir), "utf8");
+      return [text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")];
+    });
+  }
+
+  it("app/playbook calls usePlaybookToday(true) exactly once", () => {
+    const calls = sources(new URL("../", import.meta.url)).flatMap(
+      (code) => code.match(/usePlaybookToday\(\s*true\s*\)/g) ?? [],
+    );
+    expect(calls).toHaveLength(1);
   });
 });
