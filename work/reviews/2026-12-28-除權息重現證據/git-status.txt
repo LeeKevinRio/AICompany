@@ -1,0 +1,6 @@
+HEAD=6b2036113e22c27ff56f3c91e2ab1777918894a9 COMMAND: cd ../../.. && git status --porcelain && git diff 33dd4d00 HEAD --stat
+ .../playbook_corporate_actions/twse_extract.json   | 213 +++++++++++
+ .../tests/playbook_corporate_actions_helpers.py    | 138 +++++++
+ .../tests/test_playbook_corporate_actions_repro.py | 421 +++++++++++++++++++++
+ 3 files changed, 772 insertions(+)
+EXIT=0

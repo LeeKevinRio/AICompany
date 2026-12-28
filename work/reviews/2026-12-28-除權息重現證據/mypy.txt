@@ -1,0 +1,4 @@
+HEAD=6b2036113e22c27ff56f3c91e2ab1777918894a9 COMMAND: uv run --no-env-file mypy --cache-dir /tmp/claude-0/s/335715294643/scratchpad/mypy app tests scripts/replay_eval
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Success: no issues found in 575 source files
+EXIT=0

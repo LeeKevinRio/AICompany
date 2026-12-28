@@ -1,0 +1,4 @@
+HEAD=6b2036113e22c27ff56f3c91e2ab1777918894a9 COMMAND: uv run --no-env-file ruff check .
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+All checks passed!
+EXIT=0

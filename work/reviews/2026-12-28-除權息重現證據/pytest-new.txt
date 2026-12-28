@@ -1,0 +1,37 @@
+HEAD=6b2036113e22c27ff56f3c91e2ab1777918894a9 COMMAND: uv run --no-env-file pytest -p no:cacheprovider -v tests/test_playbook_corporate_actions_repro.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /tmp/claude-0/s/335715294643/scratchpad/venv/bin/python
+rootdir: /home/user/AICompany/.claude/worktrees/agent-ace9f8557d99803b5/apps/stock-desk/backend
+configfile: pyproject.toml
+plugins: respx-0.23.1, anyio-4.14.2, cov-7.1.0
+collecting ... collected 19 items
+
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_fires_on_the_ex_dividend_step PASSED [  5%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s1_on_the_path_without_the_dividend PASSED [ 10%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s2_fires_and_blacklists_on_the_ex_dividend_step PASSED [ 15%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s2_on_the_path_without_the_dividend PASSED [ 21%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_freeze_counts_the_dividend_step_as_a_loss PASSED [ 26%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_triggers_s2_blacklist_and_freeze PASSED [ 31%]
+tests/test_playbook_corporate_actions_repro.py::test_control_split_path_times_four_has_no_stop PASSED [ 36%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_exit_fires_on_the_split_step PASSED [ 42%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_does_not_fire_on_the_ex_dividend_day PASSED [ 47%]
+tests/test_playbook_corporate_actions_repro.py::test_control_p1_fires_on_the_path_without_the_dividend PASSED [ 52%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_25ma_exit_fires_on_the_ex_dividend_day PASSED [ 57%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_buy_is_missed_when_executed_on_the_ex_date PASSED [ 63%]
+tests/test_playbook_corporate_actions_repro.py::test_control_buy_fills_on_the_path_without_the_dividend PASSED [ 68%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_sell_is_missed_when_executed_on_the_ex_date PASSED [ 73%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_sell_has_no_band_and_is_judged_filled_on_the_ex_date PASSED [ 78%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_step_triggers_p3_early PASSED [ 84%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_delays_s1 PASSED [ 89%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_stock_dividend_leaves_book_shares_and_cost PASSED [ 94%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_sells_and_books_the_pre_split_share_count PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../../../tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 19 passed, 1 warning in 0.57s =========================
+EXIT=0
