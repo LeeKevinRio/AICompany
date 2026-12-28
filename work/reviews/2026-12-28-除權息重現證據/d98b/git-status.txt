@@ -1,0 +1,6 @@
+HEAD=6a69c6e0b266d72e53ad0cf60031546afae96a9d COMMAND: cd ../../.. && git status --porcelain && git diff cb7bbfea HEAD --stat && git diff 7ed35cd7 HEAD --stat
+ .../backend/tests/test_playbook_gaps_repro.py      | 289 ++++++++++++++-------
+ 1 file changed, 189 insertions(+), 100 deletions(-)
+ .../backend/tests/test_playbook_gaps_repro.py      | 299 ++++++++++++++++-----
+ 1 file changed, 235 insertions(+), 64 deletions(-)
+EXIT=0
