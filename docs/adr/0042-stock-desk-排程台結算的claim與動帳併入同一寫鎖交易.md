@@ -358,3 +358,10 @@ def claim_and_settle(
 
 ## 待決
 - 無。CEO 已於 2026-11-08 核可（#111）。
+
+## 補註（2026-12-28，附加；上文原文不改）
+
+- 依據：tech-architect 分析 `work/reviews/2026-12-27-排程台重複取數與結算結果消失分析-tech-architect.md` 第 1 節；實機量測 `work/reviews/2026-12-27-ADR0049PR1實機驗收代跑證據-qa-automation.md` 第 0.1 點。
+- Context 第 4 點「同頁兩處使用 `usePlaybookToday`（page.tsx:60、PendingExitBlock.tsx:43）：同一個 key、同一個 QueryClient，會去重」在兩處**先後掛載**時不成立。去重只在請求進行中有效；`PendingExitBlock` 在第一次回應到達後才掛載，該 query 沒有設 `staleTime`，所以會再發一次請求。
+- 該點要論證的「不會造成並發」仍成立：第二次請求在第一次完成後才開始。
+- 本 ADR 的決策不變。重複取數與結算結果只出現一次的問題，見 ADR-0051（proposed）。
