@@ -570,6 +570,10 @@ def test_current_behaviour_plain_s2_day_also_buys_the_third_batch(tmp_path: Path
     B (1,000 at 90, close 100): (211,888 - 223,200) / 223,200 = -5.07 %, not
     frozen. Third batch = 200,000 // 84 - 1,332 = 2,380 - 1,332 = 1,048.
     Both lines are issued; next day (open 84) both are judged filled.
+
+    With only this one holding in the book, an S1 / S2 trigger necessarily puts
+    the portfolio past the freeze threshold, so it freezes and this buy is not
+    issued; the case relies on a second holding in gain to keep it unfrozen.
     """
     series = [100.0] * 30 + [92.0, 84.0, 84.0]
     bars = recent_bars(series, symbol="0050", end=date(2026, 8, 14))
@@ -607,6 +611,10 @@ def test_current_behaviour_split_s2_day_without_freeze_also_buys_the_third_batch
 
     B (3,000 at 50, close 100) keeps the portfolio in gain, so no S3. S2 for 706
     and, in the same evaluation, batch 3 = 200,000 // 47.10 - 706 = 3,540.
+
+    With only this one holding in the book, an S1 / S2 trigger necessarily puts
+    the portfolio past the freeze threshold, so it freezes and this buy is not
+    issued; the case relies on a second holding in gain to keep it unfrozen.
     """
     desk = _two_batches_held(
         open_book(tmp_path / "a.db", _split(BUY_DAY), symbol="0050", cost="180", shares=353),
@@ -631,8 +639,13 @@ def test_current_behaviour_plain_s1_day_also_buys_the_next_batch(tmp_path: Path)
     With B in gain ((100 - 90) x 1,000 against -11 x 666: not frozen), S1 sells
     batch 1 and R1 buys batch 2 (66,666.67 // 89 = 749) in the same evaluation:
     the pause S1 sets is not yet read by the R pass.
+
+    With only this one holding in the book, an S1 / S2 trigger necessarily puts
+    the portfolio past the freeze threshold, so it freezes and this buy is not
+    issued; the case relies on a second holding in gain to keep it unfrozen.
     """
-    bars = recent_bars([100.0] * 30 + [95.0, 89.0], symbol="0050", end=THURSDAY)
+    series = [100.0] * 30 + [95.0, 89.0, 89.0]
+    bars = recent_bars(series, symbol="0050", end=date(2026, 8, 14))
     desk = open_book(tmp_path / "a.db", bars, symbol="0050", cost="100", shares=666)
     _with_gainer(desk, OTHER, cost="90", shares=1000)
 
@@ -641,6 +654,23 @@ def test_current_behaviour_plain_s1_day_also_buys_the_next_batch(tmp_path: Path)
     assert evaluation.mode == "normal"
     assert _lines_of(evaluation, "0050") == [("sell", "S1", 1, 666), ("buy", "R1", 2, 749)]
     assert desk.store.symbol_states(THURSDAY)["0050"].paused
+
+    # Next day, open 89: the stop has no band; 89 is inside 87.22 .. 90.78.
+    result = desk.service.settle_pending(today=date(2026, 8, 14))
+
+    judged = [
+        (x.directive.action, x.directive.rule_id, x.directive.batch_no, x.directive.status)
+        for x in result.settled
+        if x.directive.symbol == "0050"
+    ]
+    assert judged == [("sell", "S1", 1, "executed"), ("buy", "R1", 2, "executed")]
+    book = [b for b in desk.store.list_batches() if b.symbol == "0050"]
+    assert [(b.status, b.remaining_shares) for b in book] == [
+        ("closed", 0),
+        ("open", 749),
+        ("planned", 0),
+    ]
+    assert desk.store.symbol_states(date(2026, 8, 14))["0050"].paused
 
 
 # --- 8. the event happened shortly before the purchase -- all synthetic ----------------
@@ -655,54 +685,77 @@ def _defense_index(desk: Desk) -> Desk:
     return desk
 
 
-@pytest.mark.parametrize(
-    ("tail", "cost", "expected"),
-    [
-        # 25MA = (22 x 100 + 95 + 95 + 95.5) / 25 = 99.42 > 95.5 > cost 95.
-        pytest.param([95.0, 95.0, 95.5], "95", [("P2", 300)], id="current-after-a-step-of-5"),
-        # control: 25MA = 100.02 < 100.5: no exit.
-        pytest.param([100.0, 100.0, 100.5], "100", [], id="control-without-the-step"),
-    ],
-)
+def _bought_after_the_step(
+    db_path: Path, tail: list[float], cost: str, *, defense: bool
+) -> tuple[PlaybookEvaluation, Decimal | None]:
+    """25 closes of 100, then ``tail``; one batch bought the day before the last.
+
+    Returns the evaluation and the close it had for that batch.
+    """
+    bars = recent_bars([100.0] * 25 + tail, symbol="2330", end=THURSDAY)
+    desk = open_book(
+        db_path, bars, symbol="2330", cost=cost, entry_date=THURSDAY - timedelta(days=1)
+    )
+    if defense:
+        _defense_index(desk)
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+    (row,) = [item for item in evaluation.snapshot if item.batch_no == 1]
+    return evaluation, row.close
+
+
 def test_current_behaviour_bought_after_the_step_trailing_exit_comes_early(
-    tmp_path: Path, tail: list[float], cost: str, expected: list[tuple[str, int]]
+    tmp_path: Path,
 ) -> None:
     """The price stepped 100 -> 95 (a dividend of 5) before the batch was bought.
 
-    Defense mode puts a trailing stop on a profitable batch; the 25MA still
-    holds pre-event closes.
+    Premise: M1 defense mode and a batch in profit (95.50 > cost 95), which is
+    what puts a trailing stop on it. The 25MA still holds pre-event closes:
+    (22 x 100 + 95 + 95 + 95.5) / 25 = 99.42 > 95.50, so P2 sells the batch.
     """
-    bars = recent_bars([100.0] * 25 + tail, symbol="2330", end=THURSDAY)
-    desk = _defense_index(
-        open_book(
-            tmp_path / "a.db", bars, symbol="2330", cost=cost, entry_date=THURSDAY - timedelta(1)
-        )
+    evaluation, close = _bought_after_the_step(
+        tmp_path / "a.db", [95.0, 95.0, 95.5], "95", defense=True
     )
 
-    evaluation = desk.service.evaluate_today(today=THURSDAY)
-
+    assert close == Decimal("95.5")
     assert evaluation.mode == "defense"
-    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == expected
+    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == [("P2", 300)]
 
 
-@pytest.mark.parametrize(
-    ("tail", "cost", "expected"),
-    [
-        # 25MA = (2,200 + 95 + 104 + 114) / 25 = 100.52; BIAS25 13.41 % <= 15 %.
-        pytest.param([95.0, 104.0, 114.0], "100", [], id="current-after-a-step-of-5"),
-        # control: 25MA 101.12; BIAS25 (119 - 101.12) / 101.12 = 17.68 %: P3.
-        pytest.param([100.0, 109.0, 119.0], "105", [("P3", 100)], id="control-without-the-step"),
-    ],
-)
-def test_current_behaviour_bought_after_the_step_p3_is_held_back(
-    tmp_path: Path, tail: list[float], cost: str, expected: list[tuple[str, int]]
-) -> None:
-    """Same step of 5 before the purchase; the price then rallies."""
-    bars = recent_bars([100.0] * 25 + tail, symbol="2330", end=THURSDAY)
-    desk = open_book(
-        tmp_path / "a.db", bars, symbol="2330", cost=cost, entry_date=THURSDAY - timedelta(1)
+def test_control_no_trailing_exit_with_the_step_added_back(tmp_path: Path) -> None:
+    """Arithmetic counterfactual: the three closes after the step and the cost
+    are each raised by 5; the first 25 bars are the same. 25MA 100.02 < 100.50.
+    """
+    evaluation, close = _bought_after_the_step(
+        tmp_path / "a.db", [100.0, 100.0, 100.5], "100", defense=True
     )
 
-    evaluation = desk.service.evaluate_today(today=THURSDAY)
+    assert close == Decimal("100.5")
+    assert evaluation.mode == "defense"
+    assert sells(evaluation) == []
 
-    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == expected
+
+def test_current_behaviour_bought_after_the_step_p3_is_held_back(tmp_path: Path) -> None:
+    """Same step of 5 before the purchase; the price then rallies, cost 100.
+
+    25MA = (2,200 + 95 + 104 + 114) / 25 = 100.52; BIAS25 13.41 % <= 15 %.
+    """
+    evaluation, close = _bought_after_the_step(
+        tmp_path / "a.db", [95.0, 104.0, 114.0], "100", defense=False
+    )
+
+    assert close == Decimal("114")
+    assert sells(evaluation) == []
+
+
+def test_control_p3_fires_with_the_step_added_back(tmp_path: Path) -> None:
+    """Arithmetic counterfactual: the three closes after the step and the cost
+    are each raised by 5; the first 25 bars are the same.
+
+    25MA 101.12; BIAS25 (119 - 101.12) / 101.12 = 17.68 % > 15 %: P3.
+    """
+    evaluation, close = _bought_after_the_step(
+        tmp_path / "a.db", [100.0, 109.0, 119.0], "105", defense=False
+    )
+
+    assert close == Decimal("119")
+    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == [("P3", 100)]
