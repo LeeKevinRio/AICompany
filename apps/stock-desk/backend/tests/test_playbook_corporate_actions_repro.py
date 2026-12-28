@@ -3,11 +3,13 @@
 **These assertions describe existing behaviour that is still to be dealt with.
 They are NOT the expected behaviour.** ``app/playbook/`` reads unadjusted daily
 bars and has no handling of cash dividends, stock dividends, splits or capital
-reductions. Once a handling is decided, the ``test_current_behaviour_*``
-assertions here have to be changed.
+reductions. Once a handling is decided, the behaviour assertions of the
+``test_current_behaviour_*`` cases may have to change (not under every handling,
+and not the control assertions embedded in some of them).
 
-``test_control_*`` cases run the same book on a synthetic price path without the
-event, to show which outcome comes from the price step alone.
+``test_control_*`` cases run the same book on an arithmetic counterfactual price
+path (the dividend added back, or prices times an inferred ratio). They do not
+say at what prices the market would have traded without the event.
 
 Data: prices and dividend amounts marked "real" come from TWSE responses already
 in the repo (see :mod:`tests.playbook_corporate_actions_helpers`); holdings
@@ -22,6 +24,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from app.data.interface import PriceBar
+from app.playbook.models import PlaybookEvaluation
 from tests.api_helpers import recent_bars
 from tests.playbook_corporate_actions_helpers import (
     add_back,
@@ -32,7 +35,7 @@ from tests.playbook_corporate_actions_helpers import (
     real_bars,
     sells,
 )
-from tests.same_day_helpers import START_CASH
+from tests.same_day_helpers import START_CASH, Desk
 
 # Real cases. "dividend" is previous_close - reference_price of the official table.
 TSMC_2018_EX = date(2018, 6, 25)  # 227.50 -> 219.50, dividend 8.00
@@ -42,6 +45,8 @@ ETF_2022_EX = date(2022, 1, 21)  # 149.10 -> 145.90, dividend 3.20
 ETF_2022_T = date(2022, 1, 20)  # Thursday, a schedule day
 # 0050 split: halted after 2025-06-10 (close 188.65), resumed 2025-06-18 (close 47.57).
 SPLIT_RESUME = date(2025, 6, 18)
+# Last day of the synthetic series.
+FRIDAY = date(2026, 8, 14)
 
 
 def _tsmc_2018(last: date = TSMC_2018_EX) -> list[PriceBar]:
@@ -66,6 +71,25 @@ def _split(last: date = SPLIT_RESUME) -> list[PriceBar]:
     return real_bars("0050", date(2025, 5, 1), last)
 
 
+def _close_seen(evaluation: PlaybookEvaluation) -> Decimal | None:
+    """The close the evaluation had for batch 1 (shows the bars were loaded)."""
+    (row,) = [item for item in evaluation.snapshot if item.batch_no == 1]
+    return row.close
+
+
+def _add_other(desk: Desk) -> Desk:
+    """A second symbol, 2330, at a synthetic flat 100 on the sessions of the first."""
+    template = recent_bars([100.0], symbol="2330")[0]
+    (first,) = desk.prices.bars.values()
+    desk.prices.seed("2330", [template.model_copy(update={"date": b.date}) for b in first])
+    desk.store.ensure_batches(["2330"], batches_per_target=3)
+    return desk
+
+
+def _other_buys(evaluation: PlaybookEvaluation) -> list[int]:
+    return [line.shares for line in buys(evaluation) if line.symbol == "2330"]
+
+
 def _flat_then(symbol: str, history: list[float], *, end: date) -> list[PriceBar]:
     """Synthetic consecutive daily bars ending ``end``."""
     return recent_bars(history, symbol=symbol, end=end)
@@ -82,7 +106,9 @@ def test_current_behaviour_s1_fires_on_the_ex_dividend_step(tmp_path: Path) -> N
     2018-06-25 (ex):     close 218.00 <  220.50, S1. 218.00 + 8.00 = 226.00.
     """
     before = open_book(tmp_path / "a.db", _tsmc_2018(), symbol="2330", cost="245")
-    assert sells(before.service.evaluate_today(today=date(2018, 6, 22))) == []
+    earlier = before.service.evaluate_today(today=date(2018, 6, 22))
+    assert sells(earlier) == []
+    assert _close_seen(earlier) == Decimal("227.50")
 
     desk = open_book(tmp_path / "b.db", _tsmc_2018(), symbol="2330", cost="245")
     (line,) = sells(desk.service.evaluate_today(today=TSMC_2018_EX))
@@ -100,7 +126,10 @@ def test_control_no_s1_on_the_path_without_the_dividend(tmp_path: Path) -> None:
     """Synthetic path: close 218.00 + 8.00 = 226.00 >= 220.50."""
     desk = open_book(tmp_path / "a.db", _tsmc_2018_without_dividend(), symbol="2330", cost="245")
 
-    assert sells(desk.service.evaluate_today(today=TSMC_2018_EX)) == []
+    evaluation = desk.service.evaluate_today(today=TSMC_2018_EX)
+
+    assert sells(evaluation) == []
+    assert _close_seen(evaluation) == Decimal("226.00")
 
 
 def test_current_behaviour_s2_fires_and_blacklists_on_the_ex_dividend_step(
@@ -144,6 +173,47 @@ def test_current_behaviour_s3_freeze_counts_the_dividend_step_as_a_loss(tmp_path
     assert control.store.portfolio_state().freeze_until is None
 
 
+def test_current_behaviour_s3_from_a_split_stops_the_other_symbols_buy(tmp_path: Path) -> None:
+    """Real 0050 bars to Thursday 2025-06-19, synthetic cost 180; 2330 is synthetic.
+
+    0050 puts the portfolio at (47.10 - 180) / 180 = -73.83 %: frozen, and the R1
+    of 2330 (66,666.67 // 100 = 666 shares) is not issued. Control: 0050 prices
+    x 4 (inferred ratio), the same 2330 line is there.
+    """
+    day = date(2025, 6, 19)
+    bars = _split(day)
+    scaled = multiplied(bars, since=SPLIT_RESUME, factor=Decimal("4"))
+    desk = _add_other(open_book(tmp_path / "a.db", bars, symbol="0050", cost="180"))
+    control = _add_other(open_book(tmp_path / "b.db", scaled, symbol="0050", cost="180"))
+
+    frozen = desk.service.evaluate_today(today=day)
+    normal = control.service.evaluate_today(today=day)
+
+    assert (frozen.mode, _other_buys(frozen)) == ("frozen", [])
+    other = desk.store.symbol_states(day).get("2330")
+    assert other is None or not (other.blacklisted or other.paused)
+    assert (normal.mode, _other_buys(normal)) == ("normal", [666])
+
+
+def test_current_behaviour_s3_from_a_price_step_stops_the_other_symbols_buy(
+    tmp_path: Path,
+) -> None:
+    """All synthetic: 100 -> 91.50 on Thursday 2026-08-13, cost 100, no stop (S1 90).
+
+    -8.5 % < -8 %: frozen, no 2330 buy. Control: the 8.50 added back, 666 shares.
+    """
+    day = date(2026, 8, 13)
+    bars = _flat_then("0050", [100.0] * 30 + [91.5], end=day)
+    level = add_back(bars, since=day, amount=Decimal("8.5"))
+    desk = _add_other(open_book(tmp_path / "a.db", bars, symbol="0050", cost="100"))
+    control = _add_other(open_book(tmp_path / "b.db", level, symbol="0050", cost="100"))
+
+    frozen = desk.service.evaluate_today(today=day)
+
+    assert (frozen.mode, sells(frozen), _other_buys(frozen)) == ("frozen", [], [])
+    assert _other_buys(control.service.evaluate_today(today=day)) == [666]
+
+
 # --- 2. split ---------------------------------------------------------------------------
 
 
@@ -171,13 +241,14 @@ def test_current_behaviour_split_triggers_s2_blacklist_and_freeze(tmp_path: Path
 
 
 def test_control_split_path_times_four_has_no_stop(tmp_path: Path) -> None:
-    """Synthetic path: 47.57 x 4 = 190.28 >= 180 x 0.90."""
+    """Synthetic path: 47.57 x 4 (inferred ratio) = 190.28 >= 180 x 0.90."""
     bars = multiplied(_split(), since=SPLIT_RESUME, factor=Decimal("4"))
     desk = open_book(tmp_path / "a.db", bars, symbol="0050", cost="180")
 
     evaluation = desk.service.evaluate_today(today=SPLIT_RESUME)
 
     assert sells(evaluation) == []
+    assert _close_seen(evaluation) == Decimal("190.28")
     assert evaluation.mode == "normal"
 
 
@@ -218,7 +289,10 @@ def test_current_behaviour_p1_does_not_fire_on_the_ex_dividend_day(tmp_path: Pat
     bars = real_bars("2330", date(2019, 5, 1), TSMC_2019_EX)
     desk = open_book(tmp_path / "a.db", bars, symbol="2330", cost="207.5")
 
-    assert sells(desk.service.evaluate_today(today=TSMC_2019_EX)) == []
+    evaluation = desk.service.evaluate_today(today=TSMC_2019_EX)
+
+    assert sells(evaluation) == []
+    assert _close_seen(evaluation) == Decimal("241.00")
 
 
 def test_control_p1_fires_on_the_path_without_the_dividend(tmp_path: Path) -> None:
@@ -258,7 +332,9 @@ def test_current_behaviour_trailing_25ma_exit_fires_on_the_ex_dividend_day(
 
     assert (line.rule_id, line.shares) == ("P2", 300)
     assert "跌破 25MA" in line.rule_summary
-    assert sells(control.service.evaluate_today(today=ETF_2019_EX)) == []
+    unchanged = control.service.evaluate_today(today=ETF_2019_EX)
+    assert sells(unchanged) == []
+    assert _close_seen(unchanged) == Decimal("76.35")
 
 
 # --- 4. execution date is the ex-dividend date ------------------------------------------
@@ -321,6 +397,57 @@ def test_current_behaviour_p1_sell_is_missed_when_executed_on_the_ex_date(
     assert desk.store.portfolio_state().cash == START_CASH
 
 
+def test_current_behaviour_p2_sell_is_missed_when_executed_on_the_ex_date(
+    tmp_path: Path,
+) -> None:
+    """Real 0050 2022, synthetic cost 100 with P1 done: 149.10 >= 135.00, P2 sells 100.
+
+    Open 143.90 is below 146.118: MISSED. Control (synthetic): 147.10 fills.
+    """
+    cash_book = _etf_2022(ETF_2022_EX)
+    desk = open_book(tmp_path / "a.db", cash_book, symbol="0050", cost="100", p1_done=True)
+    control = open_book(
+        tmp_path / "b.db", _etf_2022_without_dividend(), symbol="0050", cost="100", p1_done=True
+    )
+    for book in (desk, control):
+        (line,) = sells(book.service.evaluate_today(today=ETF_2022_T))
+        assert (line.rule_id, line.shares) == ("P2", 100)
+
+    desk.service.settle_pending(today=ETF_2022_EX)
+    control.service.settle_pending(today=ETF_2022_EX)
+
+    missed, filled = desk.store.get_batch("0050", 1), control.store.get_batch("0050", 1)
+    assert missed is not None and filled is not None
+    assert (missed.remaining_shares, missed.p2_done, missed.missed_count) == (300, False, 1)
+    assert (filled.remaining_shares, filled.p2_done) == (200, True)
+
+
+def test_current_behaviour_p3_sell_is_missed_when_executed_on_the_ex_date(
+    tmp_path: Path,
+) -> None:
+    """All synthetic: T = Thursday close 120 after flat 100, cost 110, 300 shares.
+
+    25MA 100.80, BIAS25 19.05 % > 15 %: P3 sells 100, band 117.60 .. 122.40.
+    The next day opens 116 (taken as a dividend of 4): MISSED. Control: 120 fills.
+    """
+    thursday = date(2026, 8, 13)
+    bars = _flat_then("2330", [100.0] * 30 + [120.0, 116.0], end=FRIDAY)
+    level = add_back(bars, since=FRIDAY, amount=Decimal("4"))
+    desk = open_book(tmp_path / "a.db", bars, symbol="2330", cost="110")
+    control = open_book(tmp_path / "b.db", level, symbol="2330", cost="110")
+    for book in (desk, control):
+        (line,) = sells(book.service.evaluate_today(today=thursday))
+        assert (line.rule_id, line.shares) == ("P3", 100)
+
+    desk.service.settle_pending(today=FRIDAY)
+    control.service.settle_pending(today=FRIDAY)
+
+    missed, filled = desk.store.get_batch("2330", 1), control.store.get_batch("2330", 1)
+    assert missed is not None and filled is not None
+    assert (missed.remaining_shares, missed.p3_last_date) == (300, None)
+    assert (filled.remaining_shares, filled.p3_last_date) == (200, thursday)
+
+
 def test_current_behaviour_s1_sell_has_no_band_and_is_judged_filled_on_the_ex_date(
     tmp_path: Path,
 ) -> None:
@@ -339,14 +466,16 @@ def test_current_behaviour_s1_sell_has_no_band_and_is_judged_filled_on_the_ex_da
 
 # --- 5. capital reduction (price steps up once) -- all synthetic ------------------------
 
-FRIDAY = date(2026, 8, 14)
 
-
-def test_current_behaviour_capital_reduction_step_triggers_p3_early(tmp_path: Path) -> None:
+def test_current_behaviour_capital_reduction_step_triggers_p3_without_a_gain(
+    tmp_path: Path,
+) -> None:
     """Synthetic: 30 closes of 100, then 125 (e.g. 10 shares become 8). Cost 100.
 
     25MA = (24 x 100 + 125) / 25 = 101; BIAS25 = (125 - 101) / 101 = 23.76 % >
     15 %: P3 sells 300 // 3 = 100 although the holding's value did not change.
+    The close also meets P1 (125 >= 120); in this synthetic case P3 comes before
+    P1. A smaller step with BIAS25 <= 15 % would not raise P3.
     """
     bars = _flat_then("2330", [100.0] * 30 + [125.0], end=FRIDAY)
     desk = open_book(tmp_path / "a.db", bars, symbol="2330", cost="100")
@@ -357,7 +486,8 @@ def test_current_behaviour_capital_reduction_step_triggers_p3_early(tmp_path: Pa
 
 
 def test_current_behaviour_capital_reduction_delays_s1(tmp_path: Path) -> None:
-    """Synthetic: reduced 100 -> 125 earlier, then a real-terms fall to 110.
+    """Synthetic: a reduction is assumed to have moved 100 -> 125 before the
+    series starts; the price then falls from 125 to 110.
 
     Book cost stays 100: threshold 90, close 110, no S1. In post-reduction
     terms the cost is 125, threshold 112.50 (S2 line 106.25), which the second
@@ -367,8 +497,28 @@ def test_current_behaviour_capital_reduction_delays_s1(tmp_path: Path) -> None:
     desk = open_book(tmp_path / "a.db", bars, symbol="2330", cost="100")
     control = open_book(tmp_path / "b.db", bars, symbol="2330", cost="125")
 
-    assert sells(desk.service.evaluate_today(today=FRIDAY)) == []
+    evaluation = desk.service.evaluate_today(today=FRIDAY)
+    assert sells(evaluation) == []
+    assert _close_seen(evaluation) == Decimal("110")
     assert [line.rule_id for line in sells(control.service.evaluate_today(today=FRIDAY))] == ["S1"]
+
+
+def test_current_behaviour_capital_reduction_sell_orders_more_than_is_held(
+    tmp_path: Path,
+) -> None:
+    """All synthetic: 10 shares became 8 before the series; the price then falls to 85.
+
+    The book keeps 300 shares at 100 (a holder has 240). S1 (85 < 90; 85 is not
+    below the S2 line 85) orders 300, and settlement books 300 x 85 = 25,500.
+    """
+    bars = _flat_then("2330", [125.0] * 30 + [85.0, 85.0], end=FRIDAY)
+    desk = open_book(tmp_path / "a.db", bars, symbol="2330", cost="100")
+
+    (line,) = sells(desk.service.evaluate_today(today=FRIDAY - timedelta(days=1)))
+    desk.service.settle_pending(today=FRIDAY)
+
+    assert (line.rule_id, line.shares) == ("S1", 300)
+    assert desk.store.portfolio_state().cash == START_CASH + Decimal("25500")
 
 
 # --- 6. share count in the book after stock dividend / split ----------------------------
@@ -404,7 +554,7 @@ def test_current_behaviour_split_sells_and_books_the_pre_split_share_count(
 ) -> None:
     """Real 0050 split, synthetic holding of 300 shares at 180.
 
-    The book still says 300 (a 1-for-4 holder would have 1,200). The S2 line
+    The book still says 300 (at the inferred ratio of 1-for-4: 1,200 held). The S2 line
     orders 300, settlement on 2025-06-19 (open 47.50) adds 300 x 47.50 = 14,250
     to cash and closes the batch.
     """

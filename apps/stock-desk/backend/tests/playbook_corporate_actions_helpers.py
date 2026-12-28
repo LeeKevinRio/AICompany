@@ -41,7 +41,11 @@ def _extract() -> dict[str, Any]:
 
 
 def real_bars(symbol: str, first: date, last: date) -> list[PriceBar]:
-    """The real unadjusted bars of ``symbol`` in ``[first, last]`` (open and close)."""
+    """Bars of ``symbol`` in ``[first, last]`` with the real unadjusted open and close.
+
+    The fixture holds only those two prices: ``high`` and ``low`` are derived
+    from them and ``volume`` is a placeholder. The rules read open and close.
+    """
     template = recent_bars([1.0], symbol=symbol)[0]
     bars = []
     for day_text, open_text, close_text in _extract()["bars"][symbol]:
