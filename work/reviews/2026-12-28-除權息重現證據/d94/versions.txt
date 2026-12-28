@@ -1,0 +1,5 @@
+HEAD=7ed35cd7202b2c82fe9741a58f29c68bc5a7865c COMMAND: uv run --no-env-file python --version && uv --version
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+Python 3.13.18
+uv 0.11.32 (x86_64-unknown-linux-gnu)
+EXIT=0
