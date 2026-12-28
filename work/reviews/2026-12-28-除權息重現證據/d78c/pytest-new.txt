@@ -1,0 +1,73 @@
+HEAD=8c191e36c4edb67a8272d9f69eebc6648fa8b2f8 COMMAND: uv run --no-env-file pytest -p no:cacheprovider -v tests/test_playbook_corporate_actions_repro.py tests/test_playbook_corporate_actions_buying_repro.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /tmp/claude-0/s/335715294643/scratchpad/venv/bin/python
+rootdir: /home/user/AICompany/.claude/worktrees/agent-ace9f8557d99803b5/apps/stock-desk/backend
+configfile: pyproject.toml
+plugins: respx-0.23.1, anyio-4.14.2, cov-7.1.0
+collecting ... collected 55 items
+
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_fires_on_the_ex_dividend_step PASSED [  1%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s1_on_the_path_without_the_dividend PASSED [  3%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s2_fires_and_blacklists_on_the_ex_dividend_step PASSED [  5%]
+tests/test_playbook_corporate_actions_repro.py::test_control_no_s2_on_the_path_without_the_dividend PASSED [  7%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_freeze_counts_the_dividend_step_as_a_loss PASSED [  9%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_from_a_split_stops_the_other_symbols_buy PASSED [ 10%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s3_from_a_price_step_stops_the_other_symbols_buy PASSED [ 12%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_triggers_s2_blacklist_and_freeze PASSED [ 14%]
+tests/test_playbook_corporate_actions_repro.py::test_control_split_path_times_four_has_no_stop PASSED [ 16%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_exit_fires_on_the_split_step PASSED [ 18%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_does_not_fire_on_the_ex_dividend_day PASSED [ 20%]
+tests/test_playbook_corporate_actions_repro.py::test_control_p1_fires_on_the_path_without_the_dividend PASSED [ 21%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_trailing_25ma_exit_fires_on_the_ex_dividend_day PASSED [ 23%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_buy_is_missed_when_executed_on_the_ex_date PASSED [ 25%]
+tests/test_playbook_corporate_actions_repro.py::test_control_buy_fills_on_the_path_without_the_dividend PASSED [ 27%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p1_sell_is_missed_when_executed_on_the_ex_date PASSED [ 29%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p2_sell_is_missed_when_executed_on_the_ex_date PASSED [ 30%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_p3_sell_is_missed_when_executed_on_the_ex_date PASSED [ 32%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_s1_sell_has_no_band_and_is_judged_filled_on_the_ex_date PASSED [ 34%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_step_triggers_p3_without_a_gain PASSED [ 36%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_delays_s1 PASSED [ 38%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_capital_reduction_sell_orders_more_than_is_held PASSED [ 40%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_stock_dividend_leaves_book_shares_and_cost PASSED [ 41%]
+tests/test_playbook_corporate_actions_repro.py::test_current_behaviour_split_sells_and_books_the_pre_split_share_count PASSED [ 43%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_cash_floor_allows_the_full_batch_after_a_split PASSED [ 45%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_cash_floor_shrinks_the_batch_with_the_share_count_scaled PASSED [ 47%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_cash_floor_shrinks_the_batch_on_prices_times_four PASSED [ 49%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_buys_although_scaled_holding_is_already_past_the_floor PASSED [ 50%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_subtracts_pre_split_share_counts PASSED [ 52%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_is_one_share_when_units_agree[share-count-times-four] PASSED [ 54%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_is_one_share_when_units_agree[prices-times-four] PASSED [ 56%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_no_third_batch_when_a_split_freezes_the_book PASSED [ 58%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_a_small_ratio_event PASSED [ 60%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_third_batch_after_a_small_ratio_event_with_shares_scaled PASSED [ 61%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[buy] PASSED [ 63%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[take-profit-sell] PASSED [ 65%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_line_due_in_the_halt_stays_unsettled[stop-sell] PASSED [ 67%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_same_batch_is_issued_again_after_the_halt PASSED [ 69%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_settlement_writes_the_execution_date_as_entry_date PASSED [ 70%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_book_accepts_a_held_batch_without_an_entry_date PASSED [ 72%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_blacklist_expiry_counts_sold_batches[current-pre-split-counts] PASSED [ 74%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_blacklist_expiry_counts_sold_batches[control-counts-times-four] PASSED [ 76%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_an_s3_freeze_expires[current-pre-event-counts] PASSED [ 78%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_third_batch_after_an_s3_freeze_expires[control-counts-scaled] PASSED [ 80%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_uses_the_under_valued_holding[current-pre-split-count] PASSED [ 81%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_uses_the_under_valued_holding[control-count-times-four] PASSED [ 83%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_other_symbol_buy_after_the_split_holding_was_booked_as_sold PASSED [ 85%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_other_symbol_buy_with_the_unsold_shares_in_the_book PASSED [ 87%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_plain_s2_day_also_buys_the_third_batch PASSED [ 89%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_split_s2_day_without_freeze_also_buys_the_third_batch PASSED [ 90%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_plain_s1_day_also_buys_the_next_batch PASSED [ 92%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_bought_after_the_step_trailing_exit_comes_early PASSED [ 94%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_no_trailing_exit_with_the_step_added_back PASSED [ 96%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_current_behaviour_bought_after_the_step_p3_is_held_back PASSED [ 98%]
+tests/test_playbook_corporate_actions_buying_repro.py::test_control_p3_fires_with_the_step_added_back PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../../../../../tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/claude-0/s/335715294643/scratchpad/venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 55 passed, 1 warning in 2.97s =========================
+EXIT=0
