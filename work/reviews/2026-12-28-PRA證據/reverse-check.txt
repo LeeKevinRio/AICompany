@@ -1,0 +1,142 @@
+HEAD=c99bb2be6d2712e253cd62d7498f4a2cded29ddf COMMAND: sed usePlaybookToday(false)->(true) in app/playbook/PendingExitBlock.tsx; npx vitest run app/playbook/__tests__/singleFetch.test.ts app/playbook/__tests__/PendingExitBlock.test.ts
+ apps/stock-desk/frontend/app/playbook/PendingExitBlock.tsx | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/agent-a86bce41ee881af09/apps/stock-desk/frontend
+
+ ❯ app/playbook/__tests__/PendingExitBlock.test.ts (78 tests | 1 failed) 85ms
+     × imports only the today query, format, the date helper and types; no receipt store, mutation or other hook 10ms
+ ❯ app/playbook/__tests__/singleFetch.test.ts (5 tests | 5 failed) 440ms
+     × mounting the block after the first response sends nothing and keeps that response 159ms
+     × the block alone never fetches, and renders nothing without cached data 57ms
+     × invalidation (exit, rule confirmation) still updates the block 113ms
+     × returning to the tab still refetches (expected remainder, left to the backend fix) 106ms
+     × app/playbook calls usePlaybookToday(true) exactly once 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  app/playbook/__tests__/PendingExitBlock.test.ts > independence (C7, C19, C22, T27) > imports only the today query, format, the date helper and types; no receipt store, mutation or other hook
+AssertionError: expected [ 'usePlaybookToday(true)' ] to deeply equal [ 'usePlaybookToday(false)' ]
+
+- Expected
++ Received
+
+  [
+-   "usePlaybookToday(false)",
++   "usePlaybookToday(true)",
+  ]
+
+ ❯ app/playbook/__tests__/PendingExitBlock.test.ts:637:54
+    635|     expect(imports.sort()).toEqual(["../lib/format", "../lib/noBreakDa…
+    636|     // Subscriber only: the page owns the request (see singleFetch.tes…
+    637|     expect(code.match(/usePlaybookToday\([^)]*\)/g)).toEqual(["usePlay…
+       |                                                      ^
+    638|     expect(code).not.toMatch(/useEmergencyExit|useMutation|useQueryCli…
+    639|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > mounting the block after the first response sends nothing and keeps that response
+AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ app/playbook/__tests__/singleFetch.test.ts:137:29
+    135|   it("mounting the block after the first response sends nothing and ke…
+    136|     const block = await openPage();
+    137|     expect(todayRequests()).toHaveLength(1);
+       |                             ^
+    138|     expect(requests).toHaveLength(1);
+    139|     expect(block.getCurrentResult().data?.mode_reason).toBe("SENTINEL-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > the block alone never fetches, and renders nothing without cached data
+AssertionError: expected [ Array(1) ] to have a length of +0 but got 1
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ app/playbook/__tests__/singleFetch.test.ts:146:22
+    144|     subscribe(recordOptions()[1]);
+    145|     await idle();
+    146|     expect(requests).toHaveLength(0);
+       |                      ^
+    147|   });
+    148|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > invalidation (exit, rule confirmation) still updates the block
+AssertionError: expected '<section data-testid="pending-exit-bl…' to contain 'SENTINEL-TITLE-1'
+
+Expected: "SENTINEL-TITLE-1"
+Received: "<section data-testid="pending-exit-block" aria-labelledby="_R_0_" class="mb-6 mt-6"><h2 id="_R_0_" class="text-lg font-semibold text-neutral-100">SENTINEL-TITLE-2</h2><p class="mt-2 break-words text-sm text-neutral-300">SENTINEL-LEAD 2026/10/28 08:00（台北時間）</p><section data-kind="current" class="mt-4"><p class="break-words text-sm text-neutral-300">SENTINEL-SECTION</p><ul class="mt-2 divide-y divide-neutral-800 border-y border-neutral-800"><li data-testid="pending-exit-row" class="py-3"><p class="break-words text-sm text-neutral-100">SENTINEL-ROW</p></li></ul></section></section>"
+
+ ❯ app/playbook/__tests__/singleFetch.test.ts:151:61
+    149|   it("invalidation (exit, rule confirmation) still updates the block",…
+    150|     const block = await openPage();
+    151|     expect(render(client, createElement(PendingExitBlock))).toContain(…
+       |                                                             ^
+    152|
+    153|     await client.invalidateQueries({ queryKey: ["playbook-today"] });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > returning to the tab still refetches (expected remainder, left to the backend fix)
+AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ app/playbook/__tests__/singleFetch.test.ts:164:29
+    162|   it("returning to the tab still refetches (expected remainder, left t…
+    163|     const block = await openPage();
+    164|     expect(todayRequests()).toHaveLength(1);
+       |                             ^
+    165|
+    166|     focusManager.setFocused(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  app/playbook/__tests__/singleFetch.test.ts > only the page owns the request (source) > app/playbook calls usePlaybookToday(true) exactly once
+AssertionError: expected [ 'usePlaybookToday(true)', …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ app/playbook/__tests__/singleFetch.test.ts:193:19
+    191|       (code) => code.match(/usePlaybookToday\(\s*true\s*\)/g) ?? [],
+    192|     );
+    193|     expect(calls).toHaveLength(1);
+       |                   ^
+    194|   });
+    195| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  6 failed | 77 passed (83)
+   Start at  07:16:47
+   Duration  1.09s (transform 632ms, setup 0ms, import 1.01s, tests 525ms, environment 0ms)
+
+EXIT=1
+--- restored; git status --porcelain:
+--- end of porcelain output (empty = clean); HEAD=c99bb2be6d2712e253cd62d7498f4a2cded29ddf

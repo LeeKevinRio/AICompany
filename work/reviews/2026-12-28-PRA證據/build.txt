@@ -1,0 +1,35 @@
+HEAD=c99bb2be6d2712e253cd62d7498f4a2cded29ddf COMMAND: npm run build
+
+> stock-desk-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 46ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 647ms
+  Skipping validation of types
+  Finished TypeScript config validation in 7ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/8) ...
+  Generating static pages using 3 workers (2/8) 
+  Generating static pages using 3 workers (4/8) 
+  Generating static pages using 3 workers (6/8) 
+✓ Generating static pages using 3 workers (8/8) in 368ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /backtest
+├ ○ /icon.svg
+├ ○ /playbook
+├ ƒ /position/[symbol]
+├ ○ /positions
+└ ○ /settings
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+EXIT=0

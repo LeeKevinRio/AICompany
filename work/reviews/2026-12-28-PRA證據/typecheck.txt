@@ -1,0 +1,6 @@
+HEAD=c99bb2be6d2712e253cd62d7498f4a2cded29ddf COMMAND: npm run typecheck
+
+> stock-desk-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+EXIT=0
