@@ -15,6 +15,10 @@ The "buys more" cases with no stop at all need the split holding not to trip S1 
 S2 (average cost x 0.85) or S3 (portfolio below -8 %) at the post-split price:
 with a close of 47.10 the pre-split cost has to be below about 51. With a higher
 cost the stop blocks the symbol only for a while (see the "after expiry" cases).
+
+Premise of those no-stop cases: the holding's cost is very low (it shows a large
+gain before the split while P1 / P2 are still not done), and the cash figures are
+chosen so that the 30 % floor binds on one side of each comparison only.
 """
 
 from __future__ import annotations
@@ -201,10 +205,11 @@ def test_control_third_batch_is_one_share_when_units_agree(
     assert (line.batch_no, line.shares) == (3, 1)
 
 
-def test_current_behaviour_no_third_batch_when_the_split_trips_s2(tmp_path: Path) -> None:
-    """On the split day itself, cost 180: S2 (153.00 > 47.10) comes first.
+def test_current_behaviour_no_third_batch_when_a_split_freezes_the_book(tmp_path: Path) -> None:
+    """Cost 180, one symbol: S2 line (47.10 < 153.00) and no buy line.
 
-    The symbol gets the S2 line, is blacklisted, and has no buy line.
+    What stops the buy here is the S3 freeze of the same evaluation, not the S2
+    blacklist: the R pass reads the blacklist as it stood before the evaluation.
     """
     desk = _two_batches_held(
         open_book(tmp_path / "a.db", _split(BUY_DAY), symbol="0050", cost="180", shares=353),
@@ -216,6 +221,7 @@ def test_current_behaviour_no_third_batch_when_the_split_trips_s2(tmp_path: Path
     evaluation = desk.service.evaluate_today(today=BUY_DAY)
 
     assert [line.rule_id for line in sells(evaluation)] == ["S2"]
+    assert evaluation.mode == "frozen"
     assert buys(evaluation) == []
 
 
@@ -271,7 +277,9 @@ def test_current_behaviour_line_due_in_the_halt_stays_unsettled(
     """Decided on 06-10 (real close 188.65); 06-11 has no bar and never gets one.
 
     Still unsettled after trading resumed, and again once 06-11 has left the
-    180-day window the service loads. Nothing is booked.
+    180-day window: at 2026-01-05 the loaded window holds no bar at all (the
+    seeded series ends 06-30), which is what that second call shows. Nothing is
+    booked.
     """
     desk = open_book(tmp_path / "a.db", _split(date(2025, 6, 30)), symbol="0050", cost=cost)
     issued = desk.service.evaluate_today(today=HALT_T).directives
@@ -335,7 +343,9 @@ def test_current_behaviour_book_accepts_a_held_batch_without_an_entry_date(
 
     Inside ``app/`` only the buy settlement opens a batch; ``save_batch`` and
     ``ensure_batches`` have no caller there, so rows written by anything outside
-    ``app/`` are not covered by that path.
+    ``app/`` are not covered by that path. The two ``calls`` assertions support
+    only "``save_batch`` and ``ensure_batches`` have no caller in ``app/``"; that
+    only the buy settlement opens a batch is from reading the code.
     """
     desk = open_book(tmp_path / "a.db", _split(HALT_T), symbol="0050", cost="220", entry_date=None)
 
@@ -483,6 +493,8 @@ def test_current_behaviour_other_symbol_buy_uses_the_under_valued_holding(
     evaluation = desk.service.evaluate_today(today=BUY_DAY)
 
     assert [(x.symbol, x.shares) for x in buys(evaluation)] == ([(OTHER, shares)] if shares else [])
+    cancelled = wording.SHRINK_TO_ZERO_NOTE.format(symbol=OTHER, batch_no=1)
+    assert (cancelled in evaluation.warnings) is (shares == 0)
 
 
 #: First Thursday after the S3 freeze of 2025-06-18 (until 2025-07-02).
@@ -526,3 +538,171 @@ def test_control_other_symbol_buy_with_the_unsold_shares_in_the_book(tmp_path: P
     line = _only_buy(desk.service.evaluate_today(today=AFTER_FREEZE))
 
     assert (line.symbol, line.shares) == (OTHER, 489)
+
+
+# --- 7. a stop and a buy of the same symbol in one evaluation --------------------------
+
+THURSDAY = date(2026, 8, 13)
+
+
+def _with_gainer(desk: Desk, symbol: str, *, cost: str, shares: int) -> Desk:
+    """A second held symbol at a synthetic flat 100 that keeps S3 from arming."""
+    template = recent_bars([100.0], symbol=symbol)[0]
+    (first,) = desk.prices.bars.values()
+    desk.prices.seed(symbol, [template.model_copy(update={"date": b.date}) for b in first])
+    desk.store.ensure_batches([symbol], batches_per_target=3)
+    hold(desk.store, symbol, 1, cost=cost, shares=shares, p1_done=True, p2_done=True)
+    return desk
+
+
+def _lines_of(evaluation: PlaybookEvaluation, symbol: str) -> list[tuple[str, str, object, int]]:
+    return [
+        (line.action, line.rule_id, line.batch_no, line.shares)
+        for line in evaluation.directives
+        if line.symbol == symbol
+    ]
+
+
+def test_current_behaviour_plain_s2_day_also_buys_the_third_batch(tmp_path: Path) -> None:
+    """All synthetic, no corporate event: 100, 92, then 84 on Thursday 2026-08-13.
+
+    A: batches 1 and 2 hold 666 at 100; 84 < 85.00: S2 for 1,332. Portfolio with
+    B (1,000 at 90, close 100): (211,888 - 223,200) / 223,200 = -5.07 %, not
+    frozen. Third batch = 200,000 // 84 - 1,332 = 2,380 - 1,332 = 1,048.
+    Both lines are issued; next day (open 84) both are judged filled.
+    """
+    series = [100.0] * 30 + [92.0, 84.0, 84.0]
+    bars = recent_bars(series, symbol="0050", end=date(2026, 8, 14))
+    desk = _two_batches_held(
+        open_book(tmp_path / "a.db", bars, symbol="0050", cost="100", shares=666),
+        "0050",
+        shares=666,
+        cost="100",
+    )
+    _with_gainer(desk, OTHER, cost="90", shares=1000)
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert evaluation.mode == "normal"
+    assert _lines_of(evaluation, "0050") == [
+        ("sell", "S2", None, 1332),
+        ("buy", "R1", 3, 1048),
+    ]
+    assert desk.store.symbol_states(THURSDAY)["0050"].blacklisted
+
+    desk.service.settle_pending(today=date(2026, 8, 14))
+
+    book = [b for b in desk.store.list_batches() if b.symbol == "0050"]
+    assert [(b.status, b.remaining_shares) for b in book] == [
+        ("closed", 0),
+        ("closed", 0),
+        ("open", 1048),
+    ]
+
+
+def test_current_behaviour_split_s2_day_without_freeze_also_buys_the_third_batch(
+    tmp_path: Path,
+) -> None:
+    """Real 0050 bars; synthetic cost 180, 353 shares in each of batches 1 and 2.
+
+    B (3,000 at 50, close 100) keeps the portfolio in gain, so no S3. S2 for 706
+    and, in the same evaluation, batch 3 = 200,000 // 47.10 - 706 = 3,540.
+    """
+    desk = _two_batches_held(
+        open_book(tmp_path / "a.db", _split(BUY_DAY), symbol="0050", cost="180", shares=353),
+        "0050",
+        shares=353,
+        cost="180",
+    )
+    _with_gainer(desk, OTHER, cost="50", shares=3000)
+
+    evaluation = desk.service.evaluate_today(today=BUY_DAY)
+
+    assert evaluation.mode == "normal"
+    assert _lines_of(evaluation, "0050") == [
+        ("sell", "S2", None, 706),
+        ("buy", "R1", 3, 3540),
+    ]
+
+
+def test_current_behaviour_plain_s1_day_also_buys_the_next_batch(tmp_path: Path) -> None:
+    """All synthetic: batch 1 at 100, close 89 (< 90.00, not < 85.00) on a Thursday.
+
+    With B in gain ((100 - 90) x 1,000 against -11 x 666: not frozen), S1 sells
+    batch 1 and R1 buys batch 2 (66,666.67 // 89 = 749) in the same evaluation:
+    the pause S1 sets is not yet read by the R pass.
+    """
+    bars = recent_bars([100.0] * 30 + [95.0, 89.0], symbol="0050", end=THURSDAY)
+    desk = open_book(tmp_path / "a.db", bars, symbol="0050", cost="100", shares=666)
+    _with_gainer(desk, OTHER, cost="90", shares=1000)
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert evaluation.mode == "normal"
+    assert _lines_of(evaluation, "0050") == [("sell", "S1", 1, 666), ("buy", "R1", 2, 749)]
+    assert desk.store.symbol_states(THURSDAY)["0050"].paused
+
+
+# --- 8. the event happened shortly before the purchase -- all synthetic ----------------
+
+
+def _defense_index(desk: Desk) -> Desk:
+    """Index 19,000 for the last five sessions: three or more closes under its line."""
+    bars = desk.index.bars["^TWII"]
+    low = Decimal("19000")
+    fields = {"open": low, "high": low, "low": low, "close": low}
+    desk.index.seed("^TWII", [*bars[:-5], *(b.model_copy(update=fields) for b in bars[-5:])])
+    return desk
+
+
+@pytest.mark.parametrize(
+    ("tail", "cost", "expected"),
+    [
+        # 25MA = (22 x 100 + 95 + 95 + 95.5) / 25 = 99.42 > 95.5 > cost 95.
+        pytest.param([95.0, 95.0, 95.5], "95", [("P2", 300)], id="current-after-a-step-of-5"),
+        # control: 25MA = 100.02 < 100.5: no exit.
+        pytest.param([100.0, 100.0, 100.5], "100", [], id="control-without-the-step"),
+    ],
+)
+def test_current_behaviour_bought_after_the_step_trailing_exit_comes_early(
+    tmp_path: Path, tail: list[float], cost: str, expected: list[tuple[str, int]]
+) -> None:
+    """The price stepped 100 -> 95 (a dividend of 5) before the batch was bought.
+
+    Defense mode puts a trailing stop on a profitable batch; the 25MA still
+    holds pre-event closes.
+    """
+    bars = recent_bars([100.0] * 25 + tail, symbol="2330", end=THURSDAY)
+    desk = _defense_index(
+        open_book(
+            tmp_path / "a.db", bars, symbol="2330", cost=cost, entry_date=THURSDAY - timedelta(1)
+        )
+    )
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert evaluation.mode == "defense"
+    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == expected
+
+
+@pytest.mark.parametrize(
+    ("tail", "cost", "expected"),
+    [
+        # 25MA = (2,200 + 95 + 104 + 114) / 25 = 100.52; BIAS25 13.41 % <= 15 %.
+        pytest.param([95.0, 104.0, 114.0], "100", [], id="current-after-a-step-of-5"),
+        # control: 25MA 101.12; BIAS25 (119 - 101.12) / 101.12 = 17.68 %: P3.
+        pytest.param([100.0, 109.0, 119.0], "105", [("P3", 100)], id="control-without-the-step"),
+    ],
+)
+def test_current_behaviour_bought_after_the_step_p3_is_held_back(
+    tmp_path: Path, tail: list[float], cost: str, expected: list[tuple[str, int]]
+) -> None:
+    """Same step of 5 before the purchase; the price then rallies."""
+    bars = recent_bars([100.0] * 25 + tail, symbol="2330", end=THURSDAY)
+    desk = open_book(
+        tmp_path / "a.db", bars, symbol="2330", cost=cost, entry_date=THURSDAY - timedelta(1)
+    )
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert [(x.rule_id, x.shares) for x in sells(evaluation)] == expected
