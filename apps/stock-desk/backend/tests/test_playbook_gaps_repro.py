@@ -402,3 +402,85 @@ def test_current_behaviour_s1_on_one_of_two_batches_also_buys_the_third(tmp_path
     assert (result.executed, result.missed) == (2, 0)
     assert _book(desk) == [("closed", 666, 0), ("open", 666, 666), ("open", 915, 915)]
     assert desk.store.symbol_states(FRIDAY)[SYMBOL].paused
+
+
+# --- 7. the last batch when the price moved since the first two (TA D93 3.2) ------------
+
+
+@pytest.mark.parametrize(
+    ("price", "third", "invested"),
+    [
+        # 200,000 // 93 = 2,150; - 1,332 = 818 > one batch 66,666.67 // 93 = 716.
+        pytest.param(93.0, 818, "209274", id="current-price-lower"),
+        # control: 200,000 // 100 - 1,332 = 668 (one batch 666 plus the remainder).
+        pytest.param(100.0, 668, "200000", id="control-price-unchanged"),
+        # control: 200,000 // 110 = 1,818; - 1,332 = 486 < one batch 606.
+        pytest.param(110.0, 486, "186660", id="control-price-higher"),
+    ],
+)
+def test_current_behaviour_last_batch_size_follows_the_price_of_the_day(
+    tmp_path: Path, price: float, third: int, invested: str
+) -> None:
+    """Nothing skipped: batches 1 and 2 hold 666 bought at 100; quota 200,000.
+
+    The last batch is quota // today's close minus the *share count* held, not
+    minus the money spent. At 93: 133,200 + 818 x 93 = 209,274, above the quota.
+    The move is five or more sessions old, so R2 does not defer.
+    """
+    bars = _bars([100.0] * 25 + [price] * 7, end=FRIDAY)
+    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+    hold(desk.store, SYMBOL, 2, shares=666, cost="100")
+
+    evaluation = desk.service.evaluate_today(today=THURSDAY)
+
+    assert sells(evaluation) == []
+    assert _lines(evaluation) == [("buy", "R1", 3, third)]
+
+    result = desk.service.settle_pending(today=FRIDAY)
+
+    assert (result.executed, result.missed) == (1, 0)
+    held = desk.store.list_batches()
+    assert [b.shares for b in held] == [666, 666, third]
+    assert sum(b.shares * (b.cost or Decimal("0")) for b in held) == Decimal(invested)
+
+
+# --- 8. the freeze after a full exit, with closed weekdays (TA D93 2.1) -----------------
+
+EXIT_UNTIL = date(2026, 9, 10)  # 2026-08-13 plus 20 weekdays
+
+
+@pytest.mark.parametrize(
+    ("closed", "sessions"),
+    [
+        pytest.param(
+            tuple(date(2026, 8, 24) + timedelta(days=n) for n in range(5)),
+            15,
+            id="current-with-five-closed-weekdays",
+        ),
+        pytest.param((), 20, id="control-without-closed-weekdays"),
+    ],
+)
+def test_current_behaviour_exit_freeze_end_counts_unknown_holidays_as_sessions(
+    tmp_path: Path, closed: tuple[date, ...], sessions: int
+) -> None:
+    """Full exit on Thursday 2026-08-13, flat 100, one batch of 666 held.
+
+    The resume date is 20 weekdays on = 09-10 in both arms; with five closed
+    weekdays only 15 sessions lie in (08-13, 09-10]. Still frozen on 09-10,
+    normal on 09-11; batch 2 (666) is bought on Tuesday 09-15.
+    """
+    bars = _weekdays(date(2026, 6, 1), date(2026, 9, 15), closed=closed)
+    desk = open_book(tmp_path / "a.db", bars, symbol=SYMBOL, cost="100", shares=666)
+
+    desk.service.emergency_exit(today=THURSDAY)
+    result = desk.service.settle_pending(today=FRIDAY)
+
+    assert result.executed == 1
+    assert _book(desk)[0] == ("closed", 666, 0)
+    assert desk.store.portfolio_state().emergency_until == EXIT_UNTIL
+    assert sum(THURSDAY < bar.date <= EXIT_UNTIL for bar in bars) == sessions
+    last = desk.service.evaluate_today(today=EXIT_UNTIL)
+    assert (last.mode, buys(last)) == ("emergency_frozen", [])
+    day_after = desk.service.evaluate_today(today=date(2026, 9, 11))
+    assert (day_after.mode, buys(day_after)) == ("normal", [])  # Friday: no entries
+    assert _lines(desk.service.evaluate_today(today=date(2026, 9, 15))) == [("buy", "R1", 2, 666)]
