@@ -1,0 +1,9 @@
+HEAD=f945c182734c6c732e0f4a544155d9b0f577f5c2 COMMAND: cd ../../.. && git status --porcelain && git log --oneline 6b203611..HEAD && git diff 6b203611 HEAD --stat
+f945c182 test: 依 qa 審查與 RC-2509 補強除權息重現測試（雙標的凍結、P2／P3 MISSED、減資多賣、收盤價載入斷言、限定說法）
+1ccdee22 test: 補停損、黑名單、凍結期滿後的第 3 批與另一檔買單偏多的現況重現（RC-2499）
+15e26f39 test: 排程台分割後現金底線與第 3 批股數、停牌期間未結算、買進日的現況重現（D78）
+ .../tests/playbook_corporate_actions_helpers.py    |   6 +-
+ ...test_playbook_corporate_actions_buying_repro.py | 528 +++++++++++++++++++++
+ .../tests/test_playbook_corporate_actions_repro.py | 182 ++++++-
+ 3 files changed, 699 insertions(+), 17 deletions(-)
+EXIT=0

@@ -1,0 +1,4 @@
+HEAD=f945c182734c6c732e0f4a544155d9b0f577f5c2 COMMAND: uv run --no-env-file ruff format --check .
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+593 files already formatted
+EXIT=0
