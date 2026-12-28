@@ -1,5 +1,7 @@
 # 休市日相關字面送審稿 v2（creative-lead，2026-12-28）
 
+> **coordinator 註記（2026-12-28）**：本稿已由風控定稿取代，**不得再引用、不得寫進程式或送給 CEO**。最終字面：`work/reviews/2026-12-28-休市日相關字面與操作說明及ADR對齊-RC2554起-風控.md`（附件 A、附件 B、定稿 17）。
+
 狀態：**送審稿。待 dev-lead 核對事實，再由 risk-compliance-officer 逐字審。未定稿不得寫進程式。**
 
 - 依據：派工單 D110；RC-2546 第 5 點、RC-2549 (c)、RC-2552；dev-lead D106；ADR-0054 Decision 7～9；ADR-0055 Decision 6、7。
