@@ -22,7 +22,8 @@ trailing stop reads it on the same day's close.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+import logging
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -60,12 +61,18 @@ from app.playbook.models import (
     PlaybookEvaluation,
     PortfolioState,
     RebalanceResult,
+    RecentSettlementsBlock,
     RuleChangeReceipt,
     RuleParams,
     RuleSetStatus,
     SettledLine,
     SettlementResult,
     UnsettledLine,
+)
+from app.playbook.recent_settlements import (
+    build_recent_settlements,
+    recent_window,
+    unavailable_recent_settlements,
 )
 from app.playbook.store import (
     LINE_BOUND_EFFECTS,
@@ -88,6 +95,8 @@ from app.positions.models import Market
 from app.services.index import MARKET_BENCHMARK, IndexServiceResolver, load_market_benchmark
 from app.services.market import MarketDataResolver, load_bars
 
+logger = logging.getLogger(__name__)
+
 #: Calendar days of history requested per symbol. Enough for a 25-day MA, a
 #: 20-day monthly line and the 20-day volatility with holidays in between.
 LOOKBACK_DAYS = 180
@@ -108,6 +117,10 @@ REBALANCE_SOURCE = "quarterly_rebalance"
 #: A capital figure that came from the user confirming a rule set is traceable to
 #: that action and to nothing else, so it does not share ``REBALANCE_SOURCE``.
 CONFIRMATION_SOURCE = "user_confirmation"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 def build_calendar(*bar_groups: Sequence[PriceBar]) -> TradingCalendar:
@@ -408,6 +421,36 @@ class ExitPlan:
 def _is_exit_sell(directive: Directive) -> bool:
     """An EMERGENCY_EXIT sell line -- the only kind 判準 Z, N1 and N2 speak about."""
     return directive.rule_id == "EMERGENCY" and directive.action == "sell"
+
+
+def settled_result_text(item: SettledLine) -> str:
+    """ADR-0051 Decision 11's sentence for one settled line.
+
+    The engine cannot judge an EMERGENCY sell missed; if it ever does, that is logged
+    and said, never raised: this runs after the settlement, and an error here would
+    take today's stop-loss lines off the page with it (RC-2616).
+    """
+    directive = item.directive
+    is_exit_sell = _is_exit_sell(directive)
+    if is_exit_sell and directive.status == "missed":
+        logger.error("EMERGENCY sell judged missed: directive_id=%s", item.directive_id)
+    return wording.settled_result_text(
+        status=directive.status, is_exit_sell=is_exit_sell, open_price=item.open_price
+    )
+
+
+def recent_settlements_of(evaluation: PlaybookEvaluation) -> RecentSettlementsBlock:
+    """The block ``/today`` sends, which is never ``None`` (ADR-0051 Decision 2).
+
+    Both service paths fill it. An evaluation that never read the log -- the
+    pure-engine path -- may not claim there is nothing in it, so it is ``unavailable``.
+    """
+    if evaluation.recent_settlements is not None:
+        return evaluation.recent_settlements
+    return unavailable_recent_settlements(
+        window=recent_window((), now=_utc_now()),
+        rule_set_confirmed=evaluation.mode != "unconfirmed",
+    )
 
 
 class ExitBatchClass(NamedTuple):
@@ -1685,8 +1728,11 @@ class PlaybookService:
         store: PlaybookStore,
         market_resolver: MarketDataResolver,
         index_resolver: IndexServiceResolver,
+        clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._store = store
+        #: Read by :meth:`_recent_settlements` only (ADR-0051).
+        self._clock = clock
         self._markets = market_resolver
         self._indices = index_resolver
 
@@ -2272,6 +2318,28 @@ class PlaybookService:
         )
         return self._rule_set_status(as_of)
 
+    def _recent_settlements(
+        self, bar_days: Iterable[date], *, rule_set_confirmed: bool
+    ) -> RecentSettlementsBlock:
+        """ADR-0051: the recently judged lines, read back from the log.
+
+        One ``SELECT`` and no write, on both paths of ``/today``. Only this read and
+        its assembly are guarded: a failure is logged and the block says it could not
+        be read, while the rest of the page -- the stop-loss lines -- still answers.
+        """
+        window = recent_window(bar_days, now=self._clock())
+        try:
+            return build_recent_settlements(
+                self._store.read_judged_directives(),
+                window=window,
+                rule_set_confirmed=rule_set_confirmed,
+            )
+        except Exception:
+            logger.exception("recent settlements could not be read")
+            return unavailable_recent_settlements(
+                window=window, rule_set_confirmed=rule_set_confirmed
+            )
+
     def _unauthored_evaluation(self, as_of: date) -> PlaybookEvaluation:
         """The answer when no user rule set exists (歸屬語情境 1).
 
@@ -2356,6 +2424,8 @@ class PlaybookService:
             # W-B2L on the pending-exit rows of a labeled batch (ADR-0039 Decision 9).
             labeled_batches=labeled_batches_of(book),
             pending_exit_block=exits.block,
+            # No bars on this path, so the 60-day floor (ADR-0051 Decision 8b).
+            recent_settlements=self._recent_settlements((), rule_set_confirmed=False),
         )
 
     def evaluate_today(self, *, today: date | None = None) -> PlaybookEvaluation:
@@ -2473,6 +2543,11 @@ class PlaybookService:
         )
         if commit.cash_floor is None:
             raise RuntimeError("commit_evaluation returned no cash floor result")
+        # ADR-0051 B1: after the commit, on the days ``calendar`` was built from.
+        recent = self._recent_settlements(
+            (bar.date for series in (*loaded.values(), index_series) for bar in series.bars),
+            rule_set_confirmed=True,
+        )
         # N190-I: an earlier S/P sell still unsettled next to a later one on this
         # page, from the settlement and the logged lines of this response only.
         settlement = with_earlier_sell_notes(settlement, logged=commit.logged, loaded=run.loaded)
@@ -2550,6 +2625,7 @@ class PlaybookService:
                 "entry_before_exit_directives": entries,
                 "entry_before_exit_blocked_directives": blocked_entries,
                 "pending_exit_block": exits.block,
+                "recent_settlements": recent,
             }
         )
 

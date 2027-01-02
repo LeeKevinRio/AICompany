@@ -67,11 +67,17 @@ from app.playbook.models import (
     PendingExitBlock,
     PendingExitCoverage,
     PlaybookEvaluation,
+    RecentSettlementsBlock,
     RuleParams,
     RuleSetStatus,
     SettlementResult,
 )
-from app.playbook.service import PlaybookService, entry_before_exit_note
+from app.playbook.service import (
+    PlaybookService,
+    entry_before_exit_note,
+    recent_settlements_of,
+    settled_result_text,
+)
 
 router = APIRouter(prefix="/api/playbook", tags=["playbook"])
 
@@ -157,6 +163,8 @@ class SettledLineResponse(BaseModel):
     status: str
     open_price: str
     directive: Directive
+    #: The outcome in words (ADR-0051 Decision 11), shown verbatim after ``line``.
+    result_text: str
 
 
 class UnsettledLineResponse(BaseModel):
@@ -354,6 +362,9 @@ class TodayResponse(BaseModel):
     #: when it has no row -- then the page shows nothing for it at all (C14).
     #: ``pending_exit_directives`` above holds the same lines as raw data.
     pending_exit_block: PendingExitBlockResponse | None = None
+    #: ADR-0051: the recently judged buys and S/P sells, on every ``/today``. Never
+    #: ``None``; a failed read is its own ``state``, not an empty list.
+    recent_settlements: RecentSettlementsBlock
 
 
 class EmergencyExitResponse(BaseModel):
@@ -477,6 +488,7 @@ def _settlement_response(result: SettlementResult) -> SettlementResponse:
                 status=item.directive.status,
                 open_price=str(item.open_price),
                 directive=item.directive,
+                result_text=settled_result_text(item),
             )
             for item in result.settled
         ],
@@ -601,6 +613,7 @@ def _to_response(
         pending_exit_block=_pending_exit_block(
             evaluation.pending_exit_block, labeled_batches=evaluation.labeled_batches
         ),
+        recent_settlements=recent_settlements_of(evaluation),
     )
 
 
