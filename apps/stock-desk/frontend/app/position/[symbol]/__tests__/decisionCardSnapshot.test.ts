@@ -6,7 +6,7 @@
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { AdviceResponse } from "../../../lib/types";
 import { DecisionCardBody } from "../DecisionCard";
 import { SummaryBody } from "../OperationSummaryPanel";
@@ -19,12 +19,20 @@ import {
   heldReduce,
   renderPageHtml,
 } from "./unusableBarsFixtures";
+import { NEXT_YEAR_CLOCK, SAME_YEAR_CLOCK, atClock, insertedYearDates } from "../../../lib/__tests__/crossYearClock";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ symbol: "2330" }),
   useSearchParams: () => new URLSearchParams("market=TW"),
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+
+// Pinned at module level because some renders happen at collection time. Only `Date` is faked.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date(SAME_YEAR_CLOCK));
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const { default: PositionDetailPage } = await import("../page");
 
@@ -74,5 +82,62 @@ describe("F-T8 baseline snapshots, daily bars usable", () => {
     it(`${name}: whole page`, () => {
       expect(renderPageHtml(PositionDetailPage, goodBars(), response)).toMatchSnapshot();
     });
+  }
+});
+
+/* ---------- T4 (RC-2619): cross-year rendering of the same screens ---------- */
+
+// Every data-date spot of each screen; the fixtures' last bar date is 2026-04-12.
+const EXPECTED_DATES: Record<string, string[]> = {
+  "decision card": ["2026-04-12"],
+  "advice card": ["2026-04-12"],
+  "whole page": ["2026-04-12", "2026-04-12", "2026-04-12", "2026-04-12"],
+};
+
+describe("T4 cross-year: the only difference from the same-year render is the added year", () => {
+  for (const { name, response, anchor } of CASES) {
+    const card = response.advice;
+    if (card === null) throw new Error("fixture must carry a card");
+    const screens: ReadonlyArray<readonly [string, () => string]> = [
+      [
+        "decision card",
+        () =>
+          renderToStaticMarkup(
+            createElement(DecisionCardBody, {
+              response,
+              bars: goodBars(),
+              anchorSource: anchor,
+              avgCost: 900,
+              market: "TW",
+              barsUsability: { status: "usable" },
+            }),
+          ),
+      ],
+      [
+        "advice card",
+        () =>
+          renderToStaticMarkup(
+            createElement(AdviceCardView, {
+              advice: card,
+              lastBarDate: response.data.last_bar_date,
+              cap1MigrationNotice: null,
+              settingsFallbackNotice: null,
+              held: response.held,
+              barsPresentation: null,
+            }),
+          ),
+      ],
+      ["whole page", () => renderPageHtml(PositionDetailPage, goodBars(), response)],
+    ];
+
+    for (const [screen, draw] of screens) {
+      it(`${name}: ${screen} prints the full year`, () => {
+        const same = atClock(SAME_YEAR_CLOCK, draw);
+        const cross = atClock(NEXT_YEAR_CLOCK, draw);
+        expect(same).not.toContain("資料截至 2026-");
+        expect(cross).toContain("資料截至 2026-");
+      expect(insertedYearDates(same, cross)).toEqual(EXPECTED_DATES[screen]);
+      });
+    }
   }
 });

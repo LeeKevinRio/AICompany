@@ -15,16 +15,26 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { TECHNICAL_SECTION_NO_DATA_STATEMENT } from "../dailyBarsUsability";
+import { buildDataAsOfLine, formatDataAsOfDate } from "../entryObservationWording";
+import { buildDataAsOfBadge } from "../oneLinerWording";
 import { TECHNICAL_ANALYSIS_TITLE } from "../sectionTitles";
 import type { Bar, BarsResponse, DataMeta, IndicatorResult, PositionsResponse, SignalsResponse } from "../types";
+import { NEXT_YEAR_CLOCK, SAME_YEAR_CLOCK, atClock, insertedYearDates } from "./crossYearClock";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ symbol: "2330" }),
   useSearchParams: () => new URLSearchParams("market=TW"),
 }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+
+// Pinned at module level because some renders happen at collection time. Only `Date` is faked.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date(SAME_YEAR_CLOCK));
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const { default: PositionDetailPage } = await import("../../position/[symbol]/page");
 
@@ -135,5 +145,63 @@ describe("RC-841 permanent lock: clean daily bars leave the technical section un
     expect(section).toContain('aria-label="日K線與均線圖"');
     expect(section).toContain("<details");
     expect(section.length).toBeGreaterThan(1000);
+  });
+});
+
+/* ---------- RC-2619: year boundary ---------- */
+
+describe("T4 cross-year: the only difference in the technical section is the added year", () => {
+  it("the header badge prints the full year", () => {
+    const draw = () => technicalSectionHtml(renderCleanPage(goodBars()));
+    const same = atClock(SAME_YEAR_CLOCK, draw);
+    const cross = atClock(NEXT_YEAR_CLOCK, draw);
+    expect(same).toContain("資料截至 04-12");
+    expect(cross).toContain("資料截至 2026-04-12");
+    expect(insertedYearDates(same, cross)).toEqual(["2026-04-12"]);
+  });
+});
+
+describe("T1 buildDataAsOfBadge with the clock in 2027", () => {
+  it("prints the full year for a 2026 date and month-day for a 2027 date; null and empty render nothing", () => {
+    atClock(NEXT_YEAR_CLOCK, () => {
+      expect(buildDataAsOfBadge("2026-12-30")).toBe("資料截至 2026-12-30");
+      expect(buildDataAsOfBadge("2027-01-04")).toBe("資料截至 01-04");
+      expect(buildDataAsOfBadge(null)).toBeNull();
+      expect(buildDataAsOfBadge("")).toBeNull();
+    });
+  });
+});
+
+describe("T2 formatDataAsOfDate and the three-date line with 2026 and 2027 dates on the same line", () => {
+  it("each date is judged on its own", () => {
+    atClock(NEXT_YEAR_CLOCK, () => {
+      expect(formatDataAsOfDate("2026-12-30")).toBe("2026-12-30");
+      expect(formatDataAsOfDate("2027-01-04")).toBe("01-04");
+      expect(buildDataAsOfLine("2027-01-04", "2026-12-30", "2027-01-04")).toBe(
+        "資料截至：日線 01-04｜指標 2026-12-30｜規則評估 01-04",
+      );
+      expect(buildDataAsOfLine("2026-12-31", "2027-01-04", "2026-12-30")).toBe(
+        "資料截至：日線 2026-12-31｜指標 01-04｜規則評估 2026-12-30",
+      );
+    });
+  });
+});
+
+describe("year boundary in Asia/Taipei (the year is the local one, not the UTC one)", () => {
+  it("one second before and after local midnight of 12-31", () => {
+    vi.stubEnv("TZ", "Asia/Taipei");
+    try {
+      atClock("2026-12-31T23:59:59+08:00", () => {
+        expect(new Date().getTimezoneOffset()).toBe(-480);
+        expect(buildDataAsOfBadge("2026-12-30")).toBe("資料截至 12-30");
+        expect(formatDataAsOfDate("2026-12-30")).toBe("12-30");
+      });
+      atClock("2027-01-01T00:00:01+08:00", () => {
+        expect(buildDataAsOfBadge("2026-12-30")).toBe("資料截至 2026-12-30");
+        expect(formatDataAsOfDate("2026-12-30")).toBe("2026-12-30");
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

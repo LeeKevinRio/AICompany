@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { createElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { AdviceResponse, Bar } from "../../../lib/types";
 import type { AnchorSource } from "../../../lib/keyLevels";
 import { computeKeyLevels } from "../../../lib/keyLevels";
@@ -51,6 +51,7 @@ import {
   makeResponse,
 } from "./unusableBarsFixtures";
 import { evaluateDailyBarsUsability } from "../../../lib/dailyBarsUsability";
+import { NEXT_YEAR_CLOCK, SAME_YEAR_CLOCK, atClock, insertedYearDates } from "../../../lib/__tests__/crossYearClock";
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ symbol: "2330" }),
@@ -59,6 +60,13 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 
 const { default: PositionDetailPage } = await import("../page");
+
+// Pinned at module level because some renders happen at collection time. Only `Date` is faked.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date(SAME_YEAR_CLOCK));
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 /* ---------- fixtures ---------- */
 
@@ -460,4 +468,35 @@ describe("SC-4 zero difference: held pages and unknown states", () => {
       expect({ a, panel: sha(panelHtml(a, false)), footer: sha(footerJson(a, false)) }).toMatchSnapshot();
     }
   });
+});
+
+/* ---------- T4 (RC-2619): cross-year rendering of the same screens ---------- */
+
+// Every data-date spot of each screen; the fixtures' last bar date is 2026-04-12.
+const EXPECTED_DATES: Record<string, string[]> = {
+  "decision card, not held and no_action": ["2026-04-12"],
+  "decision card, not held candidate": ["2026-04-12"],
+  "decision card, held": ["2026-04-12"],
+  "whole page, not held and no_action": ["2026-04-12", "2026-04-12", "2026-04-12", "2026-04-12"],
+  "whole page, not held candidate": ["2026-04-12", "2026-04-12", "2026-04-12", "2026-04-12"],
+};
+
+describe("T4 cross-year: the only difference from the same-year render is the added year", () => {
+  const screens: ReadonlyArray<readonly [string, () => string]> = [
+    ["decision card, not held and no_action", () => cardHtml(noAction(false), "close-not-held")],
+    ["decision card, not held candidate", () => cardHtml(candidateAdd(), "close-not-held")],
+    ["decision card, held", () => cardHtml(heldAdd(), "cost")],
+    ["whole page, not held and no_action", () => pageHtml(noAction(false))],
+    ["whole page, not held candidate", () => pageHtml(candidateAdd())],
+  ];
+
+  for (const [screen, draw] of screens) {
+    it(`${screen}: prints the full year`, () => {
+      const same = atClock(SAME_YEAR_CLOCK, draw);
+      const cross = atClock(NEXT_YEAR_CLOCK, draw);
+      expect(same).not.toContain("資料截至 2026-");
+      expect(cross).toContain("資料截至 2026-");
+      expect(insertedYearDates(same, cross)).toEqual(EXPECTED_DATES[screen]);
+    });
+  }
 });

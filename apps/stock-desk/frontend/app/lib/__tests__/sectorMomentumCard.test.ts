@@ -11,7 +11,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { SectorMomentumCardView } from "../../components/SectorMomentumCard";
 import {
   buildAverageSentence,
@@ -44,6 +44,14 @@ import type {
   SectorRankedItem,
   SectorReasonCode,
 } from "../types";
+import { NEXT_YEAR_CLOCK, SAME_YEAR_CLOCK, atClock, insertedYearDates } from "./crossYearClock";
+
+// Pinned at module level because some renders happen at collection time. Only `Date` is faked.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date(SAME_YEAR_CLOCK));
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 function coverage(overrides: Partial<SectorCoverage> = {}): SectorCoverage {
   return {
@@ -882,6 +890,28 @@ describe("SectorMomentumCardView — 收合態字數 ≤205 字（CEO 字數重�
     const html = render(data);
     const length = collapsedVisibleCharCount(html, CHAR_COUNT_NAMES_TO_STRIP);
     expect(length).toBeLessThanOrEqual(205);
+  });
+});
+
+/* ---------- RC-2619 / RC-2620: year boundary, typical case ---------- */
+
+describe("SectorMomentumCardView — 跨年渲染（資料為 2026 年、時鐘在 2027 年）", () => {
+  it("T4：與同年版的唯一差異是資料截至日期多了 2026-", () => {
+    const draw = () => render(makeResponse());
+    const same = atClock(SAME_YEAR_CLOCK, draw);
+    const cross = atClock(NEXT_YEAR_CLOCK, draw);
+    expect(same).toContain("資料截至 09-19");
+    expect(cross).toContain("資料截至 2026-09-19");
+    expect(insertedYearDates(same, cross)).toEqual(["2026-09-19"]);
+  });
+
+  it("T5：跨年情境超過 CEO 205 字上限（已知超出，待 CEO 決定，不代表核可）", () => {
+    const draw = () => collapsedVisibleCharCount(render(makeResponse()), CHAR_COUNT_NAMES_TO_STRIP);
+    const sameYearLength = atClock(SAME_YEAR_CLOCK, draw);
+    const crossYearLength = atClock(NEXT_YEAR_CLOCK, draw);
+    expect(crossYearLength).toBe(206);
+    expect(crossYearLength).toBe(sameYearLength + 5);
+    expect(crossYearLength).toBeGreaterThan(205);
   });
 });
 
