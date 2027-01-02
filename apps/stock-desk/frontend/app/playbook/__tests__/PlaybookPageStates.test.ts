@@ -272,7 +272,9 @@ describe("the recent settlements block's place (ADR-0051 B17, TB-17)", () => {
     "is still shown in mode %s when settlement is null",
     (mode) => {
       const main = mainOf(render("success", withBlock({ mode, settlement: null })));
-      expect(main).toContain('<section data-testid="recent-settlements"');
+      const gap = main.indexOf("SENTINEL-GAP-LEAD");
+      expect(gap).toBeGreaterThan(-1);
+      expect(main.indexOf('<section data-testid="recent-settlements"')).toBeGreaterThan(gap);
       expect(main).toContain(HEADING);
     },
   );

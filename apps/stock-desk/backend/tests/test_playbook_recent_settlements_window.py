@@ -5,11 +5,15 @@ from __future__ import annotations
 import random
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
+
 from app.playbook.recent_settlements import (
     RECENT_CALENDAR_DAYS,
     RECENT_TRADING_DAYS,
+    build_recent_settlements,
     recent_window,
 )
+from tests.recent_settlement_helpers import judged
 
 NOW = datetime(2026, 12, 30, 4, 0, tzinfo=UTC)
 TODAY = date(2026, 12, 30)
@@ -69,3 +73,51 @@ def test_missing_bars_never_shorten_the_period() -> None:
     for _ in range(300):
         kept = [day for day in full if rng.random() > rng.choice((0.05, 0.3, 0.8))]
         assert FLOOR <= recent_window(kept, now=NOW).start <= complete
+
+
+def _listed(judged_on: date, *, bars: list[date], now: datetime = NOW) -> bool:
+    row = judged(
+        settled_at=f"{judged_on.isoformat()}T02:00:00+00:00",
+        execution_date=judged_on.isoformat(),
+    )
+    block = build_recent_settlements(
+        [row], window=recent_window(bars, now=now), rule_set_confirmed=True
+    )
+    return block.state == "listed"
+
+
+def test_the_twentieth_trading_day_lists_and_the_twenty_first_does_not() -> None:
+    """TB-4 (a): ``sessions[0]`` is the day of judgment."""
+    sessions = sorted(_weekdays(TODAY))[-40:]
+    for later, expected in ((20, True), (21, False)):
+        today = sessions[later]
+        now = datetime(today.year, today.month, today.day, 4, 0, tzinfo=UTC)
+        assert _listed(sessions[0], bars=sessions[: later + 1], now=now) is expected
+
+
+def test_a_long_holiday_does_not_drop_a_row_early() -> None:
+    """TB-4 (b): nine closed days up to today; the 20th bar day is still listed."""
+    bars = _weekdays(TODAY - timedelta(days=9))
+    assert _listed(bars[19], bars=bars)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [slice(0, 1), slice(5, 9), slice(1, 2)],
+    ids=["latest_day", "several_in_the_middle", "one_in_the_middle"],
+)
+def test_each_kind_of_gap_keeps_the_start(missing: slice) -> None:
+    """TB-4 (c); the failed index load is tested through ``/today``."""
+    full = _weekdays(TODAY)[1:]
+    kept = list(full)
+    del kept[missing]
+    assert recent_window(kept, now=NOW).start <= recent_window(full, now=NOW).start
+
+
+def test_a_line_judged_long_after_its_date_is_listed() -> None:
+    """TB-4 (g)."""
+    row = judged(execution_date="2026-06-01", settled_at="2026-12-29T02:00:00+00:00")
+    block = build_recent_settlements(
+        [row], window=recent_window(_weekdays(TODAY), now=NOW), rule_set_confirmed=True
+    )
+    assert [item.execution_date for item in block.rows] == ["2026-06-01"]

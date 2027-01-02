@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from contextlib import closing
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -14,9 +15,10 @@ import pytest
 from app.api.playbook import _settlement_response
 from app.playbook import wording as w
 from app.playbook.models import SettledLine, SettlementResult
+from app.playbook.service import PlaybookService
 from app.playbook.store import PlaybookStore
 from tests.prb_ruling import later_ruling
-from tests.recent_settlement_helpers import forbidden_in, freeze_clock, log_row
+from tests.recent_settlement_helpers import forbidden_in, freeze_clock, judged, log_row
 from tests.same_day_helpers import WEDNESDAY, Desk, buy_line, hold, log_like_before_n172a
 from tests.seam_helpers import clocked_desk, serving
 
@@ -226,3 +228,153 @@ def test_an_exit_sell_judged_missed_is_said_logged_and_breaks_nothing(
     others = response((1, buy), (3, stop))
     assert [mixed.settled[0], mixed.settled[2]] == others.settled
     assert mixed.warnings == others.warnings == ["摘要"]
+
+
+def _dump(db: Path, *, schema_only: bool = False) -> list[str]:
+    with closing(sqlite3.connect(db)) as conn:
+        if schema_only:
+            query = "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
+            return [repr(row) for row in conn.execute(query)]
+        return list(conn.iterdump())
+
+
+@pytest.mark.parametrize("seed", [True, False])
+def test_the_new_path_is_exactly_one_select_and_keeps_the_schema(
+    db: Path, seed: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TB-2: everything the new method runs, on both paths, and where it runs."""
+    desk = _desk(db, seed=seed)
+    if seed:
+        _pending_four(desk)
+    schema = _dump(db, schema_only=True)
+    events: list[str] = []
+    connect = PlaybookStore._connect
+    commit = PlaybookStore.commit_evaluation
+    recent = PlaybookService._recent_settlements
+
+    def traced(self: PlaybookStore) -> sqlite3.Connection:
+        conn = connect(self)
+        conn.set_trace_callback(events.append)
+        return conn
+
+    def committed(self: PlaybookStore, *args: Any, **kwargs: Any) -> Any:
+        result = commit(self, *args, **kwargs)
+        events.append("<committed>")
+        return result
+
+    def marked(self: PlaybookService, *args: Any, **kwargs: Any) -> Any:
+        events.append("<recent>")
+        result = recent(self, *args, **kwargs)
+        events.append("</recent>")
+        return result
+
+    monkeypatch.setattr(PlaybookStore, "_connect", traced)
+    monkeypatch.setattr(PlaybookStore, "commit_evaluation", committed)
+    monkeypatch.setattr(PlaybookService, "_recent_settlements", marked)
+    _today(desk)
+
+    assert events.count("<recent>") == 1
+    start, end = events.index("<recent>"), events.index("</recent>")
+    (statement,) = events[start + 1 : end]
+    assert statement.startswith("SELECT ") and "AS twin" in statement
+    if seed:
+        done = events.index("<committed>")
+        assert events[done - 1] == "COMMIT" and done < start
+    else:
+        assert "<committed>" not in events
+    assert _dump(db, schema_only=True) == schema
+
+
+@pytest.mark.parametrize("failure", ["no_rows", "read_failed"])
+def test_an_unconfirmed_rule_set_says_so_without_rows_too(
+    db: Path, failure: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TB-7: the empty and the failed case carry the same statement, and write nothing."""
+    desk = _desk(db, seed=False)
+    desk.store.ensure_batches(["2330"], batches_per_target=3)
+    log_row(db, settled=0, status="pending", settled_at=None, settled_open_price=None)
+    if failure == "read_failed":
+
+        def broken(self: PlaybookStore) -> list[Any]:
+            raise sqlite3.OperationalError("broken")
+
+        monkeypatch.setattr(PlaybookStore, "read_judged_directives", broken)
+    before = _dump(db)
+    body = _today(desk)
+    block = body["recent_settlements"]
+    assert block["state"] == ("empty" if failure == "no_rows" else "unavailable")
+    assert w.RECENT_SETTLEMENTS_RULES_UNCONFIRMED_NOTE in block["notes"]
+    assert block["rule_set_confirmed"] is False and body["settlement"] is None
+    assert _dump(db) == before
+
+
+def test_a_failed_index_load_does_not_shorten_the_period(db: Path) -> None:
+    """TB-4 (c): the benchmark has no bars at all."""
+    desk = _desk(db)
+    full = _today(desk)["recent_settlements"]["window_start"]
+    desk.index.bars.clear()
+    assert _today(desk)["recent_settlements"]["window_start"] <= full
+
+
+def test_just_after_taipei_midnight_a_fresh_judgment_is_listed(
+    db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TB-4 (f): 00:30 in Taipei on 08-13 is still 08-12 in UTC."""
+    freeze_clock(monkeypatch, datetime(2026, 8, 12, 16, 30, tzinfo=UTC))
+    desk = _desk(db)
+    _pending_four(desk)
+    block = _today(desk)["recent_settlements"]
+    assert block["window_end"] == "2026-08-13"
+    assert [row["settled_on"] for row in block["rows"]] == ["2026-08-13"] * 4
+
+
+def test_a_bad_required_field_leaves_the_rest_of_the_page(
+    db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TB-9: only the block changes."""
+    desk = _desk(db)
+    _today(desk)
+    healthy = _without_clock(_today(desk))
+    # Injected into the new read only: a bad row in the log is seen by other reads too.
+    monkeypatch.setattr(PlaybookStore, "read_judged_directives", lambda self: [judged(symbol="")])
+    body = _without_clock(_today(desk))
+    assert body.pop("recent_settlements")["state"] == "unavailable"
+    healthy.pop("recent_settlements")
+    assert body == healthy
+
+
+def test_post_settle_carries_result_text(db: Path) -> None:
+    """TB-15: over HTTP, the same sentences ``/today`` sends for the same lines."""
+    desk = _desk(db)
+    _pending_four(desk)
+    with serving(desk) as client:
+        body = client.post("/api/playbook/settle").json()
+    assert "recent_settlements" not in body
+    price = "判定用的開盤價 100.00｜上列股數是指令股數"
+    executed = f"帳冊判定成交｜{price}；不代表券商成交，也不代表帳冊股數一定有變動。"
+    missed = f"帳冊判定未成交（MISSED）｜{price}"
+    assert [line["result_text"] for line in body["settled"]] == [
+        executed,
+        missed,
+        executed,
+        missed,
+    ]
+
+
+def test_the_pointing_sentence_holds_when_the_block_is_unavailable(
+    db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TB-16: the block the settlement summary names is on the page, under that name."""
+    desk = _desk(db)
+    _pending_four(desk)
+
+    def broken(self: PlaybookStore) -> list[Any]:
+        raise sqlite3.OperationalError("broken")
+
+    monkeypatch.setattr(PlaybookStore, "read_judged_directives", broken)
+    body = _today(desk)
+    block = body["recent_settlements"]
+    assert block["state"] == "unavailable" and block["heading"] == "近期帳冊判定紀錄"
+    named = [s for s in body["settlement"]["warnings"] if "「近期帳冊判定紀錄」" in s]
+    assert len(named) == 1
+    assert forbidden_in(named) == []

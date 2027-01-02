@@ -124,6 +124,8 @@ _FORBIDDEN = (
     *get_args(RecentSettlementKind),
     *RecentSettlementRow.model_fields,
     *RecentSettlementsBlock.model_fields,
+    # Names only the settlement response and the row read carry (D74: ``missed``).
+    *("missed", "executed", "result_text", "settled_at", "batch_status"),
 )
 
 

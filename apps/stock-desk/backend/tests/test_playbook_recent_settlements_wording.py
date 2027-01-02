@@ -13,6 +13,7 @@ from app.playbook import wording
 from app.playbook.engine import settle_directive
 from app.playbook.models import RecentSettlementKind
 from tests.prb_ruling import STANDING, STANDING_1, appendix, later_ruling
+from tests.recent_settlement_helpers import forbidden_in
 from tests.same_day_helpers import hold
 from tests.seam_helpers import clocked_desk
 
@@ -154,3 +155,63 @@ def test_the_engine_never_judges_an_exit_sell_missed(tmp_path: Path) -> None:
 )
 def test_the_three_sentences_name_the_block(name: str) -> None:
     assert f"請看排程台頁面的「{wording.RECENT_SETTLEMENTS_HEADING}」" in getattr(wording, name)
+
+
+@pytest.mark.parametrize(
+    ("changes", "batch", "action", "rule", "status", "price", "settled"),
+    [
+        ({"rule_id": "S2", "action": "sell", "batch_no": None}, "整檔", "賣出", "S2 整檔停損",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "S2", "action": "sell"}, "第 2 批", "賣出", "S2 整檔停損",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"batch_no": None}, "沒有批次編號", "買進", "R1 排程日進場",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "S1", "action": "sell"}, "第 2 批", "賣出", "S1 單批停損",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "P1", "action": "sell"}, "第 2 批", "賣出", "P1 停利",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "P2", "action": "sell"}, "第 2 批", "賣出", "P2 停利（含移動停利）",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "P3", "action": "sell"}, "第 2 批", "賣出", "P3 過熱減碼",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"rule_id": "X9"}, "第 2 批", "買進", "規則名稱無法辨識",
+         "帳冊判定成交", "612.00", "2026-12-23"),
+        ({"status": "missed"}, "第 2 批", "買進", "R1 排程日進場",
+         "帳冊判定未成交（MISSED）", "612.00", "2026-12-23"),
+        ({"open_price": None}, "第 2 批", "買進", "R1 排程日進場",
+         "帳冊判定成交", "沒有可用的紀錄", "2026-12-23"),
+        ({"settled_on": None}, "第 2 批", "買進", "R1 排程日進場",
+         "帳冊判定成交", "612.00", "沒有可用的紀錄"),
+    ],
+)  # fmt: skip
+def test_each_label_in_the_whole_field_line(
+    changes: dict[str, Any],
+    batch: str,
+    action: str,
+    rule: str,
+    status: str,
+    price: str,
+    settled: str,
+) -> None:
+    """RC-2495: the labels of appendix section 5, compared as whole lines."""
+    assert _line(**changes) == (
+        f"2330｜{batch}｜{action}｜{rule}｜指令股數 1,000 股｜預定執行日 2026-12-22｜"
+        f"{status}｜判定用的開盤價 {price}｜帳冊判定日期（台北）{settled}"
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["SETTLEMENT_SUMMARY", "SETTLEMENT_SUMMARY_NONE_JUDGED", "SETTLEMENT_NOTHING_PENDING"]
+)
+def test_the_settlement_sentences_as_rendered_carry_no_forbidden_wording(name: str) -> None:
+    rendered = getattr(wording, name).format(executed=1, missed=2, pending=3)
+    assert forbidden_in([rendered]) == []
+
+
+def test_the_scan_is_case_sensitive_and_passes_only_the_whole_second_note() -> None:
+    """D74: the field name ``missed``／「MISSED」, and 「恢復加碼」."""
+    assert forbidden_in(["帳冊判定未成交（MISSED）"]) == []
+    assert forbidden_in(["missed"]) == [("missed", "missed")]
+    allowed = appendix("**常駐 2**")
+    assert forbidden_in([allowed]) == []
+    assert forbidden_in([allowed + "。"]) == [("恢復加碼", allowed + "。")]
