@@ -1,6 +1,6 @@
 # 派工單：`execution_date` 損壞使整個 `/today` 失敗——第 1、2 題（RC-2623）
 
-- 狀態：running
+- 狀態：done（2027-01-03；第 1 題：正常寫入、升級、還原三條路徑都沒有已知途徑（還原是人工整檔複製，操作失誤造成的整庫損毀無法由程式排除）；重現：已結算成交買單日期損壞時產品線 `/today` 回 200、PR-1 回 500，且 PR-1 是結算寫入之後才失敗；第 2 題：產品線與 PR-1 的讀取點清單；`work/reviews/2027-01-03-execution_date損壞第一二題-dev-lead.md`）
 - 承辦 agent：dev-lead（唯讀調查；重現用的腳本與測試只放 scratch，不進任何分支、不 commit）
 - 分支／工作位置：讀 `product/stock-desk` 目前 HEAD（主目錄）與 PR-1 `feat/adr0049-stage1` @ `f2bb3427`（worktree `.claude/worktrees/agent-ae070499455a2cd91`）
 - 預算上限：輸出約 14k
