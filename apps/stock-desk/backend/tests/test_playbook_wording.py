@@ -436,12 +436,22 @@ def test_a_priced_line_still_carries_the_r17_note(directive: Directive) -> None:
 
 
 def test_the_settlement_summary_states_the_rule_and_no_date() -> None:
-    """RC-1730-A: judged per line on its own 預定執行日 open; no date (RC-1733)."""
+    """RC-2491 R1: judged per line on its own 預定執行日 open; no date (RC-1733)."""
     summary = wording.SETTLEMENT_SUMMARY.format(executed=1, missed=2, pending=3)
-    assert "各筆指令依其預定執行日的開盤價判定，成交 1 筆、未成交（MISSED）2 筆；" in summary
+    assert (
+        "各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）："
+        "帳冊判定成交 1 筆、帳冊判定未成交（MISSED）2 筆；"
+    ) in summary
     assert "本次結算範圍內另有未結算 3 筆，預定執行日在範圍之外的指令不計入；" in summary
     assert re.search(r"\d{4}-\d{2}-\d{2}", summary) is None
-    assert summary.endswith("實際成交結果以你的券商回報為準。")
+    assert summary.count("實際成交結果以你的券商回報為準。") == 1
+    assert summary == (
+        "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全"
+        "部出清的賣出）：帳冊判定成交 1 筆、帳冊判定未成交（MISSED）"
+        "2 筆；本次結算範圍內另有未結算 3 筆，預定執行日在範圍之外的指令"
+        "不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近"
+        "期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。"
+    )
 
 
 def test_the_rebalance_line_says_the_execution_fields_do_not_apply() -> None:
