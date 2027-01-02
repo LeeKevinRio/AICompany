@@ -23,6 +23,7 @@ import { ExitTriggerButton } from "./ExitTriggerButton";
 import { ModeStatusBar } from "./ModeStatusBar";
 import { PendingExitBlock } from "./PendingExitBlock";
 import { PositionSnapshotTable } from "./PositionSnapshotTable";
+import { RecentSettlementsBlock } from "./RecentSettlementsBlock";
 import { RuleSetConfirmPanel } from "./RuleSetConfirmPanel";
 import { SettlementPanel } from "./SettlementPanel";
 import { useEmergencyExitFlow } from "./useEmergencyExitFlow";
@@ -228,6 +229,8 @@ export default function PlaybookPage() {
               asOf={data.as_of}
             />
             <SettlementPanel settlement={data.settlement} />
+            {/* ADR-0051: right after the settlement block, every mode, `settlement` null included. */}
+            <RecentSettlementsBlock block={data.recent_settlements} />
           </>
         )}
       </main>

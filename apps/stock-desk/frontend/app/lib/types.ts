@@ -1751,6 +1751,10 @@ export interface PlaybookSettledLine {
   status: string;
   open_price: string;
   directive: PlaybookDirective;
+  //: ADR-0051 Decision 11: the outcome in words, rendered verbatim after `line`.
+  //: Optional only because an older backend does not send it — then nothing is
+  //: rendered and nothing is written in its place.
+  result_text?: string;
 }
 
 /** Backend `UnsettledLineResponse` (app/api/playbook.py). */
@@ -1850,6 +1854,59 @@ export interface PlaybookCashFloorGapNotice {
   footnotes: string[];
 }
 
+/** Backend `RecentSettlementKind` (app/playbook/models.py). Never shown on screen. */
+export type PlaybookRecentSettlementKind =
+  | "buy_recorded"
+  | "buy_missed"
+  | "buy_no_batch_number"
+  | "buy_batch_not_found"
+  | "buy_not_opened"
+  | "buy_multiple_fills"
+  | "buy_missed_no_batch"
+  | "stop_sell_executed"
+  | "s2_moved"
+  | "s2_nothing_moved"
+  | "s2_no_move_record"
+  | "profit_sell_executed"
+  | "profit_sell_missed"
+  | "unclassified";
+
+/**
+ * Backend `RecentSettlementRow` (app/playbook/models.py, ADR-0051). The client
+ * renders `text` and `notes` verbatim and builds nothing from the other fields.
+ */
+export interface PlaybookRecentSettlementRow {
+  directive_id: number;
+  symbol: string;
+  batch_no: number | null;
+  action: "buy" | "sell";
+  rule_id: string;
+  //: Ordered shares, never the shares the book moved.
+  shares: number;
+  execution_date: string;
+  status: "executed" | "missed";
+  open_price: string | null;
+  settled_on: string | null;
+  kind: PlaybookRecentSettlementKind;
+  text: string;
+  notes: string[];
+}
+
+/** Backend `RecentSettlementsBlock` — `TodayResponse.recent_settlements`. */
+export interface PlaybookRecentSettlementsBlock {
+  state: "listed" | "empty" | "unavailable";
+  rule_set_confirmed: boolean;
+  window_start: string;
+  window_end: string;
+  window_degraded: boolean;
+  heading: string;
+  notes: string[];
+  rows: PlaybookRecentSettlementRow[];
+  //: Set only when `undated_rows` is not empty.
+  undated_note: string | null;
+  undated_rows: PlaybookRecentSettlementRow[];
+}
+
 /** Backend `TodayResponse` (app/api/playbook.py) — `GET /api/playbook/today`. */
 export interface PlaybookTodayResponse {
   data_date: string;
@@ -1898,6 +1955,9 @@ export interface PlaybookTodayResponse {
   //: Cash-floor gap disclosure (風控 RC-2287), rendered verbatim. The backend
   //: always sends it; optional only because an older backend does not.
   cash_floor_gap_notice?: PlaybookCashFloorGapNotice;
+  //: ADR-0051: recently judged lines, on every `/today`. The backend always
+  //: sends it; optional only because an older backend does not.
+  recent_settlements?: PlaybookRecentSettlementsBlock;
   as_of: string;
   //: ADR-0035 補充四 2.2(a)/(d) (切面): three in-flight lists, each in a field of
   //: its own and never mixed into `directives` or each other (ADR-0034 補充一

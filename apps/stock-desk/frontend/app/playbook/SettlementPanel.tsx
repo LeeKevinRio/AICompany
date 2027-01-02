@@ -7,7 +7,9 @@ import type { PlaybookSettlementResponse } from "../lib/types";
  * its last entry (`app/playbook/service.py::settle_pending`, verified) — this
  * component renders that list as-is, never recomputing a summary sentence of
  * its own. `settled`/`unsettled` line strings are `wording.directive_line`
- * output too (same as the ledger).
+ * output too (same as the ledger). Each settled line carries the backend's
+ * `result_text` (ADR-0051) in a paragraph of its own; without the field (older
+ * backend) nothing is added.
  */
 export function SettlementPanel({ settlement }: { settlement: PlaybookSettlementResponse | null }) {
   if (settlement === null) return null;
@@ -23,9 +25,12 @@ export function SettlementPanel({ settlement }: { settlement: PlaybookSettlement
         ))}
 
         {settlement.settled.length > 0 && (
-          <ul className="mt-3 space-y-1 text-xs text-neutral-400">
+          <ul className="mt-3 space-y-2 text-xs text-neutral-400">
             {settlement.settled.map((item) => (
-              <li key={item.directive_id}>{item.line}</li>
+              <li key={item.directive_id} className="break-words">
+                {item.line}
+                {item.result_text && <p className="mt-1 text-sm text-neutral-200">{item.result_text}</p>}
+              </li>
             ))}
           </ul>
         )}

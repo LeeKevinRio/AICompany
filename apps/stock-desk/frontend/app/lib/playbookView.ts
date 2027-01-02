@@ -195,12 +195,12 @@ export function splitDirectiveLine(line: string): string[] {
 /* --- 執行狀態徽章 ----------------------------------------------------------- */
 
 /**
- * `pending`/`executed`/`missed` -> the exact vocabulary the backend already
- * uses in its own rendered sentences for this status
- * (`wording.SETTLEMENT_SUMMARY`: "成交 N 筆、未成交（MISSED）N 筆、未結算 N
- * 筆"; `wording.SETTLEMENT_NO_OPEN_PRICE`: "…維持待結算狀態") — mirrored here
- * as a per-directive badge label since no directive-level field carries a
- * pre-rendered status word of its own (`Directive.status` is the raw enum).
+ * `pending`/`executed`/`missed` -> a short per-directive badge label, since no
+ * directive-level field carries a pre-rendered status word of its own
+ * (`Directive.status` is the raw enum). The backend's settlement sentences
+ * state outcomes as the book's own judgement (`wording.JUDGED_STATUS_LABELS`:
+ * "帳冊判定成交", "帳冊判定未成交（MISSED）"; RC-2491); a line with no opening
+ * price stays "維持待結算狀態" (`wording.SETTLEMENT_NO_OPEN_PRICE`).
  */
 const DIRECTIVE_STATUS_LABELS: Record<PlaybookDirectiveStatus, string> = {
   pending: "待結算",
