@@ -42,6 +42,7 @@ GUARDED_MODULES = (
     # ``store`` import it -- ``reachable_app_modules`` follows the edge.
     "app.playbook.wording",
     "app.playbook.price_fields",
+    "app.playbook.recent_settlements",
 )
 
 #: The router is checked on its **direct** imports only. It reaches the advice
