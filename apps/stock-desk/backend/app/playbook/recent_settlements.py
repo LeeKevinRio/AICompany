@@ -10,13 +10,19 @@ count is derived, no line is re-judged, nothing is written back.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Literal, NamedTuple, get_args
 from zoneinfo import ZoneInfo
 
-from app.playbook.models import BatchStatus, RecentSettlementKind
+from app.playbook import wording
+from app.playbook.models import (
+    BatchStatus,
+    RecentSettlementKind,
+    RecentSettlementRow,
+    RecentSettlementsBlock,
+)
 from app.playbook.store import S2_FILL_ENTRY, JudgedDirectiveRow, S2FillEntry
 
 TAIPEI = ZoneInfo("Asia/Taipei")
@@ -187,3 +193,114 @@ def _classify_buy(line: JudgedLine) -> RecentSettlementKind:
     if line.batch_status in ("planned", "skipped"):
         return "buy_not_opened"
     return "buy_multiple_fills" if line.executed_buys >= 2 else "buy_recorded"
+
+
+def _row(line: JudgedLine) -> RecentSettlementRow:
+    """``line`` as listed; its notes are the kind's, then no date, then no price (RC-2493)."""
+    kind = classify(line)
+    notes = [wording.RECENT_SETTLEMENT_KIND_NOTES[kind]]
+    if line.settled_on is None:
+        notes.append(wording.RECENT_SETTLEMENT_NO_DATE_NOTE)
+    if line.open_price is None:
+        notes.append(wording.RECENT_SETTLEMENT_NO_PRICE_NOTE)
+    return RecentSettlementRow(
+        directive_id=line.directive_id,
+        symbol=line.symbol,
+        batch_no=line.batch_no,
+        action=line.action,
+        rule_id=line.rule_id,
+        shares=line.shares,
+        execution_date=line.execution_date.isoformat(),
+        status=line.status,
+        open_price=None if line.open_price is None else str(line.open_price),
+        settled_on=None if line.settled_on is None else line.settled_on.isoformat(),
+        kind=kind,
+        text=wording.recent_settlement_line(
+            symbol=line.symbol,
+            batch_no=line.batch_no,
+            action=line.action,
+            rule_id=line.rule_id,
+            shares=line.shares,
+            execution_date=line.execution_date,
+            status=line.status,
+            open_price=line.open_price,
+            settled_on=line.settled_on,
+        ),
+        notes=notes,
+    )
+
+
+def build_recent_settlements(
+    judged: Iterable[JudgedDirectiveRow], *, window: RecentWindow, rule_set_confirmed: bool
+) -> RecentSettlementsBlock:
+    """The block for ``judged``; raises on a row :func:`parse_judged` refuses (B14)."""
+    dated: list[tuple[datetime, JudgedLine]] = []
+    undated: list[JudgedLine] = []
+    for raw in judged:
+        line = parse_judged(raw)
+        if line.settled_at is None:
+            undated.append(line)
+        elif line.settled_at.date() >= window.start:
+            dated.append((line.settled_at, line))
+    dated.sort(key=lambda item: (item[0], item[1].directive_id), reverse=True)
+    undated.sort(key=lambda line: line.directive_id, reverse=True)
+    return _block(
+        "listed" if dated or undated else "empty",
+        rows=[_row(line) for _, line in dated],
+        undated_rows=[_row(line) for line in undated],
+        window=window,
+        rule_set_confirmed=rule_set_confirmed,
+    )
+
+
+def unavailable_recent_settlements(
+    *, window: RecentWindow, rule_set_confirmed: bool
+) -> RecentSettlementsBlock:
+    """The block when the log could not be read: it says so, never that there is nothing."""
+    return _block(
+        "unavailable",
+        rows=[],
+        undated_rows=[],
+        window=window,
+        rule_set_confirmed=rule_set_confirmed,
+    )
+
+
+def _block(
+    state: Literal["listed", "empty", "unavailable"],
+    *,
+    rows: Sequence[RecentSettlementRow],
+    undated_rows: Sequence[RecentSettlementRow],
+    window: RecentWindow,
+    rule_set_confirmed: bool,
+) -> RecentSettlementsBlock:
+    """The block with its notes in the order of RC-2493."""
+    start, end = window.start.isoformat(), window.end.isoformat()
+    notes: list[str] = []
+    if state == "unavailable":
+        notes.append(wording.RECENT_SETTLEMENTS_UNAVAILABLE_NOTE)
+    if not rule_set_confirmed:
+        notes.append(wording.RECENT_SETTLEMENTS_RULES_UNCONFIRMED_NOTE)
+    if state != "unavailable":
+        notes.append(
+            wording.RECENT_SETTLEMENTS_PERIOD_NOTE.format(window_start=start, window_end=end)
+        )
+    if state == "empty":
+        notes.append(wording.RECENT_SETTLEMENTS_EMPTY_NOTE)
+    elif undated_rows and not rows:
+        notes.append(wording.RECENT_SETTLEMENTS_ONLY_UNDATED_NOTE)
+    notes.extend(wording.RECENT_SETTLEMENTS_STANDING_NOTES)
+    if any(row.kind == "buy_recorded" for row in (*rows, *undated_rows)):
+        notes.append(wording.RECENT_SETTLEMENTS_RECORDED_BUY_NOTE)
+    return RecentSettlementsBlock(
+        state=state,
+        rule_set_confirmed=rule_set_confirmed,
+        window_start=start,
+        window_end=end,
+        window_degraded=window.degraded,
+        heading=wording.RECENT_SETTLEMENTS_HEADING,
+        notes=notes,
+        rows=list(rows),
+        undated_note=wording.RECENT_SETTLEMENTS_UNDATED_NOTE if undated_rows else None,
+        undated_rows=list(undated_rows),
+    )

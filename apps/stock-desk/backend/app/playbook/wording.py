@@ -37,6 +37,7 @@ from app.playbook.models import (
     CashFloorReason,
     CashFloorState,
     Directive,
+    DirectiveStatus,
     Mode,
     RecentSettlementKind,
     ReservedBuy,
@@ -2217,7 +2218,7 @@ RECENT_SETTLEMENT_UNKNOWN_RULE = "規則名稱無法辨識"
 RECENT_SETTLEMENT_NO_RECORD = "沒有可用的紀錄"
 #: The words for an outcome wherever one is stated, so the recent list and the
 #: settlement block cannot disagree (Decision 11, TB-15).
-JUDGED_STATUS_LABELS: dict[Literal["executed", "missed"], str] = {
+JUDGED_STATUS_LABELS: dict[DirectiveStatus, str] = {
     "executed": "帳冊判定成交",
     "missed": "帳冊判定未成交（MISSED）",
 }
@@ -2279,9 +2280,7 @@ def recent_settlement_line(
     )
 
 
-def settled_result_text(
-    *, status: Literal["executed", "missed"], is_exit_sell: bool, open_price: Decimal
-) -> str:
+def settled_result_text(*, status: DirectiveStatus, is_exit_sell: bool, open_price: Decimal) -> str:
     """What the book made of one settled line, on shares stated as ordered ones."""
     if is_exit_sell:
         template = (

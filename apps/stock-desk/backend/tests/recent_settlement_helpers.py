@@ -3,11 +3,23 @@
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
+from datetime import datetime, tzinfo
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
+import pytest
+
+from app.playbook import service as service_module
+from app.playbook import store as store_module
+from app.playbook.models import (
+    RecentSettlementKind,
+    RecentSettlementRow,
+    RecentSettlementsBlock,
+)
 from app.playbook.store import JudgedDirectiveRow
+from tests.prb_ruling import appendix
 
 #: A buy judged executed and booked; 2026-12-22 17:30 UTC is 12-23 in Taipei.
 RECORDED_BUY = JudgedDirectiveRow(
@@ -90,3 +102,46 @@ def log_row(db_path: Path, **changes: Any) -> int:
         )
     assert cursor.lastrowid is not None
     return cursor.lastrowid
+
+
+def shown(block: RecentSettlementsBlock) -> list[str]:
+    """Every string of ``block`` the page renders, in its order."""
+    texts = [block.heading, *block.notes]
+    for row in block.rows:
+        texts += [row.text, *row.notes]
+    if block.undated_note is not None:
+        texts.append(block.undated_note)
+    for row in block.undated_rows:
+        texts += [row.text, *row.notes]
+    return texts
+
+
+#: RC-2495's scan, case-sensitive: the field name ``missed`` is not 「MISSED」.
+_FORBIDDEN = (
+    *("None", "null", "EMERGENCY", "RC-", "—", "交易日數", "個交易日", "成交日", "成交價"),
+    *("已修正", "已解決", "放心", "保證", "一定會", "沒有風險", "不影響"),
+    *("已減少股數", "已扣現金", "部位快照", "全部賣完", "所有結果", "都列在"),
+    *get_args(RecentSettlementKind),
+    *RecentSettlementRow.model_fields,
+    *RecentSettlementsBlock.model_fields,
+)
+
+
+def forbidden_in(texts: Iterable[str]) -> list[tuple[str, str]]:
+    """Every (word, text) breach; 「恢復加碼」 passes only as the whole standing note 2."""
+    texts = list(texts)
+    found = [(word, text) for text in texts for word in _FORBIDDEN if word in text]
+    allowed = appendix("**常駐 2**")
+    return found + [("恢復加碼", text) for text in texts if "恢復加碼" in text and text != allowed]
+
+
+def freeze_clock(monkeypatch: pytest.MonkeyPatch, moment: datetime) -> None:
+    """Pin "now" in the service (the block's clock) and the store (``settled_at``)."""
+
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> datetime:  # type: ignore[override]
+            return moment if tz is None else moment.astimezone(tz)
+
+    monkeypatch.setattr(service_module, "datetime", Frozen)
+    monkeypatch.setattr(store_module, "datetime", Frozen)
