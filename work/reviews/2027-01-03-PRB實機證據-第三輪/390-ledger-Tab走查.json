@@ -1,0 +1,371 @@
+{
+ "overflow": {
+  "innerWidth": 390,
+  "docScrollWidth": 390,
+  "bodyScrollWidth": 390,
+  "beyondViewport": [],
+  "scrollContainers": [
+   {
+    "tag": "DIV",
+    "cls": "@container mt-3 overflow-x-auto rounded-md border border-neutral-800",
+    "sw": 640,
+    "cw": 356,
+    "tabindex": null
+   }
+  ]
+ },
+ "interactiveInRecent": 0,
+ "end": "press 12: focus left the page (body)",
+ "walk": [
+  {
+   "n": 1,
+   "id": "1",
+   "tag": "a",
+   "role": "link",
+   "name": "stock-desk",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "auto 1px rgb(16, 16, 16)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.97 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "y": 12,
+   "w": 358,
+   "h": 28,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.97 0 none)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.97 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 2,
+   "id": "2",
+   "tag": "a",
+   "role": "link",
+   "name": "總覽",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "solid 2px oklch(0.746 0.16 232.661)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "y": 48,
+   "w": 28,
+   "h": 40,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.708 0 none)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 3,
+   "id": "3",
+   "tag": "a",
+   "role": "link",
+   "name": "排程台",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "solid 2px oklch(0.746 0.16 232.661)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.97 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "y": 48,
+   "w": 42,
+   "h": 40,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.97 0 none)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.97 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 4,
+   "id": "4",
+   "tag": "a",
+   "role": "link",
+   "name": "庫存",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "solid 2px oklch(0.746 0.16 232.661)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "y": 48,
+   "w": 28,
+   "h": 40,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.708 0 none)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 5,
+   "id": "5",
+   "tag": "a",
+   "role": "link",
+   "name": "回測",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "solid 2px oklch(0.746 0.16 232.661)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "y": 48,
+   "w": 28,
+   "h": 40,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.708 0 none)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 6,
+   "id": "6",
+   "tag": "a",
+   "role": "link",
+   "name": "設定",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "solid 2px oklch(0.746 0.16 232.661)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "y": 48,
+   "w": 28,
+   "h": 40,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.708 0 none)",
+    "boxShadow": "none",
+    "border": "0px rgba(0, 0, 0, 0)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "oklch(0.708 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 7,
+   "id": "7",
+   "tag": "input",
+   "role": "combobox",
+   "name": "代號或公司名稱，如 2330 / 台積電",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "auto 1px rgb(16, 16, 16)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.371 0 none)",
+    "bg": "oklch(0.205 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "y": 100,
+   "w": 128,
+   "h": 30,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.97 0 none)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.371 0 none)",
+    "bg": "oklch(0.205 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.97 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 8,
+   "id": "8",
+   "tag": "button",
+   "role": "button",
+   "name": "查詢",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "auto 1px rgb(16, 16, 16)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.205 0 none)",
+    "bg": "oklch(0.97 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.205 0 none)"
+   },
+   "y": 101,
+   "w": 48,
+   "h": 28,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.205 0 none)",
+    "boxShadow": "none",
+    "border": "0px oklch(0.205 0 none)",
+    "bg": "oklch(0.97 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.205 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 9,
+   "id": "9",
+   "tag": "button",
+   "role": "button",
+   "name": "全部出清",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "auto 1px rgb(16, 16, 16)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.439 0 none)",
+    "bg": "oklch(0.205 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.922 0 none)"
+   },
+   "y": 155,
+   "w": 82,
+   "h": 34,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px oklch(0.922 0 none)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.439 0 none)",
+    "bg": "oklch(0.205 0 none)",
+    "textDecoration": "none",
+    "color": "oklch(0.922 0 none)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 10,
+   "id": "10",
+   "tag": "div",
+   "role": "(無)",
+   "name": "部位快照 標的 批次序號 批次成本 現價 盈虧% 波段最高收盤 2317 第 1 批 NT$100.00 NT$100.",
+   "focusVisibleMatches": true,
+   "focused": {
+    "outline": "auto 1px rgb(16, 16, 16)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.269 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "rgb(237, 237, 237)"
+   },
+   "y": 2952,
+   "w": 358,
+   "h": 371,
+   "inViewport": true,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px rgb(237, 237, 237)",
+    "boxShadow": "none",
+    "border": "1px oklch(0.269 0 none)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "rgb(237, 237, 237)"
+   },
+   "changedOnFocus": [
+    "outline"
+   ]
+  },
+  {
+   "n": 11,
+   "id": "11",
+   "tag": "nextjs-portal",
+   "role": "(無)",
+   "name": "",
+   "focusVisibleMatches": false,
+   "focused": {
+    "outline": "none 3px rgb(117, 117, 117)",
+    "boxShadow": "none",
+    "border": "0px rgb(117, 117, 117)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "rgb(117, 117, 117)"
+   },
+   "y": 0,
+   "w": 0,
+   "h": 0,
+   "inViewport": false,
+   "inRecent": false,
+   "blurred": {
+    "outline": "none 3px rgb(117, 117, 117)",
+    "boxShadow": "none",
+    "border": "0px rgb(117, 117, 117)",
+    "bg": "rgba(0, 0, 0, 0)",
+    "textDecoration": "none",
+    "color": "rgb(117, 117, 117)"
+   },
+   "changedOnFocus": []
+  }
+ ]
+}

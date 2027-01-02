@@ -1,0 +1,31 @@
+
+> stock-desk-frontend@0.1.0 dev
+> next dev --webpack --port 3000
+
+▲ Next.js 16.4.6 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://192.0.2.2:3000
+✓ Ready in 306ms
+✓ Running next.config.ts took 47ms
+
+○ Compiling /playbook/page ...
+ GET /playbook 200 in 427ms (next.js: 210ms, application-code: 218ms)
+ GET /playbook 200 in 29ms (next.js: 1.0ms, application-code: 28ms)
+ GET /playbook 200 in 33ms (next.js: 1.1ms, application-code: 32ms)
+ GET /playbook 200 in 27ms (next.js: 0.9ms, application-code: 26ms)
+ GET /playbook 200 in 29ms (next.js: 1.2ms, application-code: 28ms)
+ GET /playbook 200 in 31ms (next.js: 1.2ms, application-code: 30ms)
+ GET /playbook 200 in 37ms (next.js: 1.1ms, application-code: 36ms)
+ GET /playbook 200 in 35ms (next.js: 1.0ms, application-code: 34ms)
+ GET /playbook 200 in 36ms (next.js: 1.5ms, application-code: 34ms)
+ GET /playbook 200 in 33ms (next.js: 1.3ms, application-code: 32ms)
+ GET /playbook 200 in 34ms (next.js: 1.5ms, application-code: 33ms)
+ GET /playbook 200 in 32ms (next.js: 0.8ms, application-code: 31ms)
+ GET /playbook 200 in 31ms (next.js: 1.2ms, application-code: 30ms)
+ GET /playbook 200 in 33ms (next.js: 0.9ms, application-code: 32ms)
+ GET /playbook 200 in 40ms (next.js: 1.3ms, application-code: 39ms)
+ GET /playbook 200 in 33ms (next.js: 1.4ms, application-code: 31ms)
+ GET /playbook 200 in 31ms (next.js: 0.8ms, application-code: 30ms)
+ GET /playbook 200 in 35ms (next.js: 1.2ms, application-code: 34ms)
+ GET /playbook 200 in 39ms (next.js: 1.3ms, application-code: 37ms)
+[?25h

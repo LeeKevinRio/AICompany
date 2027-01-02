@@ -1,0 +1,30 @@
+{
+  "header": {
+    "commit": "90099a6fa4d2489802ec3ef5ff7cb2fbc5bf8309",
+    "baseUrl": "http://localhost:3000/playbook",
+    "browser": "Chromium 159.0.8154.112",
+    "widths": [
+      375,
+      390,
+      1280
+    ],
+    "time": "2027-01-02T18:28:09.706Z",
+    "frontend": "next dev (npm run dev, --webpack)",
+    "node": "v22.24.0",
+    "playwrightVersion": "1.63.0"
+  },
+  "provenance": {
+    "playwrightModule": "/opt/node-tools/node_modules/playwright/index.js",
+    "chromiumExecutable": "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome",
+    "trustedPrefix": "/opt/"
+  }
+}
+{"scenario":"08-exit-375","action":"首次開頁","todayRequests":1,"requestAtMs":[878],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"08-exit-375","action":"重新整理","todayRequests":1,"requestAtMs":[884],"atNetworkIdle":"0/0","after3500ms":"0/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。
+--- console / failed requests (verbatim)
+[08-exit-375] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-375] [首次開頁] console.log: [HMR] connected
+[08-exit-375] [重新整理] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-375] [重新整理] console.log: [HMR] connected

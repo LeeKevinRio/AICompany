@@ -1,0 +1,186 @@
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const EXEC = process.env.PW_CHROME;
+const TRUSTED_PREFIX = '/opt/';
+const PW = require.resolve('playwright');
+for (const [l, p] of [['playwright module', PW], ['chromium executable', EXEC]]) {
+  if (typeof p !== 'string' || !p.startsWith(TRUSTED_PREFIX)) { console.error(`e2e-fallback: ABORT -- untrusted ${l}: ${p}`); process.exit(1); }
+}
+const { chromium } = require('playwright');
+const P = __dirname, SH = P + '/screens';
+const OUT = '/home/user/AICompany/work/reviews/2027-01-03-PRB實機證據-第三輪';
+const B = '/home/user/AICompany/.claude/worktrees/prb-pra-e2e/apps/stock-desk/backend';
+const BASE = 'http://localhost:3000/playbook';
+const NOW = '2026-08-12T02:00:00+00:00';
+const provenance = { playwrightModule: PW, chromiumExecutable: EXEC, trustedPrefix: TRUSTED_PREFIX };
+const seed = (n) => execFileSync('uv', ['run', '--no-env-file', '--frozen', '--no-sync', 'python', P + '/seed.py', n], { cwd: B, stdio: 'pipe' });
+const timeline = [], consoleLog = [], results = [];
+const say = (x) => console.log(x);
+
+const state = () => {
+  const h = [...document.querySelectorAll('h2')].find((x) => x.textContent.trim() === '結算');
+  const sec = h?.closest('section');
+  return { settleRows: sec ? sec.querySelectorAll('li').length : null,
+    resultTexts: sec ? sec.querySelectorAll('li > p').length : null,
+    emergencyResultTexts: sec ? [...sec.querySelectorAll('li > p')].filter((p) => p.innerText.startsWith('全部出清的賣出')).length : null,
+    firstSentence: sec ? sec.querySelector('p')?.innerText : null, settleText: sec ? sec.innerText : null };
+};
+
+const styles = () => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const px = () => [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  const paint = (c) => { cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); };
+  const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const measure = (name, el) => {
+    if (!el) return { name, missing: true };
+    const s = getComputedStyle(el), chain = [];
+    for (let e = el; e; e = e.parentElement) chain.unshift(e);
+    paint('#ffffff');
+    const layers = [], opacity = [];
+    for (const e of chain) { const c = getComputedStyle(e); if (c.backgroundColor !== 'rgba(0, 0, 0, 0)') { layers.push(`${e.tagName.toLowerCase()}: ${c.backgroundColor}`); paint(c.backgroundColor); } if (c.opacity !== '1') opacity.push(`${e.tagName}:${c.opacity}`); }
+    const bg = px(); paint(s.color); const fg = px();
+    const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+    return { name, text: el.innerText.slice(0, 40), fontSize: s.fontSize, lineHeight: s.lineHeight, fontWeight: s.fontWeight, color: s.color, ownBackgroundColor: s.backgroundColor,
+      backgroundLayers: layers, effectiveBackgroundRGB: bg.join(','), textRGB: fg.join(','), contrast: ((hi + 0.05) / (lo + 0.05)).toFixed(2), opacityBelow1: opacity };
+  };
+  const h = [...document.querySelectorAll('h2')];
+  const sec = (t) => h.find((x) => x.innerText.trim() === t)?.closest('section');
+  const settle = sec('結算'), recent = document.querySelector('[data-testid="recent-settlements"]'), ledger = sec('今日指令帳冊');
+  const out = [];
+  settle?.querySelectorAll('div > p').forEach((p, i) => out.push(measure(`結算 warnings[${i}]`, p)));
+  settle?.querySelectorAll('li').forEach((li, i) => { out.push(measure(`結算 row${i} line`, li)); const p = li.querySelector(':scope > p'); if (p) out.push(measure(`結算 row${i} result_text`, p)); });
+  out.push(measure('新區塊 標題 h2', recent?.querySelector('h2')));
+  recent?.querySelectorAll(':scope > div > p').forEach((p, i) => out.push(measure(`新區塊 notes[${i}]`, p)));
+  recent?.querySelectorAll('li').forEach((li, i) => li.querySelectorAll(':scope > p').forEach((p, j) => out.push(measure(`新區塊 row${i} ${j === 0 ? '列文字' : 'note' + j}`, p))));
+  [...(ledger?.querySelectorAll('span') || [])].filter((e) => /^(帳冊判定|待結算)/.test(e.innerText.trim())).forEach((e, i) => out.push(measure(`帳冊徽章[${i}]`, e)));
+  return out;
+};
+
+const focusInfo = () => {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const pick = () => { const s = getComputedStyle(el); return { outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`, boxShadow: s.boxShadow, border: `${s.borderTopWidth} ${s.borderTopColor}`, bg: s.backgroundColor, textDecoration: s.textDecorationLine, color: s.color }; };
+  const focused = pick(), fv = el.matches(':focus-visible');
+  const r = el.getBoundingClientRect();
+  const recent = document.querySelector('[data-testid="recent-settlements"]');
+  el.dataset.walk = el.dataset.walk || String((window.__walk = (window.__walk || 0) + 1));
+  const name = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || el.value || el.title || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return { id: el.dataset.walk, tag: el.tagName.toLowerCase(), role: el.getAttribute('role') || ({ a: 'link', button: 'button', input: 'input', select: 'combobox', textarea: 'textbox', summary: 'summary' })[el.tagName.toLowerCase()] || '(無)', name, focusVisibleMatches: fv, focused,
+    y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height), inViewport: r.bottom > 0 && r.top < innerHeight,
+    inRecent: !!recent?.contains(el) };
+};
+const blurred = (id) => { const el = document.querySelector(`[data-walk="${id}"]`); if (!el) return null; const s = getComputedStyle(el); return { outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`, boxShadow: s.boxShadow, border: `${s.borderTopWidth} ${s.borderTopColor}`, bg: s.backgroundColor, textDecoration: s.textDecorationLine, color: s.color }; };
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: EXEC });
+  const header = { commit: process.env.COMMIT_SHA || 'MISSING', baseUrl: BASE, browser: 'Chromium ' + browser.version(), widths: [375, 390, 1280], time: new Date().toISOString(), frontend: 'next dev (npm run dev, --webpack)', node: process.version, playwrightVersion: require('playwright/package.json').version };
+  say(JSON.stringify({ header, provenance }, null, 2));
+  const open = async (width, label) => {
+    const ctx = await browser.newContext({ viewport: { width, height: width === 1280 ? 900 : 812 }, deviceScaleFactor: 2, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(NOW));
+    const s = { ctx, page, label: `${label}-${width}`, action: '', t0: Date.now(), reqs: [] };
+    const tl = (x) => timeline.push(`[${s.label}] [${s.action}] +${Date.now() - s.t0}ms ${x}`);
+    page.on('request', (r) => { if (r.url().includes(':8000')) { tl(`request ${r.method()} ${r.url()}`); if (r.url().endsWith('/api/playbook/today')) s.reqs.push(Date.now() - s.t0); } });
+    page.on('response', (r) => { if (r.url().includes(':8000')) tl(`response ${r.status()} ${r.url()}`); if (r.status() >= 400) consoleLog.push(`[${s.label}] ${r.status()} ${r.url()}`); });
+    page.on('console', (m) => consoleLog.push(`[${s.label}] [${s.action}] console.${m.type()}: ${m.text()}`));
+    page.on('pageerror', (e) => consoleLog.push(`[${s.label}] [${s.action}] pageerror: ${e.message}`));
+    page.on('requestfailed', (r) => consoleLog.push(`[${s.label}] [${s.action}] requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    return s;
+  };
+  const act = async (s, action, fn) => {
+    s.action = action; s.reqs = []; s.t0 = Date.now();
+    await fn();
+    await s.page.getByTestId('recent-settlements').waitFor({ timeout: 90000 });
+    await s.page.waitForLoadState('networkidle');
+    const atIdle = await s.page.evaluate(state);
+    await s.page.waitForTimeout(3500);
+    const later = await s.page.evaluate(state);
+    const row = { scenario: s.label, action, todayRequests: s.reqs.length, requestAtMs: s.reqs,
+      atNetworkIdle: `${atIdle.settleRows}/${atIdle.resultTexts}`, after3500ms: `${later.settleRows}/${later.resultTexts}`, emergencyResultTexts: later.emergencyResultTexts, textUnchanged: atIdle.settleText === later.settleText };
+    results.push(row); say(JSON.stringify(row)); say('  結算首句: ' + later.firstSentence);
+    fs.writeFileSync(`${OUT}/${s.label}-${action}-結算全文.txt`, (later.settleText || '(無結算區塊)') + '\n');
+    return later;
+  };
+  const clipSettle = async (s, path) => { await s.page.locator('section', { has: s.page.locator('h2', { hasText: /^結算$/ }) }).first().screenshot({ path }); };
+
+  // Item 1: dev server, first open and reload. The very first load is a cold compile.
+  for (const width of [375, 1280]) for (const [db, label] of [['natural', '01-natural'], ['exit', '08-exit']]) {
+    seed(db);
+    const s = await open(width, label);
+    await act(s, '首次開頁', () => s.page.goto(BASE, { waitUntil: 'networkidle', timeout: 120000 }));
+    const keep = db === 'exit' && width === 375;
+    await clipSettle(s, `${keep ? OUT : SH}/${s.label}-首次開頁-結算.png`);
+    await act(s, '重新整理', () => s.page.reload({ waitUntil: 'networkidle' }));
+    await clipSettle(s, `${keep ? OUT : SH}/${s.label}-重新整理-結算.png`);
+    await s.ctx.close();
+  }
+
+  // Item 2: 390px full page and Tab walk.
+  for (const db of ['natural', 'ledger', 'exitpending']) {
+    seed(db);
+    const s = await open(390, `390-${db}`);
+    await act(s, '首次開頁', () => s.page.goto(BASE, { waitUntil: 'networkidle' }));
+    await s.page.screenshot({ path: `${db === 'natural' ? OUT : SH}/390-${db}-整頁.png`, fullPage: true });
+    const overflow = await s.page.evaluate(() => ({ innerWidth, docScrollWidth: document.documentElement.scrollWidth, bodyScrollWidth: document.body.scrollWidth,
+      beyondViewport: [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 && !e.closest('.overflow-x-auto')).slice(0, 10).map((e) => e.tagName + ' ' + e.className),
+      scrollContainers: [...document.querySelectorAll('main *')].filter((e) => e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1).map((e) => ({ tag: e.tagName, cls: String(e.className), sw: e.scrollWidth, cw: e.clientWidth, tabindex: e.getAttribute('tabindex') })) }));
+    const inRecent = await s.page.evaluate(() => document.querySelector('[data-testid="recent-settlements"]').querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]').length);
+    say(`[390-${db}] overflow ${JSON.stringify(overflow)}`);
+    say(`[390-${db}] 新區塊內互動元素數: ${inRecent}`);
+    await s.page.evaluate(() => { window.scrollTo(0, 0); document.activeElement?.blur(); });
+    const walk = []; let end = 'reached 80 presses';
+    for (let i = 1; i <= 80; i++) {
+      await s.page.keyboard.press('Tab');
+      await s.page.waitForTimeout(250);
+      const f = await s.page.evaluate(focusInfo);
+      if (!f) { end = `press ${i}: focus left the page (body)`; break; }
+      if (walk.some((w) => w.id === f.id)) { end = `press ${i}: back to element #${f.id}`; break; }
+      await s.page.screenshot({ path: `${SH}/390-${db}-tab${i}.png` });
+      walk.push({ n: i, ...f });
+    }
+    await s.page.evaluate(() => document.activeElement?.blur());
+    await s.page.waitForTimeout(400);
+    for (const w of walk) { w.blurred = await s.page.evaluate(blurred, w.id); w.changedOnFocus = Object.keys(w.focused).filter((k) => w.blurred && w.blurred[k] !== w.focused[k]); }
+    fs.writeFileSync(`${OUT}/390-${db}-Tab走查.json`, JSON.stringify({ overflow, interactiveInRecent: inRecent, end, walk }, null, 1));
+    say(`[390-${db}] Tab 結束: ${end}`);
+    for (const w of walk) say(`  ${w.n}. ${w.tag}/${w.role} "${w.name}" y=${w.y} focus-visible=${w.focusVisibleMatches} inViewport=${w.inViewport} outline=${w.focused.outline} changed=${w.changedOnFocus.join(',') || '(none)'}`);
+    if (db === 'natural') {
+      // Focused element closest to the new block (excluding the dev overlay).
+      const top = await s.page.evaluate(() => document.querySelector('[data-testid="recent-settlements"]').getBoundingClientRect().top + scrollY);
+      const near = walk.filter((w) => w.tag !== 'nextjs-portal').sort((a, b) => Math.abs(a.y - top) - Math.abs(b.y - top))[0];
+      for (let i = 0; i < near.n; i++) await s.page.keyboard.press('Tab');
+      // Restart from the top if the sequential focus start point was not reset by blur().
+      let cur = await s.page.evaluate(() => document.activeElement?.dataset.walk);
+      for (let i = 0; i < 90 && cur !== near.id; i++) { await s.page.keyboard.press('Tab'); cur = await s.page.evaluate(() => document.activeElement?.dataset.walk); }
+      await s.page.waitForTimeout(400);
+      await s.page.screenshot({ path: `${OUT}/390-焦點-新區塊附近.png` });
+      say(`[390-natural] 焦點截圖元素: #${near.id} ${near.tag} "${near.name}" y=${near.y}; 新區塊頂端 y=${Math.round(top)}; 已聚焦=${cur === near.id}`);
+    }
+    await s.ctx.close();
+  }
+
+  // Item 3: computed styles.
+  const all = {};
+  for (const width of [375, 390, 1280]) for (const db of ['ledger', 'exit']) {
+    seed(db);
+    const s = await open(width, `style-${db}`);
+    await act(s, '首次開頁', () => s.page.goto(BASE, { waitUntil: 'networkidle' }));
+    all[`${db}-${width}`] = await s.page.evaluate(styles);
+    await s.ctx.close();
+  }
+  fs.writeFileSync(`${OUT}/字級與顏色量測.json`, JSON.stringify(all, null, 1));
+  const group = {};
+  for (const [k, list] of Object.entries(all)) for (const m of list) {
+    const key = [m.name.replace(/\d+/g, '').replace('[]', ''), m.fontSize, m.fontWeight, m.color, m.ownBackgroundColor, m.textRGB, m.effectiveBackgroundRGB, m.contrast].join(' | ');
+    (group[key] ||= []).push(k);
+  }
+  say('--- style groups: element | font-size | weight | color | own bg | text RGB | effective bg RGB | contrast | scenarios');
+  for (const [k, v] of Object.entries(group)) say(`${k} | ${[...new Set(v)].join(',')} (n=${v.length})`);
+  await browser.close();
+  fs.writeFileSync(`${OUT}/請求時間軸.log`, timeline.join('\n') + '\n');
+  fs.writeFileSync(`${OUT}/console與失敗請求.log`, (consoleLog.join('\n') || '(none)') + '\n');
+  say('--- console / failed requests (verbatim)');
+  say(consoleLog.join('\n') || '(none)');
+})().catch((e) => { console.error(e); fs.writeFileSync(`${OUT}/console與失敗請求.log`, consoleLog.join('\n')); process.exit(1); });

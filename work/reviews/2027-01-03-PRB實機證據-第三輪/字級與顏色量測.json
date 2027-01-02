@@ -1,0 +1,3185 @@
+{
+ "ledger-375": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2330第 1 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2330第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 3 批｜賣出｜300 股｜規則 S1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2317第 1 批｜賣出｜100 股｜規則 P1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 line",
+   "text": "2454第 1 批｜賣出｜100 股｜規則 P2｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 line",
+   "text": "2317｜賣出｜200 股｜規則 S2｜依據資料日 2026-08-11｜預定執",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2317｜整檔｜賣出｜S2 整檔停損｜指令股數 200 股｜預定執行日 2026",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "帳冊有這筆的減股紀錄，股數不一定等於指令股數；減少部分不再評估停損停利，該檔可能",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 列文字",
+   "text": "2454｜第 1 批｜賣出｜P2 停利（含移動停利）｜指令股數 100 股｜預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。如果沒有下單或限價沒有",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 列文字",
+   "text": "2317｜第 1 批｜賣出｜P1 停利｜指令股數 100 股｜預定執行日 202",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆減少股數。帳冊若仍記為持有，之後仍",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 列文字",
+   "text": "2330｜第 3 批｜賣出｜S1 單批停損｜指令股數 300 股｜預定執行日 2",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。跌停或無量時券商可能沒",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 列文字",
+   "text": "2330｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 列文字",
+   "text": "2330｜第 1 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 列文字",
+   "text": "2317｜第 3 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 note1",
+   "text": "讀取時這一批沒有記為買進：帳冊沒有因這筆記入持股或扣現金，停損停利與全部出清不涵",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[0]",
+   "text": "帳冊判定未成交（MISSED）",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[1]",
+   "text": "帳冊判定成交",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[2]",
+   "text": "待結算",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  }
+ ],
+ "exit-375": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 warnings[1]",
+   "text": "本次結算中，有 1 筆是你提交全部出清前已產生的 R 系列買進指令，帳冊已依預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2454第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2317第 1 批｜賣出｜600 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 1 批｜賣出｜300 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2454第 1 批｜賣出｜900 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  }
+ ],
+ "ledger-390": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2330第 1 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2330第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 3 批｜賣出｜300 股｜規則 S1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2317第 1 批｜賣出｜100 股｜規則 P1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 line",
+   "text": "2454第 1 批｜賣出｜100 股｜規則 P2｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 line",
+   "text": "2317｜賣出｜200 股｜規則 S2｜依據資料日 2026-08-11｜預定執",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2317｜整檔｜賣出｜S2 整檔停損｜指令股數 200 股｜預定執行日 2026",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "帳冊有這筆的減股紀錄，股數不一定等於指令股數；減少部分不再評估停損停利，該檔可能",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 列文字",
+   "text": "2454｜第 1 批｜賣出｜P2 停利（含移動停利）｜指令股數 100 股｜預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。如果沒有下單或限價沒有",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 列文字",
+   "text": "2317｜第 1 批｜賣出｜P1 停利｜指令股數 100 股｜預定執行日 202",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆減少股數。帳冊若仍記為持有，之後仍",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 列文字",
+   "text": "2330｜第 3 批｜賣出｜S1 單批停損｜指令股數 300 股｜預定執行日 2",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。跌停或無量時券商可能沒",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 列文字",
+   "text": "2330｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 列文字",
+   "text": "2330｜第 1 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 列文字",
+   "text": "2317｜第 3 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 note1",
+   "text": "讀取時這一批沒有記為買進：帳冊沒有因這筆記入持股或扣現金，停損停利與全部出清不涵",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[0]",
+   "text": "帳冊判定未成交（MISSED）",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[1]",
+   "text": "帳冊判定成交",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[2]",
+   "text": "待結算",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  }
+ ],
+ "exit-390": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 warnings[1]",
+   "text": "本次結算中，有 1 筆是你提交全部出清前已產生的 R 系列買進指令，帳冊已依預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2454第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2317第 1 批｜賣出｜600 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 1 批｜賣出｜300 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2454第 1 批｜賣出｜900 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  }
+ ],
+ "ledger-1280": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2330第 1 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2330第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 3 批｜賣出｜300 股｜規則 S1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2317第 1 批｜賣出｜100 股｜規則 P1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "帳冊判定未成交（MISSED）｜判定用的開盤價 100.00｜上列股數是指令股數",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 line",
+   "text": "2454第 1 批｜賣出｜100 股｜規則 P2｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row4 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 line",
+   "text": "2317｜賣出｜200 股｜規則 S2｜依據資料日 2026-08-11｜預定執",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row5 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2317｜整檔｜賣出｜S2 整檔停損｜指令股數 200 股｜預定執行日 2026",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "帳冊有這筆的減股紀錄，股數不一定等於指令股數；減少部分不再評估停損停利，該檔可能",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 列文字",
+   "text": "2454｜第 1 批｜賣出｜P2 停利（含移動停利）｜指令股數 100 股｜預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row1 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。如果沒有下單或限價沒有",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 列文字",
+   "text": "2317｜第 1 批｜賣出｜P1 停利｜指令股數 100 股｜預定執行日 202",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row2 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆減少股數。帳冊若仍記為持有，之後仍",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 列文字",
+   "text": "2330｜第 3 批｜賣出｜S1 單批停損｜指令股數 300 股｜預定執行日 2",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row3 note1",
+   "text": "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。跌停或無量時券商可能沒",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 列文字",
+   "text": "2330｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row4 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 列文字",
+   "text": "2330｜第 1 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row5 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 列文字",
+   "text": "2317｜第 3 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row6 note1",
+   "text": "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 1,000 股｜預定執行",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row7 note1",
+   "text": "讀取時這一批沒有記為買進：帳冊沒有因這筆記入持股或扣現金，停損停利與全部出清不涵",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[0]",
+   "text": "帳冊判定未成交（MISSED）",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[1]",
+   "text": "帳冊判定成交",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  },
+  {
+   "name": "帳冊徽章[2]",
+   "text": "待結算",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "oklch(0.269 0 none)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)",
+    "span: oklch(0.269 0 none)"
+   ],
+   "effectiveBackgroundRGB": "38,38,38",
+   "textRGB": "212,212,212",
+   "contrast": "10.21",
+   "opacityBelow1": []
+  }
+ ],
+ "exit-1280": [
+  {
+   "name": "結算 warnings[0]",
+   "text": "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 warnings[1]",
+   "text": "本次結算中，有 1 筆是你提交全部出清前已產生的 R 系列買進指令，帳冊已依預定",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.87 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "212,212,212",
+   "contrast": "13.36",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 line",
+   "text": "2454第 2 批｜買進｜666 股｜規則 R1｜依據資料日 2026-08-1",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row0 result_text",
+   "text": "帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；不代表券商成交，",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 line",
+   "text": "2317第 1 批｜賣出｜600 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row1 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 line",
+   "text": "2330第 1 批｜賣出｜300 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row2 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 line",
+   "text": "2454第 1 批｜賣出｜900 股｜規則 EMERGENCY｜依據資料日 20",
+   "fontSize": "12px",
+   "lineHeight": "16px",
+   "fontWeight": "400",
+   "color": "oklch(0.708 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "161,161,161",
+   "contrast": "7.66",
+   "opacityBelow1": []
+  },
+  {
+   "name": "結算 row3 result_text",
+   "text": "全部出清的賣出：帳冊判定成交｜判定用的開盤價 100.00｜上列股數是指令股數；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 標題 h2",
+   "text": "近期帳冊判定紀錄",
+   "fontSize": "18px",
+   "lineHeight": "28px",
+   "fontWeight": "600",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[0]",
+   "text": "列出帳冊判定日（台北）2026-07-23 起到 2026-08-12 的紀錄；",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[1]",
+   "text": "這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[2]",
+   "text": "帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[3]",
+   "text": "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）；停損、停利",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[4]",
+   "text": "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[5]",
+   "text": "券商結果和這裡不一致，請告訴我們。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[6]",
+   "text": "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，以更嚴的為準，第一",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 notes[7]",
+   "text": "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，之後可能出現那",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 列文字",
+   "text": "2454｜第 2 批｜買進｜R1 排程日進場｜指令股數 666 股｜預定執行日 ",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "500",
+   "color": "oklch(0.97 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "245,245,245",
+   "contrast": "18.16",
+   "opacityBelow1": []
+  },
+  {
+   "name": "新區塊 row0 note1",
+   "text": "讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。",
+   "fontSize": "14px",
+   "lineHeight": "20px",
+   "fontWeight": "400",
+   "color": "oklch(0.922 0 none)",
+   "ownBackgroundColor": "rgba(0, 0, 0, 0)",
+   "backgroundLayers": [
+    "html: rgb(10, 10, 10)",
+    "body: rgb(10, 10, 10)"
+   ],
+   "effectiveBackgroundRGB": "10,10,10",
+   "textRGB": "229,229,229",
+   "contrast": "15.72",
+   "opacityBelow1": []
+  }
+ ]
+}

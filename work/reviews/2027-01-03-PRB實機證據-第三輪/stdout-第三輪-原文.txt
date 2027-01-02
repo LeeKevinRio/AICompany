@@ -1,0 +1,142 @@
+{
+  "header": {
+    "commit": "90099a6fa4d2489802ec3ef5ff7cb2fbc5bf8309",
+    "baseUrl": "http://localhost:3000/playbook",
+    "browser": "Chromium 159.0.8154.112",
+    "widths": [
+      375,
+      390,
+      1280
+    ],
+    "time": "2027-01-02T18:25:26.066Z",
+    "frontend": "next dev (npm run dev, --webpack)",
+    "node": "v22.24.0",
+    "playwrightVersion": "1.63.0"
+  },
+  "provenance": {
+    "playwrightModule": "/opt/node-tools/node_modules/playwright/index.js",
+    "chromiumExecutable": "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome",
+    "trustedPrefix": "/opt/"
+  }
+}
+{"scenario":"01-natural-375","action":"首次開頁","todayRequests":1,"requestAtMs":[6309],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"01-natural-375","action":"重新整理","todayRequests":1,"requestAtMs":[727],"atNetworkIdle":"0/0","after3500ms":"0/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。
+{"scenario":"08-exit-375","action":"首次開頁","todayRequests":1,"requestAtMs":[839],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"08-exit-375","action":"重新整理","todayRequests":1,"requestAtMs":[809],"atNetworkIdle":"0/0","after3500ms":"0/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。
+{"scenario":"01-natural-1280","action":"首次開頁","todayRequests":1,"requestAtMs":[841],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"01-natural-1280","action":"重新整理","todayRequests":1,"requestAtMs":[727],"atNetworkIdle":"0/0","after3500ms":"0/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。
+{"scenario":"08-exit-1280","action":"首次開頁","todayRequests":1,"requestAtMs":[840],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"08-exit-1280","action":"重新整理","todayRequests":1,"requestAtMs":[759],"atNetworkIdle":"0/0","after3500ms":"0/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。
+{"scenario":"390-natural-390","action":"首次開頁","todayRequests":1,"requestAtMs":[824],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+[390-natural] overflow {"innerWidth":390,"docScrollWidth":390,"bodyScrollWidth":390,"beyondViewport":[],"scrollContainers":[{"tag":"DIV","cls":"@container mt-3 overflow-x-auto rounded-md border border-neutral-800","sw":640,"cw":356,"tabindex":null}]}
+[390-natural] 新區塊內互動元素數: 0
+[390-natural] Tab 結束: press 12: focus left the page (body)
+  1. a/link "stock-desk" y=12 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  2. a/link "總覽" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  3. a/link "排程台" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  4. a/link "庫存" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  5. a/link "回測" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  6. a/link "設定" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  7. input/combobox "代號或公司名稱，如 2330 / 台積電" y=100 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  8. button/button "查詢" y=101 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  9. button/button "全部出清" y=155 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  10. div/(無) "部位快照 標的 批次序號 批次成本 現價 盈虧% 波段最高收盤 2317 第 1 批 NT$100.00 NT$100." y=1908 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  11. nextjs-portal/(無) "" y=0 focus-visible=false inViewport=false outline=none 3px rgb(117, 117, 117) changed=(none)
+[390-natural] 焦點截圖元素: #10 div "部位快照 標的 批次序號 批次成本 現價 盈虧% 波段最高收盤 2317 第 1 批 NT$100.00 NT$100." y=1908; 新區塊頂端 y=3225; 已聚焦=true
+{"scenario":"390-ledger-390","action":"首次開頁","todayRequests":1,"requestAtMs":[814],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+[390-ledger] overflow {"innerWidth":390,"docScrollWidth":390,"bodyScrollWidth":390,"beyondViewport":[],"scrollContainers":[{"tag":"DIV","cls":"@container mt-3 overflow-x-auto rounded-md border border-neutral-800","sw":640,"cw":356,"tabindex":null}]}
+[390-ledger] 新區塊內互動元素數: 0
+[390-ledger] Tab 結束: press 12: focus left the page (body)
+  1. a/link "stock-desk" y=12 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  2. a/link "總覽" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  3. a/link "排程台" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  4. a/link "庫存" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  5. a/link "回測" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  6. a/link "設定" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  7. input/combobox "代號或公司名稱，如 2330 / 台積電" y=100 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  8. button/button "查詢" y=101 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  9. button/button "全部出清" y=155 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  10. div/(無) "部位快照 標的 批次序號 批次成本 現價 盈虧% 波段最高收盤 2317 第 1 批 NT$100.00 NT$100." y=2952 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  11. nextjs-portal/(無) "" y=0 focus-visible=false inViewport=false outline=none 3px rgb(117, 117, 117) changed=(none)
+{"scenario":"390-exitpending-390","action":"首次開頁","todayRequests":1,"requestAtMs":[877],"atNetworkIdle":"4/0","after3500ms":"4/0","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: 2454 預定執行日 2026-08-12 尚無日線開盤價（資料狀態「主要源」／來源 fake），本筆未結算，維持待結算狀態。
+[390-exitpending] overflow {"innerWidth":390,"docScrollWidth":390,"bodyScrollWidth":390,"beyondViewport":[],"scrollContainers":[{"tag":"DIV","cls":"@container mt-3 overflow-x-auto rounded-md border border-neutral-800","sw":640,"cw":356,"tabindex":null}]}
+[390-exitpending] 新區塊內互動元素數: 0
+[390-exitpending] Tab 結束: press 12: focus left the page (body)
+  1. a/link "stock-desk" y=12 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  2. a/link "總覽" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  3. a/link "排程台" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  4. a/link "庫存" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  5. a/link "回測" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  6. a/link "設定" y=48 focus-visible=true inViewport=true outline=solid 2px oklch(0.746 0.16 232.661) changed=outline
+  7. input/combobox "代號或公司名稱，如 2330 / 台積電" y=100 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  8. button/button "查詢" y=101 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  9. button/button "全部出清" y=155 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  10. div/(無) "部位快照 標的 批次序號 批次成本 現價 盈虧% 波段最高收盤 2317 第 1 批 NT$100.00 NT$100." y=2996 focus-visible=true inViewport=true outline=auto 1px rgb(16, 16, 16) changed=outline
+  11. nextjs-portal/(無) "" y=0 focus-visible=false inViewport=false outline=none 3px rgb(117, 117, 117) changed=(none)
+{"scenario":"style-ledger-375","action":"首次開頁","todayRequests":1,"requestAtMs":[833],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"style-exit-375","action":"首次開頁","todayRequests":1,"requestAtMs":[920],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"style-ledger-390","action":"首次開頁","todayRequests":1,"requestAtMs":[910],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"style-exit-390","action":"首次開頁","todayRequests":1,"requestAtMs":[837],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"style-ledger-1280","action":"首次開頁","todayRequests":1,"requestAtMs":[812],"atNetworkIdle":"6/6","after3500ms":"6/6","emergencyResultTexts":0,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）2 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+{"scenario":"style-exit-1280","action":"首次開頁","todayRequests":1,"requestAtMs":[813],"atNetworkIdle":"4/4","after3500ms":"4/4","emergencyResultTexts":3,"textUnchanged":true}
+  結算首句: T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未成交（MISSED）0 筆；本次結算範圍內另有未結算 0 筆，預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該區塊不含全部出清的賣出，筆數不一定相同）。
+--- style groups: element | font-size | weight | color | own bg | text RGB | effective bg RGB | contrast | scenarios
+結算 warnings | 14px | 400 | oklch(0.87 0 none) | rgba(0, 0, 0, 0) | 212,212,212 | 10,10,10 | 13.36 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=9)
+結算 row line | 12px | 400 | oklch(0.708 0 none) | rgba(0, 0, 0, 0) | 161,161,161 | 10,10,10 | 7.66 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=30)
+結算 row result_text | 14px | 400 | oklch(0.922 0 none) | rgba(0, 0, 0, 0) | 229,229,229 | 10,10,10 | 15.72 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=30)
+新區塊 標題 h | 18px | 600 | oklch(0.97 0 none) | rgba(0, 0, 0, 0) | 245,245,245 | 10,10,10 | 18.16 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=6)
+新區塊 notes | 14px | 400 | oklch(0.922 0 none) | rgba(0, 0, 0, 0) | 229,229,229 | 10,10,10 | 15.72 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=48)
+新區塊 row 列文字 | 14px | 500 | oklch(0.97 0 none) | rgba(0, 0, 0, 0) | 245,245,245 | 10,10,10 | 18.16 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=27)
+新區塊 row note | 14px | 400 | oklch(0.922 0 none) | rgba(0, 0, 0, 0) | 229,229,229 | 10,10,10 | 15.72 | ledger-375,exit-375,ledger-390,exit-390,ledger-1280,exit-1280 (n=27)
+帳冊徽章 | 12px | 400 | oklch(0.87 0 none) | oklch(0.269 0 none) | 212,212,212 | 38,38,38 | 10.21 | ledger-375,ledger-390,ledger-1280 (n=9)
+--- console / failed requests (verbatim)
+[01-natural-375] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01-natural-375] [首次開頁] console.log: [HMR] connected
+[01-natural-375] [重新整理] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01-natural-375] [重新整理] console.log: [HMR] connected
+[08-exit-375] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-375] [首次開頁] console.log: [HMR] connected
+[08-exit-375] [重新整理] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-375] [重新整理] console.log: [HMR] connected
+[01-natural-1280] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01-natural-1280] [首次開頁] console.log: [HMR] connected
+[01-natural-1280] [重新整理] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[01-natural-1280] [重新整理] console.log: [HMR] connected
+[08-exit-1280] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-1280] [首次開頁] console.log: [HMR] connected
+[08-exit-1280] [重新整理] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[08-exit-1280] [重新整理] console.log: [HMR] connected
+[390-natural-390] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[390-natural-390] [首次開頁] console.log: [HMR] connected
+[390-ledger-390] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[390-ledger-390] [首次開頁] console.log: [HMR] connected
+[390-exitpending-390] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[390-exitpending-390] [首次開頁] console.log: [HMR] connected
+[style-ledger-375] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-ledger-375] [首次開頁] console.log: [HMR] connected
+[style-exit-375] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-exit-375] [首次開頁] console.log: [HMR] connected
+[style-ledger-390] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-ledger-390] [首次開頁] console.log: [HMR] connected
+[style-exit-390] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-exit-390] [首次開頁] console.log: [HMR] connected
+[style-ledger-1280] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-ledger-1280] [首次開頁] console.log: [HMR] connected
+[style-exit-1280] [首次開頁] console.info: %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[style-exit-1280] [首次開頁] console.log: [HMR] connected
