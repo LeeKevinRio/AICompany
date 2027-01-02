@@ -204,8 +204,8 @@ export function splitDirectiveLine(line: string): string[] {
  */
 const DIRECTIVE_STATUS_LABELS: Record<PlaybookDirectiveStatus, string> = {
   pending: "待結算",
-  executed: "成交",
-  missed: "未成交（MISSED）",
+  executed: "帳冊判定成交",
+  missed: "帳冊判定未成交（MISSED）",
 };
 
 export function directiveStatusLabel(status: PlaybookDirectiveStatus): string {

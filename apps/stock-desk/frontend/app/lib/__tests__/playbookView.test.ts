@@ -27,6 +27,7 @@ import {
   toggleExitCheck,
   visibleWarnings,
 } from "../playbookView";
+import { readWordingPy } from "./pythonWording";
 
 function directiveLine(ruleId: string, symbol: string, line = ""): PlaybookDirectiveLine {
   return {
@@ -164,8 +165,22 @@ describe("splitDirectiveLine", () => {
 describe("directiveStatusLabel", () => {
   it("maps every DirectiveStatus to the backend's own vocabulary", () => {
     expect(directiveStatusLabel("pending")).toBe("待結算");
-    expect(directiveStatusLabel("executed")).toBe("成交");
-    expect(directiveStatusLabel("missed")).toBe("未成交（MISSED）");
+    expect(directiveStatusLabel("executed")).toBe("帳冊判定成交");
+    expect(directiveStatusLabel("missed")).toBe("帳冊判定未成交（MISSED）");
+  });
+});
+
+describe("directiveStatusLabel mirrors wording.JUDGED_STATUS_LABELS (RC-2622)", () => {
+  it("is byte-for-byte the backend's words for both judged statuses", () => {
+    const block = /^JUDGED_STATUS_LABELS(?::[^=\n]+)? = \{\n([\s\S]*?)^\}/m.exec(readWordingPy());
+    expect(block).not.toBeNull();
+    const backend = Object.fromEntries(
+      [...block![1]!.matchAll(/^\s*"(\w+)": "([^"\\]*)",$/gm)].map((m) => [m[1], m[2]]),
+    );
+    expect(backend).toEqual({
+      executed: directiveStatusLabel("executed"),
+      missed: directiveStatusLabel("missed"),
+    });
   });
 });
 
