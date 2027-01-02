@@ -1,0 +1,9 @@
+# node 版本（coordinator 於 2027-01-03 在同一容器、同一 worktree 補錄；qa-reviewer 要求）
+$ node --version
+v22.24.0
+$ grep node-version .github/workflows/stock-desk.yml
+67:          node-version: "22"
+$ git -C .claude/worktrees/fix-fe-clock status --short | wc -l
+0
+$ git -C .claude/worktrees/fix-fe-clock log -1 --format=%H
+9ed4a56e0e527d1c33abbb0bb6499b26da434f0d
