@@ -1,0 +1,85 @@
+# PR-B 審查輸入（coordinator 於 2027-01-03 產生）
+
+## 分支與基底
+分支 feat/adr0051-settlement-disclosure HEAD: 5b6594568bc2801cefc689e6be23849c33a7b1e7
+基底（PR-1 feat/adr0049-stage1）: f2bb3427
+
+## commit 清單（git log --oneline f2bb3427..HEAD）
+5b659456 fix: 帳冊列狀態徽章改為「帳冊判定」用語（RC-2622）
+fb7f9faf docs: PR-B 送風控的 seam 與揭露差異證據
+d52ee5d2 test: 補齊 ADR-0051 TB-1～TB-17 缺少的情境與 D74 掃描項
+4bcae805 test: 近期帳冊判定紀錄區塊與結算逐筆標示的前端測試
+2999c383 feat: 排程台前端常駐顯示近期帳冊判定紀錄並逐筆標示結算結果
+eaebf830 feat: 排程台 today 常駐回傳近期結算結果並逐筆標示判定
+d79020dd feat: 組裝近期帳冊判定紀錄區塊並加禁用字串掃描
+94a63c34 test: 結算摘要句的規則層級斷言改用 RC-2491 R1 定稿
+aec578f0 feat: 近期結算結果與結算句改用風控定稿字面並登記 seam 差異
+466ee7c4 feat: 排程台近期結算結果的歸類與期間計算
+6cf627f9 feat: 排程台近期結算結果的型別與唯讀讀取
+
+## git diff --stat f2bb3427..HEAD
+ apps/stock-desk/backend/app/api/playbook.py        |  15 +-
+ apps/stock-desk/backend/app/playbook/models.py     |  72 ++++
+ .../backend/app/playbook/recent_settlements.py     | 306 +++++++++++++++++
+ apps/stock-desk/backend/app/playbook/service.py    |  78 ++++-
+ apps/stock-desk/backend/app/playbook/store.py      |  61 ++++
+ apps/stock-desk/backend/app/playbook/wording.py    | 277 +++++++++++++--
+ .../tests/golden/seam/approved/adr0051.json        |  15 +
+ .../backend/tests/golden/seam/approved/n168.json   |  15 +
+ .../backend/tests/golden/seam/approved/n171a.json  |  45 +++
+ apps/stock-desk/backend/tests/prb_ruling.py        |  35 ++
+ .../backend/tests/recent_settlement_helpers.py     | 149 ++++++++
+ .../backend/tests/test_playbook_adr0051_seam.py    | 151 ++++++++
+ .../backend/tests/test_playbook_boundary.py        |   1 +
+ .../backend/tests/test_playbook_n190_wording.py    |  22 +-
+ .../test_playbook_rc1716_settlement_summary.py     |  41 ++-
+ .../test_playbook_recent_settlements_block.py      | 175 ++++++++++
+ .../tests/test_playbook_recent_settlements_kind.py | 134 ++++++++
+ .../tests/test_playbook_recent_settlements_read.py | 219 ++++++++++++
+ .../test_playbook_recent_settlements_today.py      | 380 +++++++++++++++++++++
+ .../test_playbook_recent_settlements_window.py     | 123 +++++++
+ .../test_playbook_recent_settlements_wording.py    | 217 ++++++++++++
+ .../tests/test_playbook_settle_on_request.py       |  13 +-
+ .../backend/tests/test_playbook_wording.py         |  23 +-
+ .../app/lib/__tests__/playbookView.test.ts         |  19 +-
+ apps/stock-desk/frontend/app/lib/playbookView.ts   |  16 +-
+ apps/stock-desk/frontend/app/lib/types.ts          |  60 ++++
+ .../app/playbook/RecentSettlementsBlock.tsx        |  45 +++
+ .../frontend/app/playbook/SettlementPanel.tsx      |  11 +-
+ .../playbook/__tests__/PlaybookPageStates.test.ts  |  41 +++
+ .../__tests__/RecentSettlementsBlock.test.ts       | 123 +++++++
+ .../app/playbook/__tests__/SettlementPanel.test.ts |  63 ++++
+ .../playbook/__tests__/recentSettlementFixtures.ts |  78 +++++
+ apps/stock-desk/frontend/app/playbook/page.tsx     |   3 +
+ ...2-28-PRB字面附件最終版與逐字審-RC2491起-風控.md | 324 ++++++++++++++++++
+ ...01-02-休市日核可後的說明與後續-RC2613起-風控.md | 227 ++++++++++++
+ .../2027-01-03-PRB-seam與揭露差異證據-qa.md        | 215 ++++++++++++
+ 36 files changed, 3726 insertions(+), 66 deletions(-)
+
+## 分支內兩份風控裁定檔與產品線版本逐位元比對（cmp）
+identical: work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md
+identical: work/reviews/2027-01-02-休市日核可後的說明與後續-RC2613起-風控.md
+
+## 零 diff 路徑（git diff --stat f2bb3427..HEAD -- <路徑>，無輸出即零 diff）
+apps/stock-desk/backend/app/playbook/engine.py : 0 行輸出
+apps/stock-desk/backend/app/data : 0 行輸出
+apps/stock-desk/backend/app/api/deps.py : 0 行輸出
+apps/stock-desk/backend/tests/seam_helpers.py : 0 行輸出
+apps/stock-desk/backend/tests/golden/seam/scenarios : 0 行輸出
+apps/stock-desk/backend/pyproject.toml : 0 行輸出
+apps/stock-desk/backend/uv.lock : 0 行輸出
+apps/stock-desk/frontend/package.json : 0 行輸出
+apps/stock-desk/frontend/package-lock.json : 0 行輸出
+.github : 0 行輸出
+
+## node 版本
+v22.24.0
+
+## 更正：golden 的實際路徑（上面 scenarios 一列路徑不存在，不算證據）
+--- git diff --stat f2bb3427..HEAD -- apps/stock-desk/backend/tests/golden/seam/pre_seam_responses.json
+--- git diff --stat f2bb3427..HEAD -- apps/stock-desk/backend/tests/golden
+ .../tests/golden/seam/approved/adr0051.json        | 15 ++++++++
+ .../backend/tests/golden/seam/approved/n168.json   | 15 ++++++++
+ .../backend/tests/golden/seam/approved/n171a.json  | 45 ++++++++++++++++++++++
+ 3 files changed, 75 insertions(+)
+（pre_seam_responses.json 無輸出即零 diff；golden 目錄下只應出現 approved/ 的三個檔）
