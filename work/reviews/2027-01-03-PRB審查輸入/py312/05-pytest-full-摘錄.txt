@@ -1,0 +1,26 @@
+# 05-pytest-full.txt 摘錄（全檔 57615 bytes 未入版控）：開頭 12 行與結尾 12 行
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/user/AICompany/.claude/worktrees/prb-adr0051/apps/stock-desk/backend
+configfile: pyproject.toml
+plugins: respx-0.23.1, anyio-4.14.2, cov-7.1.0
+collected 13865 items
+
+tests/test_adr0019_pending.py xx                                         [  0%]
+tests/test_adr0021_field_evaluability.py ............................... [  0%]
+........................................................................ [  0%]
+.................................................                        [  1%]
+……
+app/signals/__init__.py                         0      0   100%
+app/signals/frame.py                           39      1    97%   47
+app/signals/models.py                          20      0   100%
+app/signals/risk.py                           155      3    98%   157, 170, 399
+app/signals/service.py                         71      2    97%   126, 129
+app/signals/technical.py                      159      1    99%   90
+app/signals/window.py                           3      0   100%
+-------------------------------------------------------------------------
+TOTAL                                       23438    503    98%
+Required test coverage of 90% reached. Total coverage: 97.85%
+========== 13863 passed, 2 xfailed, 51 warnings in 2640.59s (0:44:00) ==========
+exit 0

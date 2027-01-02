@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# CI-equivalent backend checks for PR-B on the CI Python version (3.12), plus a
+# break-one-character proof for the verbatim wording locks. Read-only w.r.t. git
+# history: the only tree change is a temporary edit that is reverted below.
+set -u
+D=/tmp/claude-0/s/335715294643/scratchpad/prb-py312
+W=/home/user/AICompany/.claude/worktrees/prb-adr0051
+cd "$W/apps/stock-desk/backend" || exit 9
+export PYTHONDONTWRITEBYTECODE=1
+export UV_PROJECT_ENVIRONMENT="$D/venv-ci"
+PYV=$(grep -m1 'python-version' /home/user/AICompany/.github/workflows/stock-desk.yml | sed -E 's/.*"([0-9]+\.[0-9]+)".*/\1/')
+{
+  echo "== date: $(date -u +%FT%TZ)"
+  echo "== CI python-version: $PYV"
+  echo "== HEAD: $(git -C "$W" rev-parse HEAD)"
+  echo "== git status --short (lines): $(git -C "$W" status --short | wc -l)"
+} > "$D/00-env.txt"
+uv sync --frozen --python /usr/bin/python3.12 > "$D/01-sync.txt" 2>&1; echo "exit $?" >> "$D/01-sync.txt"
+"$UV_PROJECT_ENVIRONMENT/bin/python" -V >> "$D/00-env.txt" 2>&1
+R="uv run --frozen --no-env-file --python /usr/bin/python3.12"
+$R ruff check . > "$D/02-ruff.txt" 2>&1; echo "exit $?" >> "$D/02-ruff.txt"
+$R ruff format --check . > "$D/03-format.txt" 2>&1; echo "exit $?" >> "$D/03-format.txt"
+$R mypy app tests scripts/replay_eval > "$D/04-mypy.txt" 2>&1; echo "exit $?" >> "$D/04-mypy.txt"
+$R pytest -p no:cacheprovider --cov=app --cov-report=term-missing --cov-fail-under=90 > "$D/05-pytest-full.txt" 2>&1; echo "exit $?" >> "$D/05-pytest-full.txt"
+# Break-one-character proof (reviewer note N-2): change one phrase of a frozen
+# sentence, expect the verbatim locks to fail, then restore.
+python3 - <<'PY' > "$D/06-break-edit.txt" 2>&1
+from pathlib import Path
+p = Path("app/playbook/wording.py")
+s = p.read_text(encoding="utf-8")
+old, new = "只算本次結算", "只算這次結算"
+n = s.count(old)
+print("occurrences of target phrase:", n)
+p.write_text(s.replace(old, new, 1), encoding="utf-8")
+print("edited first occurrence:", old, "->", new)
+PY
+git -C "$W" diff --stat > "$D/07-break-diffstat.txt" 2>&1
+$R pytest -p no:cacheprovider -q tests/test_playbook_rc1716_settlement_summary.py tests/test_playbook_wording.py tests/test_playbook_n190_wording.py tests/test_playbook_recent_settlements_wording.py tests/test_playbook_adr0051_seam.py > "$D/08-break-pytest.txt" 2>&1; echo "exit $?" >> "$D/08-break-pytest.txt"
+git -C "$W" checkout -- apps/stock-desk/backend/app/playbook/wording.py
+{
+  echo "== after restore: git status --short (lines): $(git -C "$W" status --short | wc -l)"
+  echo "== HEAD: $(git -C "$W" rev-parse HEAD)"
+  echo "== finished: $(date -u +%FT%TZ)"
+} > "$D/09-restore.txt"
+echo DONE > "$D/DONE"

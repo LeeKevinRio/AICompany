@@ -1,0 +1,10 @@
+# 08-break-pytest.txt 摘錄：FAILED 行與結尾
+FAILED tests/test_playbook_rc1716_settlement_summary.py::test_both_are_the_ruling_verbatim
+FAILED tests/test_playbook_rc1716_settlement_summary.py::test_head_scope_and_tail_are_kept[SETTLEMENT_SUMMARY]
+FAILED tests/test_playbook_rc1716_settlement_summary.py::test_the_registered_settlement_list_is_exactly_the_summary_then_w_b3
+FAILED tests/test_playbook_wording.py::test_the_settlement_summary_states_the_rule_and_no_date
+FAILED tests/test_playbook_n190_wording.py::test_every_n190_sentence_is_the_ruling_verbatim[SETTLEMENT_SUMMARY]
+FAILED tests/test_playbook_recent_settlements_wording.py::test_each_constant_is_the_appendix_verbatim[SETTLEMENT_SUMMARY-**R1\u3000]
+FAILED tests/test_playbook_recent_settlements_wording.py::test_each_constant_is_the_appendix_verbatim[SETTLEMENT_SUMMARY-**R1\u3000]
+6 failed, 189 passed, 1 warning in 3.04s
+exit 1

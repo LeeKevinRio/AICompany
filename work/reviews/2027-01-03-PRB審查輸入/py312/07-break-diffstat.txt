@@ -1,0 +1,2 @@
+ apps/stock-desk/backend/app/playbook/wording.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)

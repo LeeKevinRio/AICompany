@@ -1,0 +1,2 @@
+occurrences of target phrase: 1
+edited first occurrence: 只算本次結算 -> 只算這次結算
