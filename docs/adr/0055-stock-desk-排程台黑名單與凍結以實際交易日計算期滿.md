@@ -1,6 +1,6 @@
 # ADR-0055：stock-desk 排程台的黑名單、組合凍結與全部出清後凍結，以實際交易日計算期滿（依 ADR-0034 J-6 辦理）
 
-- 狀態：proposed（風控 RC-2547 APPROVE_WITH_CONDITIONS，條件已套用；待 CEO 核可，核可前不得合併）
+- 狀態：accepted（CEO 2027-01-02 於提問視窗回答「兩項都修正（建議）」，問句為風控 RC-2608 定稿 15 第二版；依該裁定，這個回答核可 ADR-0054 與 ADR-0055，不是同意開合併申請、同意合併，也不解除任何限制。風控 RC-2547 APPROVE_WITH_CONDITIONS，條件已套用）
 - 日期：2026-12-28
 - 決策者：tech-architect（判定與草案）；risk-compliance-officer（RC-2532、RC-2535、RC-2539、RC-2541、RC-2547、RC-2549，有否決權）；CEO（尚未核可）。
 - 來源（`work/reviews/` 下）：

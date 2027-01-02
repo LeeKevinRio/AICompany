@@ -1,6 +1,6 @@
 # ADR-0054：stock-desk 排程台接入休市日表，預定執行日改為下一個交易日（補充 ADR-0035；依 ADR-0034 J-6 辦理）
 
-- 狀態：proposed（風控 RC-2546 APPROVE_WITH_CONDITIONS，條件已套用；待 CEO 核可，核可前不得合併）
+- 狀態：accepted（CEO 2027-01-02 於提問視窗回答「兩項都修正（建議）」，問句為風控 RC-2608 定稿 15 第二版；依該裁定，這個回答核可 ADR-0054 與 ADR-0055，不是同意開合併申請、同意合併，也不解除任何限制。風控 RC-2546 APPROVE_WITH_CONDITIONS，條件已套用）
 - 日期：2026-12-28
 - 決策者：tech-architect（判定與草案）；risk-compliance-officer（RC-2532、RC-2538～RC-2541、RC-2546、RC-2549～RC-2553，有否決權）；CEO（尚未核可）。
 - 來源（`work/reviews/` 下）：
