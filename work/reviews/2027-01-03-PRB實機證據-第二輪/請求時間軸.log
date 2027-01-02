@@ -1,0 +1,110 @@
+[01-natural-375] [首次開頁] +167ms request  GET http://localhost:8000/api/playbook/today
+[01-natural-375] [首次開頁] +279ms response 200 http://localhost:8000/api/playbook/today
+[01-natural-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":272,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[01-natural-375] [重新整理] +60ms request  GET http://localhost:8000/api/playbook/today
+[01-natural-375] [重新整理] +70ms response 200 http://localhost:8000/api/playbook/today
+[01-natural-375] [重新整理] settlement-section changes since document load: [{"ms":3,"cur":"no settlement section"},{"ms":52,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[08-exit-375] [首次開頁] +114ms request  GET http://localhost:8000/api/playbook/today
+[08-exit-375] [首次開頁] +155ms response 200 http://localhost:8000/api/playbook/today
+[08-exit-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":161,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[08-exit-375] [重新整理] +49ms request  GET http://localhost:8000/api/playbook/today
+[08-exit-375] [重新整理] +66ms response 200 http://localhost:8000/api/playbook/today
+[08-exit-375] [重新整理] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":56,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-spa-375] [首次開頁] +130ms request  GET http://localhost:8000/api/playbook/today
+[03-spa-375] [首次開頁] +172ms response 200 http://localhost:8000/api/playbook/today
+[03-spa-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":189,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-spa-375] [切走再切回] +42ms request  GET http://localhost:8000/health
+[03-spa-375] [切走再切回] +62ms response 200 http://localhost:8000/health
+[03-spa-375] [切走再切回] +71ms request  GET http://localhost:8000/api/portfolio/limits
+[03-spa-375] [切走再切回] +71ms request  GET http://localhost:8000/api/alerts
+[03-spa-375] [切走再切回] +71ms request  GET http://localhost:8000/api/alerts/events?unacknowledged=true
+[03-spa-375] [切走再切回] +72ms request  GET http://localhost:8000/api/settings
+[03-spa-375] [切走再切回] +73ms request  GET http://localhost:8000/api/sectors/momentum?market=TW
+[03-spa-375] [切走再切回] +73ms request  GET http://localhost:8000/api/portfolio/summary
+[03-spa-375] [切走再切回] +90ms response 200 http://localhost:8000/api/alerts/events?unacknowledged=true
+[03-spa-375] [切走再切回] +100ms response 200 http://localhost:8000/api/alerts
+[03-spa-375] [切走再切回] +101ms response 200 http://localhost:8000/api/settings
+[03-spa-375] [切走再切回] +204ms response 200 http://localhost:8000/api/sectors/momentum?market=TW
+[03-spa-375] [切走再切回] +250ms response 200 http://localhost:8000/api/portfolio/summary
+[03-spa-375] [切走再切回] +272ms response 200 http://localhost:8000/api/portfolio/limits
+[03-spa-375] [切走再切回] +50ms request  GET http://localhost:8000/api/playbook/today
+[03-spa-375] [切走再切回] +63ms response 200 http://localhost:8000/api/playbook/today
+[03-spa-375] [切走再切回] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":189,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":2830,"cur":"no settlement section"},{"ms":4381,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":4399,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-tab-375] [首次開頁] +133ms request  GET http://localhost:8000/api/playbook/today
+[03-tab-375] [首次開頁] +169ms response 200 http://localhost:8000/api/playbook/today
+[03-tab-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":171,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-tab-375] [切走再切回] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":171,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-vis-375] [首次開頁] +127ms request  GET http://localhost:8000/api/playbook/today
+[03-vis-375] [首次開頁] +179ms response 200 http://localhost:8000/api/playbook/today
+[03-vis-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":179,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-vis-375] [切走再切回] +807ms request  GET http://localhost:8000/api/playbook/today
+[03-vis-375] [切走再切回] +821ms response 200 http://localhost:8000/api/playbook/today
+[03-vis-375] [切走再切回] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":179,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":3544,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-vis-375] [切走再切回] window events: ["visibilitychange:hidden","visibilitychange:visible"]
+[12-ledger-375] [首次開頁] +127ms request  GET http://localhost:8000/api/playbook/today
+[12-ledger-375] [首次開頁] +173ms response 200 http://localhost:8000/api/playbook/today
+[12-ledger-375] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":178,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[13-exitpending-375] [首次開頁] +122ms request  GET http://localhost:8000/api/playbook/today
+[13-exitpending-375] [首次開頁] +147ms response 200 http://localhost:8000/api/playbook/today
+[13-exitpending-375] [首次開頁] settlement-section changes since document load: [{"ms":4,"cur":"no settlement section"},{"ms":139,"cur":"li=4 | 結算2454 預定執行日 2026-08-12 尚無日線開盤價（資料狀態「主要源」／來源 fake）"}]
+[13-exitpending-375] [重新整理] +54ms request  GET http://localhost:8000/api/playbook/today
+[13-exitpending-375] [重新整理] +72ms response 200 http://localhost:8000/api/playbook/today
+[13-exitpending-375] [重新整理] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":56,"cur":"li=4 | 結算2454 預定執行日 2026-08-12 尚無日線開盤價（資料狀態「主要源」／來源 fake）"}]
+[01-natural-1280] [首次開頁] +123ms request  GET http://localhost:8000/api/playbook/today
+[01-natural-1280] [首次開頁] +185ms response 200 http://localhost:8000/api/playbook/today
+[01-natural-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":186,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[01-natural-1280] [重新整理] +59ms request  GET http://localhost:8000/api/playbook/today
+[01-natural-1280] [重新整理] +84ms response 200 http://localhost:8000/api/playbook/today
+[01-natural-1280] [重新整理] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":70,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[08-exit-1280] [首次開頁] +155ms request  GET http://localhost:8000/api/playbook/today
+[08-exit-1280] [首次開頁] +204ms response 200 http://localhost:8000/api/playbook/today
+[08-exit-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":206,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[08-exit-1280] [重新整理] +57ms request  GET http://localhost:8000/api/playbook/today
+[08-exit-1280] [重新整理] +71ms response 200 http://localhost:8000/api/playbook/today
+[08-exit-1280] [重新整理] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":54,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-spa-1280] [首次開頁] +124ms request  GET http://localhost:8000/api/playbook/today
+[03-spa-1280] [首次開頁] +166ms response 200 http://localhost:8000/api/playbook/today
+[03-spa-1280] [首次開頁] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":164,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-spa-1280] [切走再切回] +46ms request  GET http://localhost:8000/health
+[03-spa-1280] [切走再切回] +49ms response 200 http://localhost:8000/health
+[03-spa-1280] [切走再切回] +55ms request  GET http://localhost:8000/api/portfolio/limits
+[03-spa-1280] [切走再切回] +55ms request  GET http://localhost:8000/api/alerts
+[03-spa-1280] [切走再切回] +57ms request  GET http://localhost:8000/api/alerts/events?unacknowledged=true
+[03-spa-1280] [切走再切回] +57ms request  GET http://localhost:8000/api/settings
+[03-spa-1280] [切走再切回] +57ms request  GET http://localhost:8000/api/sectors/momentum?market=TW
+[03-spa-1280] [切走再切回] +58ms request  GET http://localhost:8000/api/portfolio/summary
+[03-spa-1280] [切走再切回] +65ms response 200 http://localhost:8000/api/alerts
+[03-spa-1280] [切走再切回] +71ms response 200 http://localhost:8000/api/alerts/events?unacknowledged=true
+[03-spa-1280] [切走再切回] +77ms response 200 http://localhost:8000/api/settings
+[03-spa-1280] [切走再切回] +82ms response 200 http://localhost:8000/api/portfolio/summary
+[03-spa-1280] [切走再切回] +83ms response 200 http://localhost:8000/api/sectors/momentum?market=TW
+[03-spa-1280] [切走再切回] +87ms response 200 http://localhost:8000/api/portfolio/limits
+[03-spa-1280] [切走再切回] +53ms request  GET http://localhost:8000/api/playbook/today
+[03-spa-1280] [切走再切回] +66ms response 200 http://localhost:8000/api/playbook/today
+[03-spa-1280] [切走再切回] settlement-section changes since document load: [{"ms":2,"cur":"no settlement section"},{"ms":164,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":2797,"cur":"no settlement section"},{"ms":4349,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":4368,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-tab-1280] [首次開頁] +130ms request  GET http://localhost:8000/api/playbook/today
+[03-tab-1280] [首次開頁] +171ms response 200 http://localhost:8000/api/playbook/today
+[03-tab-1280] [首次開頁] settlement-section changes since document load: [{"ms":3,"cur":"no settlement section"},{"ms":174,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-tab-1280] [切走再切回] settlement-section changes since document load: [{"ms":3,"cur":"no settlement section"},{"ms":174,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-vis-1280] [首次開頁] +116ms request  GET http://localhost:8000/api/playbook/today
+[03-vis-1280] [首次開頁] +172ms response 200 http://localhost:8000/api/playbook/today
+[03-vis-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":170,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[03-vis-1280] [切走再切回] +808ms request  GET http://localhost:8000/api/playbook/today
+[03-vis-1280] [切走再切回] +824ms response 200 http://localhost:8000/api/playbook/today
+[03-vis-1280] [切走再切回] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":170,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"},{"ms":3537,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交"}]
+[03-vis-1280] [切走再切回] window events: ["visibilitychange:hidden","visibilitychange:visible"]
+[12-ledger-1280] [首次開頁] +136ms request  GET http://localhost:8000/api/playbook/today
+[12-ledger-1280] [首次開頁] +193ms response 200 http://localhost:8000/api/playbook/today
+[12-ledger-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":195,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[13-exitpending-1280] [首次開頁] +126ms request  GET http://localhost:8000/api/playbook/today
+[13-exitpending-1280] [首次開頁] +154ms response 200 http://localhost:8000/api/playbook/today
+[13-exitpending-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":152,"cur":"li=4 | 結算2454 預定執行日 2026-08-12 尚無日線開盤價（資料狀態「主要源」／來源 fake）"}]
+[13-exitpending-1280] [重新整理] +56ms request  GET http://localhost:8000/api/playbook/today
+[13-exitpending-1280] [重新整理] +71ms response 200 http://localhost:8000/api/playbook/today
+[13-exitpending-1280] [重新整理] settlement-section changes since document load: [{"ms":3,"cur":"no settlement section"},{"ms":56,"cur":"li=4 | 結算2454 預定執行日 2026-08-12 尚無日線開盤價（資料狀態「主要源」／來源 fake）"}]
+[99-未固定時鐘-natural-1280] [首次開頁] +118ms request  GET http://localhost:8000/api/playbook/today
+[99-未固定時鐘-natural-1280] [首次開頁] +174ms response 200 http://localhost:8000/api/playbook/today
+[99-未固定時鐘-natural-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":177,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]
+[99-未固定時鐘-exit-1280] [首次開頁] +115ms request  GET http://localhost:8000/api/playbook/today
+[99-未固定時鐘-exit-1280] [首次開頁] +162ms response 200 http://localhost:8000/api/playbook/today
+[99-未固定時鐘-exit-1280] [首次開頁] settlement-section changes since document load: [{"ms":1,"cur":"no settlement section"},{"ms":167,"cur":"li=4 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交"}]

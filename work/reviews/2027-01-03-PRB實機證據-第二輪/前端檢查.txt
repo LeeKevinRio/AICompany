@@ -1,0 +1,59 @@
+### npm run typecheck
+
+> stock-desk-frontend@0.1.0 typecheck
+> tsc --noEmit
+
+exit=0
+
+### npx vitest run app/playbook
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/prb-pra-e2e/apps/stock-desk/frontend
+
+
+ Test Files  17 passed (17)
+      Tests  323 passed (323)
+   Start at  18:16:05
+   Duration  1.64s (transform 897ms, setup 0ms, import 2.30s, tests 850ms, environment 1ms)
+
+exit=0
+
+### npx vitest run app/playbook/__tests__/singleFetch.test.ts --reporter=verbose
+
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/prb-pra-e2e/apps/stock-desk/frontend
+
+ ✓ app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > mounting the block after the first response sends nothing and keeps that response 96ms
+ ✓ app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > the block alone never fetches, and renders nothing without cached data 3ms
+ ✓ app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > invalidation (exit, rule confirmation) still updates the block 57ms
+ ✓ app/playbook/__tests__/singleFetch.test.ts > /playbook requests today's data once on open > returning to the tab still refetches (expected remainder, left to the backend fix) 105ms
+ ✓ app/playbook/__tests__/singleFetch.test.ts > only the page owns the request (source) > app/playbook calls usePlaybookToday(true) exactly once 2ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  18:16:52
+   Duration  747ms (transform 283ms, setup 0ms, import 382ms, tests 264ms, environment 0ms)
+
+### npm run build
+  Generating static pages using 3 workers (0/8) ...
+  Generating static pages using 3 workers (2/8) 
+  Generating static pages using 3 workers (4/8) 
+  Generating static pages using 3 workers (6/8) 
+✓ Generating static pages using 3 workers (8/8) in 281ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /backtest
+├ ○ /icon.svg
+├ ○ /playbook
+├ ƒ /position/[symbol]
+├ ○ /positions
+└ ○ /settings
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+exit=0

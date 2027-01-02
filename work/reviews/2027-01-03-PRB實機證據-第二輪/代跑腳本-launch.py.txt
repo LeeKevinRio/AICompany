@@ -1,0 +1,59 @@
+"""Scratch launcher: the real FastAPI app with offline prices and a controllable clock."""
+import json, sqlite3, sys
+from datetime import date, datetime
+from pathlib import Path
+from decimal import Decimal
+
+HERE = Path(__file__).resolve().parent
+BACKEND = Path("/home/user/AICompany/.claude/worktrees/prb-pra-e2e/apps/stock-desk/backend")
+sys.path.insert(0, str(BACKEND))
+sys.dont_write_bytecode = True
+
+import uvicorn
+from app.api.deps import get_playbook_service, get_playbook_store
+from app.main import app
+from app.playbook import service as service_module, store as store_module
+from app.playbook.store import PlaybookStore
+from tests.same_day_helpers import bars, capped
+from tests.seam_helpers import FullyClockedService
+from tests.api_helpers import FakePriceService
+
+CONTROL = HERE / "control.json"
+SYMBOLS = ("2330", "2317", "2454")
+
+def control():
+    return json.loads(CONTROL.read_text())
+
+class Frozen(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        moment = datetime.fromisoformat(control()["now"])
+        return moment if tz is None else moment.astimezone(tz)
+
+_real_read = PlaybookStore.read_judged_directives
+def _read(self):
+    if control().get("break_read"):
+        raise sqlite3.OperationalError("scratch: forced read failure")
+    return _real_read(self)
+PlaybookStore.read_judged_directives = _read
+
+service_module.datetime = Frozen
+store_module.datetime = Frozen
+
+def service():
+    c = control()
+    store = PlaybookStore(db_path=Path(c["db"]))
+    prices, index = FakePriceService(), FakePriceService()
+    last = date.fromisoformat(c["bars_last"])
+    index.seed("^TWII", capped(bars("^TWII", 20000.0), last))
+    for symbol in SYMBOLS:
+        prices.seed(symbol, capped(bars(symbol, 100.0), last))
+    svc = FullyClockedService(store=store, market_resolver={"TW": prices},
+                              index_resolver={"TW": index, "US": index})
+    svc.pinned = Frozen.now().date()
+    return svc
+
+app.dependency_overrides[get_playbook_service] = service
+app.dependency_overrides[get_playbook_store] = lambda: PlaybookStore(db_path=Path(control()["db"]))
+
+uvicorn.run(app, host="127.0.0.1", port=8000, log_level="info")
