@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/fix-fe-clock/apps/stock-desk/frontend
+
+
+ Test Files  149 passed (149)
+      Tests  4421 passed (4421)
+   Start at  16:34:07
+   Duration  17.28s (transform 5.02s, setup 1.27s, import 19.03s, tests 12.39s, environment 15ms)
+

@@ -1,0 +1,16 @@
+
+> stock-desk-frontend@0.1.0 test
+> vitest run
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.10 /home/user/AICompany/.claude/worktrees/fix-fe-clock/apps/stock-desk/frontend
+
+
+ Test Files  149 passed (149)
+      Tests  4421 passed (4421)
+   Start at  16:34:25
+   Duration  17.31s (transform 5.48s, setup 0ms, import 19.87s, tests 12.87s, environment 13ms)
+

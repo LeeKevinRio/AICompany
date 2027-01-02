@@ -1,0 +1,8 @@
+const Real = Date;
+const offset = Real.parse(process.env.FAKE_NOW) - Real.now();
+class Fake extends Real {
+  constructor(...a) { if (a.length === 0) super(Real.now() + offset); else super(...a); }
+  static now() { return Real.now() + offset; }
+}
+globalThis.Date = Fake;
+console.log(`[scratch clock] ${new Date().toISOString()}`);

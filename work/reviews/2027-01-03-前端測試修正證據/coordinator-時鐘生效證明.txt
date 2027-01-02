@@ -1,0 +1,5 @@
+# coordinator 補做的時鐘生效證明（2027-01-03）
+做法：在 scratch 的 setup 檔加一行，把 new Date().toISOString() 寫到 scratch 檔；以 FAKE_NOW=2028-01-03T08:00:00Z 跑 leverageChapterWording 與 sectorMomentumCard 兩檔（94 tests passed）。
+probe 檔去重後的前 13 字元：
+2028-01-03T08
+說明：四個時鐘的原始 log 沒有印出假時鐘的回顯行（setup 檔的 console.log 未出現在輸出），所以另以寫檔方式確認全域 Date 已被替換。4 個固定時鐘的測試檔在檔內自行釘在 2026-12-27，四次執行中看到的是自己釘的時間（承辦已自報）。
