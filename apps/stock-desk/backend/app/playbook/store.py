@@ -56,6 +56,7 @@ from app.data.cache import BUSY_TIMEOUT_MS, resolve_db_path
 from app.data.calendar import TradingCalendar
 from app.data.sqlite_util import add_missing_columns, enable_wal
 from app.playbook.models import (
+    JUDGED_STATUSES,
     BatchState,
     BatchStatus,
     CashFloorAllocation,
@@ -383,6 +384,54 @@ class PendingDirective(NamedTuple):
 #: the lock; this store only reads the rows.
 EMERGENCY_RULE_ID = "EMERGENCY"
 EMERGENCY_ACTION = "sell"
+
+
+class JudgedDirectiveRow(NamedTuple):
+    """One judged log row with the book facts next to it, raw (ADR-0051 Decision 3).
+
+    The values are what SQLite holds, unparsed: which bad value costs one row its
+    price or date and which costs the whole block is decided by
+    :mod:`app.playbook.recent_settlements`, so nothing is dropped or repaired here.
+    """
+
+    directive_id: Any
+    symbol: Any
+    batch_no: Any
+    action: Any
+    rule_id: Any
+    shares: Any
+    execution_date: Any
+    status: Any
+    settled_at: Any
+    settled_open_price: Any
+    #: ``None`` means no such batch: the column itself is ``NOT NULL``.
+    batch_status: Any
+    #: Buys of the same ``(symbol, batch_no)`` judged executed, over the whole log.
+    executed_buys: Any
+    #: Rows of this line in :data:`FILL_MOVES_TABLE`; 0 is "no record".
+    move_count: Any
+    #: Their share total; ``None`` when there is no row, never a made-up 0.
+    shares_moved: Any
+
+
+#: ADR-0051 Decision 3, 4 (B1, B5, B7). One statement: the counts and the sum are
+#: scalar subqueries, never a JOIN, which would repeat an S2 once per batch. Judged
+#: lines only -- a 順延／跳過／``REBALANCE`` row is ``settled`` yet ``pending`` -- and
+#: every buy, or every sell that is not EMERGENCY's, unknown rule ids included. The
+#: window is not applied here: ``settled_at`` may be unreadable (Decision 7).
+_JUDGED_SELECT = (
+    "SELECT line.id, line.symbol, line.batch_no, line.action, line.rule_id, line.shares, "
+    "line.execution_date, line.status, line.settled_at, line.settled_open_price, "
+    "(SELECT b.status FROM playbook_batches AS b "
+    "WHERE b.symbol = line.symbol AND b.batch_no = line.batch_no), "
+    "(SELECT COUNT(*) FROM playbook_directives AS twin WHERE twin.symbol = line.symbol "
+    "AND twin.batch_no = line.batch_no AND twin.action = ? AND twin.status = ?), "
+    f"(SELECT COUNT(*) FROM {FILL_MOVES_TABLE} AS move WHERE move.directive_id = line.id), "
+    f"(SELECT SUM(move.shares_moved) FROM {FILL_MOVES_TABLE} AS move "
+    "WHERE move.directive_id = line.id) "
+    "FROM playbook_directives AS line WHERE line.settled = 1 AND line.status IN (?, ?) "
+    "AND (line.action = ? OR (line.action = ? AND line.rule_id <> ?)) ORDER BY line.id DESC"
+)
 
 
 class EmergencyExitState(NamedTuple):
@@ -1911,6 +1960,18 @@ class PlaybookStore:
         with closing(self._connect()) as conn:
             rows = conn.execute(query + " ORDER BY id ASC", params).fetchall()
         return [_row_to_pending(row) for row in rows]
+
+    def read_judged_directives(self) -> list[JudgedDirectiveRow]:
+        """Every judged buy and every judged sell but EMERGENCY's, newest id first.
+
+        Read-only, one ``SELECT`` on a connection of its own (ADR-0051 B1); see
+        :data:`_JUDGED_SELECT`.
+        """
+        buy, sell = ORDER_ACTIONS
+        params = (buy, S2_FILL_ENTRY.status, *JUDGED_STATUSES, buy, sell, EMERGENCY_RULE_ID)
+        with closing(self._connect()) as conn:
+            rows = conn.execute(_JUDGED_SELECT, params).fetchall()
+        return [JudgedDirectiveRow(*row) for row in rows]
 
     def claim_directive(self, directive_id: int, *, status: str, open_price: Decimal) -> bool:
         """Claim one log row for settlement; ``False`` when it was already taken.

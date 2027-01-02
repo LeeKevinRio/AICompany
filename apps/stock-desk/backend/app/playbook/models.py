@@ -46,6 +46,9 @@ BatchStatus = Literal["planned", "open", "closed", "skipped"]
 #: T+1 execution outcome of one directive (CEO 裁決七).
 DirectiveStatus = Literal["pending", "executed", "missed"]
 
+#: The two outcomes a settlement can stamp on a line; ``pending`` is not one.
+JUDGED_STATUSES: tuple[DirectiveStatus, ...] = ("executed", "missed")
+
 #: Rule ids exactly as the user wrote them, plus ``REBALANCE`` -- the quarterly
 #: recomputation of TOTAL_DEPLOY (CEO 裁決一), which is a dated capital decision
 #: rather than a market rule, and so has no R/S/P number of its own.
@@ -755,6 +758,72 @@ class CashFloorAllocation(BaseModel):
     state: CashFloorState
 
 
+#: What one judged line turned into, as read back from the log and the book
+#: (ADR-0051 Decision 8a). Decided by
+#: :func:`app.playbook.recent_settlements.classify` only.
+RecentSettlementKind = Literal[
+    "buy_missed_no_batch",
+    "buy_missed",
+    "buy_no_batch_number",
+    "buy_batch_not_found",
+    "buy_not_opened",
+    "buy_multiple_fills",
+    "buy_recorded",
+    "s2_no_move_record",
+    "s2_nothing_moved",
+    "s2_moved",
+    "stop_sell_executed",
+    "profit_sell_executed",
+    "profit_sell_missed",
+    "unclassified",
+]
+
+
+class RecentSettlementRow(BaseModel):
+    """One judged buy, or stop-loss／take-profit sell, of the recent list (ADR-0051)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    directive_id: int
+    symbol: str
+    batch_no: int | None
+    action: Literal["buy", "sell"]
+    #: ``str``, not :data:`RuleId`: an unknown id is listed, never dropped.
+    rule_id: str
+    #: Ordered shares, never the shares the book moved.
+    shares: int
+    execution_date: str
+    status: Literal["executed", "missed"]
+    #: ``None`` when missing or unreadable.
+    open_price: str | None
+    #: Asia/Taipei date; ``None`` when missing or unreadable.
+    settled_on: str | None
+    kind: RecentSettlementKind
+    #: The client renders ``text`` and ``notes`` verbatim and nothing else.
+    text: str
+    notes: list[str]
+
+
+class RecentSettlementsBlock(BaseModel):
+    """The standing list of recently judged lines on ``/today`` (ADR-0051 Decision 2)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    state: Literal["listed", "empty", "unavailable"]
+    rule_set_confirmed: bool
+    #: Asia/Taipei dates, inclusive; ``window_end`` is today and filters nothing.
+    window_start: str
+    window_end: str
+    #: The calendar-day floor decided ``window_start``, not the trading days.
+    window_degraded: bool
+    heading: str
+    notes: list[str]
+    rows: list[RecentSettlementRow]
+    #: Set only when ``undated_rows`` is not empty.
+    undated_note: str | None
+    undated_rows: list[RecentSettlementRow]
+
+
 class PlaybookEvaluation(BaseModel):
     """Everything one schedule-day evaluation produced."""
 
@@ -823,6 +892,9 @@ class PlaybookEvaluation(BaseModel):
     #: the same in-flight read as ``pending_exit_directives``, which holds every
     #: line of it in all three kinds; ``None`` when it has no row.
     pending_exit_block: PendingExitBlock | None = None
+    #: ADR-0051: the recently judged lines. ``None`` only on the pure-engine path
+    #: (same reason as ``attribution``); both service paths always fill it.
+    recent_settlements: RecentSettlementsBlock | None = None
     #: ADR-0049 C49-10, never serialized: the R1 buys as planned, before the cash
     #: floor. :meth:`PlaybookStore.commit_evaluation` sizes them under its lock;
     #: ``directives`` above holds the engine's preview only.
