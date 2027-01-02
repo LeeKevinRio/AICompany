@@ -2,7 +2,7 @@
 
 - 狀態：accepted（CEO 2027-01-02 於提問視窗回答「兩項都修正（建議）」，問句為風控 RC-2608 定稿 15 第二版；依該裁定，這個回答核可 ADR-0054 與 ADR-0055，不是同意開合併申請、同意合併，也不解除任何限制。風控 RC-2547 APPROVE_WITH_CONDITIONS，條件已套用）
 - 日期：2026-12-28
-- 決策者：tech-architect（判定與草案）；risk-compliance-officer（RC-2532、RC-2535、RC-2539、RC-2541、RC-2547、RC-2549，有否決權）；CEO（尚未核可）。
+- 決策者：tech-architect（判定與草案）；risk-compliance-officer（RC-2532、RC-2535、RC-2539、RC-2541、RC-2547、RC-2549，有否決權）；CEO（2027-01-02 核可，範圍見狀態行）。
 - 來源（`work/reviews/` 下）：
   - `2026-12-28-休市日提早期滿與已跳過批次的判定與方案-tech-architect.md`（第 2 節）；
   - `2026-12-28-風控總核對輪-RC2523起-風控.md`（RC-2532、RC-2535）；
