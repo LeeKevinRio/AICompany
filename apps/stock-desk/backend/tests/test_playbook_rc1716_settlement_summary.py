@@ -36,6 +36,7 @@ from app.playbook import wording
 from app.playbook.models import Directive, SettlementResult
 from app.playbook.store import PlaybookStore
 from tests.exit_idempotency_helpers import legacy_exit_line, log_like_before_n166
+from tests.prb_ruling import RULING_1228D, appendix
 from tests.same_day_helpers import (
     THURSDAY,
     WEDNESDAY,
@@ -52,10 +53,11 @@ from tests.seam_helpers import (
     load_registrations,
     serving,
 )
-from tests.test_playbook_n190_wording import B_FORBIDDEN, RULED, RULING_1211D, _after_bold
+from tests.test_playbook_n190_wording import B_FORBIDDEN, RULED
 
-A_HEADING = "RC-1730-A SETTLEMENT_SUMMARY 逐字定稿"
-B_HEADING = "RC-1730-B 結算摘要句判定0筆變體 逐字定稿"
+#: RC-2491 (ADR-0051 Decision 10) replaced RC-1730-A and RC-1730-B.
+A_HEADING = "**R1　`SETTLEMENT_SUMMARY`**"
+B_HEADING = "**R2　`SETTLEMENT_SUMMARY_NONE_JUDGED`**"
 NAMES = ("SETTLEMENT_SUMMARY", "SETTLEMENT_SUMMARY_NONE_JUDGED")
 
 APP_ROOT = Path(wording.__file__).resolve().parents[1]
@@ -82,13 +84,13 @@ def _summary_b(*, pending: int) -> str:
 
 
 def test_both_are_the_ruling_verbatim() -> None:
-    assert wording.SETTLEMENT_SUMMARY == _after_bold(RULING_1211D, A_HEADING)
-    assert wording.SETTLEMENT_SUMMARY_NONE_JUDGED == _after_bold(RULING_1211D, B_HEADING)
+    assert wording.SETTLEMENT_SUMMARY == appendix(A_HEADING)
+    assert wording.SETTLEMENT_SUMMARY_NONE_JUDGED == appendix(B_HEADING)
 
 
 def test_both_are_registered_in_ruled_against_this_ruling() -> None:
-    assert RULED["SETTLEMENT_SUMMARY"] == (RULING_1211D, A_HEADING, True)
-    assert RULED["SETTLEMENT_SUMMARY_NONE_JUDGED"] == (RULING_1211D, B_HEADING, True)
+    assert RULED["SETTLEMENT_SUMMARY"] == (RULING_1228D, A_HEADING, True)
+    assert RULED["SETTLEMENT_SUMMARY_NONE_JUDGED"] == (RULING_1228D, B_HEADING, True)
 
 
 def _fields(template: str) -> set[str]:
@@ -112,11 +114,32 @@ def test_no_forbidden_word_and_no_dated_basis(name: str) -> None:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_head_scope_and_tail_are_kept(name: str) -> None:
-    """RC-1722 第 5～7 條: 「T+1 結算：」, the scope clause, the broker clause."""
+    """RC-1722 第 5～7 條, but RC-2491 lets the pointer to the recent list follow the
+    broker clause: the clause is still there, whole, and the full text is pinned."""
     sentence = getattr(wording, name)
     assert sentence.startswith("T+1 結算：")
     assert f"，{OUT_OF_RANGE}；" in sentence
-    assert sentence.endswith(BROKER)
+    assert sentence.count(BROKER[:-1]) == 1
+    assert (
+        sentence
+        == {
+            "SETTLEMENT_SUMMARY": (
+                "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全"
+                "部出清的賣出）：帳冊判定成交 {executed} 筆、帳冊判定未成"
+                "交（MISSED）{missed} 筆；本次結算範圍內另有未結算 {"
+                "pending} 筆，預定執行日在範圍之外的指令不計入；實際成交結果"
+                "以你的券商回報為準。逐筆判定請看排程台頁面的「近期帳冊判定紀錄」（該"
+                "區塊不含全部出清的賣出，筆數不一定相同）。"
+            ),
+            "SETTLEMENT_SUMMARY_NONE_JUDGED": (
+                "T+1 結算：本次結算沒有判定任何指令；本次結算範圍內維持待結算的指"
+                "令有 {pending} 筆，預定執行日在範圍之外的指令不計入；實際"
+                "成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前"
+                "的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定"
+                "紀錄」（全部出清的賣出不在那裡）。"
+            ),
+        }[name]
+    )
 
 
 def test_the_none_judged_variant_is_not_nothing_pending() -> None:

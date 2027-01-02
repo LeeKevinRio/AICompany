@@ -65,6 +65,51 @@
    "op": "replace",
    "before": "T+1 結算：目前沒有待結算指令。",
    "after": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。"
+  },
+  {
+   "id": "ADR51-D2",
+   "source": "風控 RC-2491 定稿檔第 6 節 R3 SETTLEMENT_NOTHING_PENDING（work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md）；依 ADR-0035 補充四釐清八 E-34、釐清十 E-38",
+   "approval": "work/reviews/2026-12-28-買進側保護評估與ADR0052草案及seam裁定-tech-architect.md 第 3 節",
+   "scenario": "after_exit",
+   "body": "today",
+   "path": [
+    "settlement",
+    "warnings",
+    0
+   ],
+   "op": "replace",
+   "before": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。",
+   "after": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。"
+  },
+  {
+   "id": "ADR51-D3",
+   "source": "風控 RC-2491 定稿檔第 6 節 R3 SETTLEMENT_NOTHING_PENDING（work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md）；依 ADR-0035 補充四釐清八 E-34、釐清十 E-38",
+   "approval": "work/reviews/2026-12-28-買進側保護評估與ADR0052草案及seam裁定-tech-architect.md 第 3 節",
+   "scenario": "authored",
+   "body": "today",
+   "path": [
+    "settlement",
+    "warnings",
+    0
+   ],
+   "op": "replace",
+   "before": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。",
+   "after": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。"
+  },
+  {
+   "id": "ADR51-D4",
+   "source": "風控 RC-2491 定稿檔第 6 節 R3 SETTLEMENT_NOTHING_PENDING（work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md）；依 ADR-0035 補充四釐清八 E-34、釐清十 E-38",
+   "approval": "work/reviews/2026-12-28-買進側保護評估與ADR0052草案及seam裁定-tech-architect.md 第 3 節",
+   "scenario": "authored",
+   "body": "today_again",
+   "path": [
+    "settlement",
+    "warnings",
+    0
+   ],
+   "op": "replace",
+   "before": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。",
+   "after": "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。"
   }
  ]
 }

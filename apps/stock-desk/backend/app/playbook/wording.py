@@ -28,7 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from datetime import date
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from app.playbook.models import (
     Action,
@@ -38,6 +38,7 @@ from app.playbook.models import (
     CashFloorState,
     Directive,
     Mode,
+    RecentSettlementKind,
     ReservedBuy,
     RuleParams,
     RuleSetAuthorship,
@@ -1106,30 +1107,40 @@ SETTLEMENT_NO_OPEN_PRICE = (
     "（資料狀態「{status_label}」{source_clause}），"
     "本筆未結算，維持待結算狀態。"
 )
+#: ADR-0051 B16: the one spelling of the block's name. The three settlement sentences
+#: below point at it by this constant, so a rename cannot leave them behind.
+RECENT_SETTLEMENTS_HEADING = "近期帳冊判定紀錄"
+
 #: (A) The summary of a settlement that judged at least one line (RC-1716 and
 #: N-185, RC-1721): the rule each line is judged by, never a date (RC-1733).
 #: ``{executed}`` and ``{missed}`` count ``settled``; ``{pending}`` is
 #: ``len(unsettled)`` after the G1 and N1／N1b passes (RC-1734 I3). Rendered by
 #: :meth:`app.playbook.service.PlaybookService._settle_pending` only, when
 #: ``settled`` is non-empty; otherwise :data:`SETTLEMENT_SUMMARY_NONE_JUDGED`.
-#: 風控 2026-12-11 逐字定稿 RC-1730-A
-#: (work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md).
+#: 風控 2026-12-28 逐字定稿 RC-2491 R1 (ADR-0051 Decision 10), replacing RC-1730-A: this
+#: settlement only, EMERGENCY sells included, then where the lasting list is. The
+#: broker clause stays in the sentence but no longer closes it (RC-1722 第 7 條).
 SETTLEMENT_SUMMARY = (
-    "T+1 結算：各筆指令依其預定執行日的開盤價判定，成交 {executed} 筆、"
-    "未成交（MISSED）{missed} 筆；本次結算範圍內另有未結算 {pending} 筆，"
-    "預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。"
+    "T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）"
+    "：帳冊判定成交 {executed} 筆、帳冊判定未成交（MISSED）{missed} 筆；"
+    "本次結算範圍內另有未結算 {pending} 筆，預定執行日在範圍之外的指令不計入；"
+    f"實際成交結果以你的券商回報為準。逐筆判定請看排程台頁面的「{RECENT_SETTLEMENTS_HEADING}」（"
+    "該區塊不含全部出清的賣出，筆數不一定相同）。"
 )
 #: (B) The summary of a settlement that had lines in range but judged none of
 #: them (all without an opening price, refused by G1, or claimed by another run;
 #: RC-1721): ``settled`` is empty. ``{pending}`` as in (A), and may be 0 when
 #: another run claimed every line (RC-1732 第 4 點). Shares its opening clause
 #: with :data:`SETTLEMENT_NOTHING_PENDING` but never stands for it: tell the two
-#: apart by equality, never by prefix (RC-1734 I6). 風控 2026-12-11 逐字定稿
-#: RC-1730-B
-#: (work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md).
+#: apart by equality, never by prefix (RC-1734 I6). 風控 2026-12-28 逐字定稿
+#: RC-2491 R2 (ADR-0051 Decision 10), replacing RC-1730-B: earlier outcomes are not
+#: in it, and it says where they are.
 SETTLEMENT_SUMMARY_NONE_JUDGED = (
     "T+1 結算：本次結算沒有判定任何指令；本次結算範圍內維持待結算的指令有 {pending} 筆，"
     "預定執行日在範圍之外的指令不計入；實際成交結果以你的券商回報為準。"
+    "這一句不包含先前判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；"
+    f"請看排程台頁面的「{RECENT_SETTLEMENTS_HEADING}」（全部出清的賣出不在那裡）"
+    "。"
 )
 #: The only warning of a settlement with no line in range: rendered by
 #: :meth:`app.playbook.service.PlaybookService._settle_pending` only when
@@ -1138,14 +1149,17 @@ SETTLEMENT_SUMMARY_NONE_JUDGED = (
 #: pending. A run with lines in range that judged none of them ends with
 #: :data:`SETTLEMENT_SUMMARY_NONE_JUDGED` instead; the two share their opening
 #: clause and are told apart by equality, never by prefix (RC-1734 I6, RC-1784).
-#: Static, one element of ``settlement.warnings``, no placeholder. 風控 2026-11-04
-#: 逐字定稿 (work/reviews/2026-11-04-結算句逐字定稿-風控.md; golden D1～D3 confirmed
-#: in work/reviews/2026-11-04-結算句golden差異確認-風控.md).
+#: Static, one element of ``settlement.warnings``, no placeholder. 風控 2026-12-28
+#: 逐字定稿 RC-2491 R3 (ADR-0051 Decision 10), replacing the 2026-11-04 text; golden
+#: ADR51-D2～D4.
 SETTLEMENT_NOTHING_PENDING = (
-    "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。"
+    "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，"
+    "維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前判定過的結果，"
+    f"不代表先前的單沒有成交，也不代表頁面和券商一致；請看排程台頁面的「{RECENT_SETTLEMENTS_HEADING}」"
+    "（全部出清的賣出不在那裡）。"
 )
 
-#: N171-C17′ (ADR-0039 補充一 S-3; 風控 2026-11-04 第 2 點, 逐字定稿): the one
+#: N171-C17′ (ADR-0039 補充一 S-3; 風控 2026-11-04 第 2 點; text 逐字定稿 RC-2491): the one
 #: warning of ``POST /api/playbook/settle`` while no user rule set exists. Only
 #: :meth:`app.playbook.service.PlaybookService.settle_on_request` returns it, and
 #: alone -- never with :data:`SETTLEMENT_NOTHING_PENDING`,
@@ -1154,11 +1168,12 @@ SETTLEMENT_NOTHING_PENDING = (
 #: keeps ``settlement=None``. Re-reviewed with A-13 if N-175 ever settles while
 #: unauthored, or authorship gains a true→false path (補充一 S-6).
 SETTLEMENT_UNAUTHORED_NOTE = (
-    "T+1 結算：目前尚無你本人的規則集設定或修改紀錄，本次未執行結算，也未載入日線資料；"
-    "本回應的成交筆數與未成交（MISSED）筆數為 0、已結算與未結算清單皆為空，"
-    "是因為未執行結算，不代表目前沒有待結算指令。若你先前提交全部出清時已產生賣出指令，"
-    "在你確認規則集之前，帳冊不會依預定執行日開盤價判定它們，它們維持待結算狀態。"
-    "本系統不下單，無法得知你是否已在券商下單或成交，實際持股以你的券商回報為準。"
+    "T+1 結算：目前尚無你本人的規則集設定或修改紀錄，本次未執行結算，"
+    "也未載入日線資料；本回應的帳冊判定成交筆數與帳冊判定未成交（MISSED）"
+    "筆數為 0、已結算與未結算清單皆為空，是因為未執行結算，不代表目前沒有待結算指令。"
+    "若你先前提交全部出清時已產生賣出指令，在你確認規則集之前，帳冊不會依預定執行日開盤價"
+    "判定它們，它們維持待結算狀態。本系統不下單，無法得知你是否已在券商下單或成交，"
+    "實際持股以你的券商回報為準。"
 )
 
 # --- N-190 (ADR-0040 Decision 7, 9) -----------------------------------------------
@@ -2051,4 +2066,229 @@ def fast_market_reason(*, vol: float | None, lookback: int, moves: int, move_pct
         )
     return FAST_MARKET_REASON.format(
         vol=f"{vol:.1f}", lookback=lookback, moves=moves, move_pct=_threshold(move_pct)
+    )
+
+
+# --- ADR-0051: the recently judged lines -------------------------------------------
+# 風控 RC-2491 frozen appendix, copied by program from
+# work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md; the R4 丁 sentence and
+# the last standing note from work/reviews/2027-01-02-休市日核可後的說明與後續-RC2613起-風控.md
+# (RC-2616, RC-2617). tests/test_playbook_recent_settlements_wording.py re-reads both.
+
+#: Shown whenever the block could be read.
+RECENT_SETTLEMENTS_PERIOD_NOTE = (
+    "列出帳冊判定日（台北）{window_start} 起到 {window_end} 的紀錄；"
+    "沒有可用判定日期的排在最後，不受期間限制。"
+)
+
+#: Shown in every state, in this order (RC-2493 序 5～10).
+RECENT_SETTLEMENTS_STANDING_NOTES: tuple[str, ...] = (
+    ("這裡不列未結算的單，也不是上方做法第 3 點說的「結算結果的區塊」；只看這裡，不能恢復加碼。"),
+    ("帳冊只用預定執行日的開盤價判定，不知道你有沒有下單、券商有沒有成交，以券商回報為準。"),
+    (
+        "判定成交不代表帳冊股數一定有變動（該批當時可能已無持股，或處理中斷）"
+        "；停損、停利、減碼的逐批賣單，這裡無法逐筆確認帳冊是否減少。同批再出現賣出指示時，"
+        "先核對券商剩餘股數並對照自己的下單紀錄，不要賣超過。"
+    ),
+    (
+        "只列買單與停損、停利、減碼的賣出，不含尚未判定的指令、期間以前的紀錄和全部出清的賣出"
+        "。全部出清賣出的判定結果目前可能只短暫出現，甚至一開始就看不到；"
+        "重新整理或切回頁面後不再顯示，請以券商紀錄為準。"
+    ),
+    "券商結果和這裡不一致，請告訴我們。",
+    (
+        "買進仍照頁面上方的暫停加碼做法；我們另外通知過你更嚴的限制時，"
+        "以更嚴的為準，第一次買進也一樣。"
+    ),
+)
+
+RECENT_SETTLEMENTS_EMPTY_NOTE = (
+    "這段期間沒有帳冊判定過的買單或停損、停利、減碼賣單。這不代表你沒有下單，"
+    "也可能是還沒判定、判定日在期間以前，或屬於全部出清的賣出；以券商回報為準。"
+)
+RECENT_SETTLEMENTS_ONLY_UNDATED_NOTE = "期間內沒有查到有判定日期的紀錄，下面這些也可能在期間內。"
+RECENT_SETTLEMENTS_UNAVAILABLE_NOTE = (
+    "這個區塊這次讀取失敗，這不表示沒有紀錄。請以券商回報為準；重新整理後仍失敗，請告訴我們。"
+)
+RECENT_SETTLEMENTS_RULES_UNCONFIRMED_NOTE = "目前規則集未確認，本頁不會執行結算。"
+RECENT_SETTLEMENTS_UNDATED_NOTE = "這些列沒有可用的判定日期，不受期間限制。"
+#: Once per block, when any row is ``buy_recorded``.
+RECENT_SETTLEMENTS_RECORDED_BUY_NOTE = (
+    "下面記為買進的買單，如果你沒有下單或沒有買到，帳冊仍可能記為持有，"
+    "之後可能出現那一批的賣出指示。請對照自己的下單紀錄；沒有買到的那一批不要照著賣，"
+    "即使你手上有同一檔的其他批。"
+)
+
+#: What each kind means for the reader, one sentence a kind, none shared.
+RECENT_SETTLEMENT_KIND_NOTES: dict[RecentSettlementKind, str] = {
+    "buy_recorded": ("讀取時帳冊已把這一批記為買進。如果沒有買到這一批，就不要照著賣。"),
+    "buy_missed": (
+        "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆記入持股。之後可能再出現同一批的買進指"
+        "示；已經下過單的那一批，不論券商有沒有成交，都不要再買。之後同一批的買單若被帳冊判定"
+        "成交，帳冊可能記為持有，即使你沒有再買。券商若已依這筆買到，帳冊不會因此把那些股數納"
+        "入停損停利與全部出清，請告訴我們。"
+    ),
+    "buy_no_batch_number": (
+        "這筆沒有批次編號：讀取時帳冊沒有因這筆記入持股或扣現金，停損停利與全部出清不涵蓋這筆"
+        "。它可能持續占用買進額度，使之後可買股數變少，或不開新買單。以券商回報為準，"
+        "請告訴我們，查明前不加碼。"
+    ),
+    "buy_batch_not_found": (
+        "讀取時帳冊查不到這一批：看不到因這筆記入的持股，也無法確認現金有沒有因這筆變動，"
+        "停損停利與全部出清不涵蓋這筆。它可能持續占用買進額度，使之後可買股數變少，"
+        "或不開新買單。以券商回報為準，請告訴我們，查明前不加碼。"
+    ),
+    "buy_not_opened": (
+        "讀取時這一批沒有記為買進：帳冊沒有因這筆記入持股或扣現金，停損停利與全部出清不涵蓋這"
+        "筆。它可能持續占用買進額度，使之後可買股數變少，或不開新買單。"
+        "已經下過單的那一批，不論券商有沒有成交，都不要再買。以券商回報為準；"
+        "重新整理後仍然如此，請告訴我們，查明前不加碼。"
+    ),
+    "buy_multiple_fills": (
+        "這一批有不只一筆帳冊判定成交的買單：帳冊可能只記入一筆的股數，"
+        "現金可能重複扣除，無法判斷是哪一種；另一筆不一定列在這裡。若有股數沒記入帳冊，"
+        "停損停利與全部出清不涵蓋那些股數。以券商回報為準，請告訴我們，"
+        "查明前不加碼。"
+    ),
+    "buy_missed_no_batch": (
+        "讀取時這筆對應不到帳冊裡的批次。預定執行日的開盤價不在限價帶內，"
+        "帳冊沒有因這筆記入持股。如果依這筆下過單，查明前這一檔先不要再買。"
+        "券商若已依這筆買到，帳冊不會因此把那些股數納入停損停利與全部出清，"
+        "請告訴我們。"
+    ),
+    "stop_sell_executed": (
+        "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。跌停或無量時券商可能沒賣掉"
+        "；如果沒有下單或沒有賣掉，請告訴我們，查明前請自己留意那些股數的價格。"
+    ),
+    "s2_moved": (
+        "帳冊有這筆的減股紀錄，股數不一定等於指令股數；減少部分不再評估停損停利，"
+        "該檔可能仍有持股。跌停或無量時券商可能沒賣掉；如果沒有下單或沒有賣掉，"
+        "請告訴我們，查明前請自己留意那些股數的價格。"
+    ),
+    "s2_nothing_moved": (
+        "帳冊對這筆記的是 0 股：股數和現金都沒有因這筆變動，通常是帳冊當時已無這檔持股。"
+        "券商若還有持股，停損停利可能不涵蓋那些股數，請告訴我們。再出現賣出指示時，"
+        "先核對券商剩餘股數並對照自己的下單紀錄，不要賣超過。"
+    ),
+    "s2_no_move_record": (
+        "讀取時查不到這筆的帳冊動帳紀錄，不能確定帳冊股數有沒有減少。以券商回報為準；"
+        "重新整理後仍然如此，請告訴我們。再出現賣出指示時，先核對券商剩餘股數並對照自己的下單"
+        "紀錄，不要賣超過。"
+    ),
+    "profit_sell_executed": (
+        "帳冊可能已依這筆減少股數，之後不再評估減少部分的停損停利。如果沒有下單或限價沒有成交"
+        "，請告訴我們股票代號、第幾批和日期；查明前請自己留意那些股數的價格。"
+    ),
+    "profit_sell_missed": (
+        "預定執行日的開盤價不在限價帶內，帳冊沒有因這筆減少股數。帳冊若仍記為持有，"
+        "之後仍可能出現賣出指示；券商若已賣出，請告訴我們。下單前，先核對券商剩餘股數並對照自"
+        "己的下單紀錄，不要賣超過。"
+    ),
+    "unclassified": (
+        "這筆資料無法歸類，不要依這筆判斷帳冊有沒有變動；以券商回報為準，"
+        "請告訴我們。已經下過單的那一批不要再買；賣出前，先核對券商剩餘股數並對照自己的下單紀"
+        "錄，不要賣超過。"
+    ),
+}
+RECENT_SETTLEMENT_NO_DATE_NOTE = "這筆沒有可用的判定日期，不能判斷是否在期間內，所以一律列出。"
+RECENT_SETTLEMENT_NO_PRICE_NOTE = (
+    "這筆沒有可用的開盤價紀錄，這裡看不到判定當時用的價格。以券商回報為準。"
+)
+
+#: The field line of one row; see :func:`recent_settlement_line`.
+RECENT_SETTLEMENT_LINE = (
+    "{symbol}｜{batch_label}｜{action_label}｜{rule_label}｜指令股數 {shares} 股｜"
+    "預定執行日 {execution_date}｜{status_label}｜判定用的開盤價 {open_price}｜"
+    "帳冊判定日期（台北）{settled_on}"
+)
+RECENT_SETTLEMENT_WHOLE_SYMBOL = "整檔"
+RECENT_SETTLEMENT_BATCH = "第 {batch_no} 批"
+RECENT_SETTLEMENT_NO_BATCH = "沒有批次編號"
+RECENT_SETTLEMENT_RULE_LABELS = {
+    "R1": "R1 排程日進場",
+    "S1": "S1 單批停損",
+    "S2": "S2 整檔停損",
+    "P1": "P1 停利",
+    "P2": "P2 停利（含移動停利）",
+    "P3": "P3 過熱減碼",
+}
+RECENT_SETTLEMENT_UNKNOWN_RULE = "規則名稱無法辨識"
+#: Stands in for a missing price or date; never a dash, never blank (B4).
+RECENT_SETTLEMENT_NO_RECORD = "沒有可用的紀錄"
+#: The words for an outcome wherever one is stated, so the recent list and the
+#: settlement block cannot disagree (Decision 11, TB-15).
+JUDGED_STATUS_LABELS: dict[Literal["executed", "missed"], str] = {
+    "executed": "帳冊判定成交",
+    "missed": "帳冊判定未成交（MISSED）",
+}
+
+#: The per-line outcome under the settlement block's ``line`` (Decision 11).
+#: ``{status_label}`` is :data:`JUDGED_STATUS_LABELS`'s.
+SETTLED_RESULT_EXECUTED = (
+    "{status_label}｜判定用的開盤價 {open_price}｜上列股數是指令股數；"
+    "不代表券商成交，也不代表帳冊股數一定有變動。"
+)
+SETTLED_RESULT_MISSED = "{status_label}｜判定用的開盤價 {open_price}｜上列股數是指令股數"
+SETTLED_RESULT_EXIT_EXECUTED = (
+    "全部出清的賣出：{status_label}｜判定用的開盤價 {open_price}｜上列股數是指令股數；"
+    "不代表券商成交，也不代表帳冊股數一定有變動。這項結果可能只短暫出現，"
+    "重新整理或切回頁面後不再顯示，請以券商紀錄為準。帳冊可能已依這筆減少股數；"
+    "如果沒有賣掉，請告訴我們。"
+)
+#: RC-2616: an EMERGENCY sell has no limit band, so the engine never judges one missed.
+#: Should it ever, the page says so; raising would take the stop-loss lines down too.
+SETTLED_RESULT_EXIT_MISSED = (
+    "全部出清的賣出：{status_label}｜判定用的開盤價 {open_price}｜上列股數是指令股數；"
+    "不代表券商沒有成交。這個結果不在預期內，請告訴我們。再賣之前，"
+    "先核對券商剩餘股數並對照自己的下單紀錄，不要賣超過。這項結果可能只短暫出現，"
+    "重新整理或切回頁面後不再顯示，請以券商紀錄為準。"
+)
+
+
+def recent_settlement_line(
+    *,
+    symbol: str,
+    batch_no: int | None,
+    action: Literal["buy", "sell"],
+    rule_id: str,
+    shares: int,
+    execution_date: date,
+    status: Literal["executed", "missed"],
+    open_price: Decimal | None,
+    settled_on: date | None,
+) -> str:
+    """One row's field line; an absent price or date is said, never left blank."""
+    if batch_no is not None:
+        batch_label = RECENT_SETTLEMENT_BATCH.format(batch_no=batch_no)
+    elif rule_id == "S2":
+        batch_label = RECENT_SETTLEMENT_WHOLE_SYMBOL
+    else:
+        batch_label = RECENT_SETTLEMENT_NO_BATCH
+    return RECENT_SETTLEMENT_LINE.format(
+        symbol=symbol,
+        batch_label=batch_label,
+        action_label=ACTION_LABELS[action],
+        rule_label=RECENT_SETTLEMENT_RULE_LABELS.get(rule_id, RECENT_SETTLEMENT_UNKNOWN_RULE),
+        shares=_format_shares(shares),
+        execution_date=execution_date.isoformat(),
+        status_label=JUDGED_STATUS_LABELS[status],
+        open_price=(
+            RECENT_SETTLEMENT_NO_RECORD if open_price is None else _format_price(open_price)
+        ),
+        settled_on=RECENT_SETTLEMENT_NO_RECORD if settled_on is None else settled_on.isoformat(),
+    )
+
+
+def settled_result_text(
+    *, status: Literal["executed", "missed"], is_exit_sell: bool, open_price: Decimal
+) -> str:
+    """What the book made of one settled line, on shares stated as ordered ones."""
+    if is_exit_sell:
+        template = (
+            SETTLED_RESULT_EXIT_EXECUTED if status == "executed" else SETTLED_RESULT_EXIT_MISSED
+        )
+    else:
+        template = SETTLED_RESULT_EXECUTED if status == "executed" else SETTLED_RESULT_MISSED
+    return template.format(
+        status_label=JUDGED_STATUS_LABELS[status], open_price=_format_price(open_price)
     )

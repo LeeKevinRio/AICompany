@@ -963,12 +963,15 @@ def test_nb6_paragraph_2_earlier_versions_are_gone_everywhere() -> None:
 
 
 def test_settlement_nothing_pending_is_the_signed_off_text_verbatim() -> None:
-    """work/reviews/2026-11-04-結算句逐字定稿-風控.md.
+    """RC-2491 R3 (ADR-0051 Decision 10), replacing 風控 2026-11-04's text.
 
     「判定」, never 「處理」: 處理 is NB-6 第 1 段's word for the exit submission.
     """
     assert wording.SETTLEMENT_NOTHING_PENDING == (
-        "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。"
+        "T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外"
+        "的指令，維持待結算。實際成交結果以你的券商回報為準。這一句不包含先前"
+        "判定過的結果，不代表先前的單沒有成交，也不代表頁面和券商一致；請看排"
+        "程台頁面的「近期帳冊判定紀錄」（全部出清的賣出不在那裡）。"
     )
     note = wording.SETTLEMENT_NOTHING_PENDING
     assert "沒有判定任何指令" in note

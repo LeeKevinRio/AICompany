@@ -1,0 +1,15 @@
+{
+ "owner": "adr0051",
+ "added_keys": [
+  {
+   "key": "recent_settlements",
+   "source": "ADR-0051 Decision 2"
+  },
+  {
+   "key": "result_text",
+   "source": "ADR-0051 Decision 11"
+  }
+ ],
+ "filled": [],
+ "deltas": []
+}

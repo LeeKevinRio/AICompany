@@ -15,10 +15,9 @@ Sources (ADR-0040 標頭「來源簡稱」):
 * [風控-1211c] ``work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md``
   -- RC-1700-S1 ``SETTLEMENT_NO_OPEN_PRICE`` and RC-1700-C ``SETTLEMENT_SOURCE_CLAUSE``,
   the sentence N190-I is appended to (RC-1704 第 1 點).
-* [風控-1211d]
-  ``work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md``
-  -- RC-1730-A ``SETTLEMENT_SUMMARY`` and RC-1730-B ``SETTLEMENT_SUMMARY_NONE_JUDGED``,
-  the settlement summary (PR-E, RC-1734 I1). Its 第二節 (PR-F) has no ruled heading.
+* [風控-1228d] ``work/reviews/2026-12-28-PRB字面附件最終版與逐字審-RC2491起-風控.md``
+  -- RC-2491 R1 ``SETTLEMENT_SUMMARY`` and R2 ``SETTLEMENT_SUMMARY_NONE_JUDGED``
+  (ADR-0051 Decision 10), replacing RC-1730-A and RC-1730-B of [風控-1211d].
 * [風控-1211f] ``work/reviews/2026-12-11-PR-F出清版HOLDING_NOTE複核-RC1747至RC1749-風控.md``
   -- RC-1747 ``DATA_GAP_HOLDING_EXIT_COVERED_NOTE`` (RC-1712, PR-F). Re-read from this
   file's heading only, never from the draft or the earlier ruling (RC-1746 J1, RC-1749).
@@ -34,16 +33,13 @@ from pathlib import Path
 import pytest
 
 from app.playbook import wording
+from tests.prb_ruling import RULING_1228D, appendix
 
 REPO = Path(__file__).resolve().parents[4]
 RULING_1104 = REPO / "work/reviews/2026-11-04-N190重裁-風控.md"
 RULING_1211 = REPO / "work/reviews/2026-12-11-RC1653-1654逐字審與前案裁示-RC1660至RC1672-風控.md"
 RULING_1211B = REPO / "work/reviews/2026-12-11-RC1670出清揭露句逐字審-RC1710至RC1716-風控.md"
 RULING_1211C = REPO / "work/reviews/2026-12-11-RC1672結算句逐字審-RC1700至RC1706-風控.md"
-RULING_1211D = (
-    REPO
-    / "work/reviews/2026-12-11-PR-E結算摘要句與PR-F出清版HOLDING_NOTE逐字審-RC1730至RC1746-風控.md"
-)
 RULING_1211F = REPO / "work/reviews/2026-12-11-PR-F出清版HOLDING_NOTE複核-RC1747至RC1749-風控.md"
 WORDING_SOURCE = Path(wording.__file__)
 
@@ -101,13 +97,13 @@ RULED: dict[str, tuple[Path, str, bool]] = {
         True,
     ),
     "SETTLEMENT_SUMMARY": (
-        RULING_1211D,
-        "RC-1730-A SETTLEMENT_SUMMARY 逐字定稿",
+        RULING_1228D,
+        "**R1　`SETTLEMENT_SUMMARY`**",
         True,
     ),
     "SETTLEMENT_SUMMARY_NONE_JUDGED": (
-        RULING_1211D,
-        "RC-1730-B 結算摘要句判定0筆變體 逐字定稿",
+        RULING_1228D,
+        "**R2　`SETTLEMENT_SUMMARY_NONE_JUDGED`**",
         True,
     ),
     # RC-1747 nests 「」 too, so the bold heading only (RC-1749).
@@ -121,6 +117,8 @@ RULED: dict[str, tuple[Path, str, bool]] = {
 
 def _ruled(name: str) -> str:
     path, marker, bold = RULED[name]
+    if path == RULING_1228D:
+        return appendix(marker)
     return _after_bold(path, marker) if bold else _item(path, marker)
 
 
