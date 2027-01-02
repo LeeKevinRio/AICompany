@@ -23,6 +23,7 @@ import type { ExitReceipt } from "../../lib/exitReceipt";
 import type { PlaybookTodayResponse } from "../../lib/types";
 import type { EmergencyExitFlow } from "../useEmergencyExitFlow";
 import { MODE_LABEL, MODE_REASON, receiptResponse, todayResponse } from "./pageFixtures";
+import { HEADING, recentBlock } from "./recentSettlementFixtures";
 
 const flowState = vi.hoisted(() => ({ receipt: null as ExitReceipt | null, isOpen: false }));
 
@@ -237,4 +238,42 @@ describe("the dialog is a sibling outside <main>, mounted on isOpen alone (FE-C1
     // dialog adds nothing to, and removes nothing from, the gated page.
     expect(open).toBe(closed);
   });
+});
+
+describe("the recent settlements block's place (ADR-0051 B17, TB-17)", () => {
+  const settlement: NonNullable<PlaybookTodayResponse["settlement"]> = {
+    settled_on: "2026-10-27",
+    executed: 0,
+    missed: 0,
+    settled: [],
+    unsettled: [],
+    warnings: ["SENTINEL-SETTLEMENT-WARNING"],
+    as_of: "2026-10-27T00:00:00+00:00",
+  };
+  const withBlock = (overrides: Partial<PlaybookTodayResponse>) =>
+    todayResponse({
+      cash_floor_gap_notice: { lead: "SENTINEL-GAP-LEAD", steps: [], footnotes: [] },
+      recent_settlements: recentBlock(),
+      ...overrides,
+    });
+
+  it("comes after the cash-floor notice and right after the settlement section", () => {
+    const main = mainOf(render("success", withBlock({ settlement })));
+    const gap = main.indexOf("SENTINEL-GAP-LEAD");
+    const judged = main.indexOf("SENTINEL-SETTLEMENT-WARNING");
+    const block = main.indexOf('<section data-testid="recent-settlements"');
+    expect(gap).toBeGreaterThan(-1);
+    expect(judged).toBeGreaterThan(gap);
+    expect(block).toBeGreaterThan(judged);
+    expect(main.slice(judged, block)).toBe("SENTINEL-SETTLEMENT-WARNING</p></div></section>");
+  });
+
+  it.each(["emergency_frozen", "unconfirmed"] as const)(
+    "is still shown in mode %s when settlement is null",
+    (mode) => {
+      const main = mainOf(render("success", withBlock({ mode, settlement: null })));
+      expect(main).toContain('<section data-testid="recent-settlements"');
+      expect(main).toContain(HEADING);
+    },
+  );
 });
