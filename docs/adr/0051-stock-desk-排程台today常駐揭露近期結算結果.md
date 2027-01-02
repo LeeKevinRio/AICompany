@@ -6,7 +6,7 @@
   - tech-architect：分析與 ADR 草案（[TA]）；
   - risk-compliance-officer：2026-12-27 裁示 RC-2452～RC-2464，PR-B 字面方向 APPROVE_WITH_CONDITIONS（[風控]）；2026-12-28 RC-2465～RC-2497（[風控-1228a]、[風控-1228b]、[風控-1228c]、[風控-1228d]）；有否決權；
   - tech-writer：落檔，合併兩份來源；
-  - CEO：尚未核可。
+  - CEO：2027-01-02 核可（範圍見狀態行）。
 - 來源簡稱（都在 `work/reviews/` 下）：
   - [TA]：`2026-12-27-排程台重複取數與結算結果消失分析-tech-architect.md`
   - [風控]：`2026-12-27-結算結果消失缺口與PR1合併前核對裁示-RC2452起-風控.md`
