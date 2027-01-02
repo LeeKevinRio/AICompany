@@ -1,0 +1,177 @@
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const EXEC = process.env.PW_CHROME;
+const PW = require.resolve('playwright');
+for (const [l, p] of [['playwright module', PW], ['chromium', EXEC]]) {
+  if (!p || !p.startsWith('/opt/')) { console.error('e2e-fallback: ABORT -- untrusted ' + l + ' ' + p); process.exit(1); }
+}
+const { chromium } = require('playwright');
+const P = __dirname;
+const OUT = '/home/user/AICompany/work/reviews/2027-01-03-PRB實機證據';
+const B = '/home/user/AICompany/.claude/worktrees/prb-adr0051/apps/stock-desk/backend';
+const URL = 'http://localhost:3000/playbook';
+const NOW = '2026-08-12T02:00:00+00:00';
+const log = [];
+const seed = (n) => execFileSync('uv', ['run', '--no-env-file', '--frozen', '--no-sync', 'python', P + '/seed.py', n], { cwd: B, stdio: 'pipe' });
+const setCtl = (patch) => { const f = P + '/control.json'; fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f)), ...patch })); };
+
+const probe = () => {
+  const text = (e) => (e ? e.innerText : null);
+  const h2 = [...document.querySelectorAll('h2')];
+  const sec = (t) => h2.find((h) => h.innerText.trim() === t)?.closest('section') || null;
+  const recent = document.querySelector('[data-testid="recent-settlements"]');
+  const settle = sec('結算');
+  const ledger = sec('今日指令帳冊');
+  const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y + scrollY, width: r.width, height: r.height }; };
+  const overflow = [];
+  for (const root of [recent, settle, ledger].filter(Boolean)) {
+    for (const e of [root, ...root.querySelectorAll('*')]) {
+      const s = getComputedStyle(e);
+      const clipped = e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1;
+      if (clipped || s.textOverflow === 'ellipsis' || (s.webkitLineClamp && s.webkitLineClamp !== 'none'))
+        overflow.push({ tag: e.tagName, sw: e.scrollWidth, cw: e.clientWidth, textOverflow: s.textOverflow, text: e.innerText.slice(0, 80) });
+    }
+  }
+  const badges = ledger ? [...ledger.querySelectorAll('span')].filter((e) => /^(帳冊判定|待結算)/.test(e.innerText.trim())).map((e) => {
+    const range = document.createRange(); range.selectNodeContents(e);
+    const tops = [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))];
+    const r = e.getBoundingClientRect();
+    return { text: e.innerText, width: r.width, height: r.height, x: r.x, right: r.right, textLines: tops.length, lineHeight: getComputedStyle(e).lineHeight, whiteSpace: getComputedStyle(e).whiteSpace };
+  }) : [];
+  const main = document.querySelector('main');
+  const all = document.body.innerText;
+  const hits = ['—', 'null', 'undefined', 'NaN', 'None', 'EMERGENCY', 'RC-', 'buy_', 'sell_', 's2_', 'unclassified', 'executed', 'missed', 'directive']
+    .flatMap((w) => all.split('\n').filter((l) => l.includes(w)).slice(0, 8).map((l) => ({ word: w, line: l })));
+  const splitDates = [];
+  for (const root of [recent, settle].filter(Boolean)) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) for (const m of n.textContent.matchAll(/\d{4}-\d{2}-\d{2}/g)) {
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      if (new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) splitDates.push(m[0]);
+    }
+  }
+  return {
+    recent: text(recent), settle: text(settle), ledger: text(ledger), main: text(main), headings: h2.map((h) => h.innerText),
+    boxes: { recent: box(recent), settle: box(settle), ledger: box(ledger) }, overflow, badges, hits, splitDates,
+    page: { scrollWidth: document.documentElement.scrollWidth, innerWidth, height: document.documentElement.scrollHeight },
+  };
+};
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: EXEC });
+  const meta = { playwrightModule: PW, chromiumExecutable: EXEC, trustedPrefix: '/opt/', browserVersion: browser.version() };
+  const results = {};
+  const HELD = process.env.HELD === '1';
+  const open = async (width) => {
+    const ctx = await browser.newContext({ viewport: { width, height: width === 375 ? 812 : 900 }, deviceScaleFactor: 2, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(NOW));
+    const tag = { cur: '' };
+    page.on('console', (m) => log.push(`[${tag.cur}] console.${m.type()}: ${m.text()}`));
+    page.on('pageerror', (e) => log.push(`[${tag.cur}] pageerror: ${e.message}`));
+    page.on('requestfailed', (r) => log.push(`[${tag.cur}] requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => { if (r.url().includes(':8000')) log.push(`[${tag.cur}] ${r.status()} ${r.request().method()} ${r.url()}`); else if (r.status() >= 400) log.push(`[${tag.cur}] ${r.status()} ${r.url()}`); });
+    return { ctx, page, tag };
+  };
+  const load = async (page) => { await page.goto(URL, { waitUntil: 'networkidle' }); await page.getByTestId('recent-settlements').waitFor({ timeout: 20000 }); };
+  const snap = async (s, name, width, steps, { clips = true } = {}) => {
+    await s.page.waitForTimeout(400);
+    const d = await s.page.evaluate(probe);
+    const base = `${name}-${width}`;
+    await s.page.screenshot({ path: `${OUT}/${base}-整頁.png`, fullPage: true });
+    const files = [`${base}-整頁.png`];
+    if (clips) for (const [k, label] of [['recent', '新區塊'], ['settle', '結算'], ['ledger', '帳冊']]) {
+      const b = d.boxes[k];
+      if (!b || (k === 'ledger' && !name.startsWith('12'))) continue;
+      await s.page.screenshot({ path: `${OUT}/${base}-${label}.png`, fullPage: true, clip: b });
+      files.push(`${base}-${label}.png`);
+    }
+    fs.writeFileSync(`${OUT}/${base}.txt`, [`情境: ${name}  寬度: ${width}`, `步驟: ${steps}`, `截圖: ${files.join(', ')}`,
+      `h2 標題: ${JSON.stringify(d.headings)}`, '', '===== 新區塊全文 (innerText) =====', d.recent ?? '(區塊不存在)',
+      '', '===== 結算區塊全文 =====', d.settle ?? '(區塊不存在)', '', '===== 今日指令帳冊區塊全文 =====', d.ledger ?? '(區塊不存在)',
+      '', '===== main 全頁文字 =====', d.main, '', '===== 量測 =====',
+      JSON.stringify({ page: d.page, boxes: d.boxes, overflowOrEllipsis: d.overflow, datesSplitAcrossLines: d.splitDates, badges: d.badges, keywordScan: d.hits }, null, 1)].join('\n'));
+    results[base] = d;
+    return d;
+  };
+
+  if (HELD) {
+    const cases = [['01h-一般清單-僅首個回應', 'natural'], ['08h-全部出清結算-僅首個回應', 'exit'], ['09a-R1-僅首個回應', 'natural'], ['12h-三處用語-僅首個回應', 'ledger'], ['06h-讀取失敗-僅首個回應', 'readfail']];
+    for (const width of [375, 1280]) for (const [name, db] of cases.filter((c) => !process.env.ONLY || c[0].startsWith(process.env.ONLY))) {
+      seed(db);
+      const s = await open(width); s.tag.cur = `${name}-${width}`;
+      let n = 0;
+      await s.page.route('**/api/playbook/today', (route) => { n += 1; if (n === 1) return route.continue(); log.push(`[${s.tag.cur}] held (never answered) /today request #${n}`); });
+      await load(s.page).catch(async () => { await s.page.getByTestId('recent-settlements').waitFor(); });
+      await snap(s, name, width, `seed.py ${db} 後開啟 /playbook；以 Playwright route 只放行第 1 個 GET /today，之後的 GET /today 一律扣住不回應（人為介入，讓首個回應停在畫面上）`);
+      await s.ctx.close();
+    }
+    // Unintervened timeline: how long do the per-line results stay on screen.
+    for (const freeze of process.env.ONLY ? [] : [true, false]) {
+      seed('natural');
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      if (freeze) await page.clock.setFixedTime(new Date(NOW));
+      await page.addInitScript(() => {
+        window.__tl = []; let prev = null; const t0 = Date.now(); const p0 = performance.now();
+        new MutationObserver(() => {
+          const h = [...document.querySelectorAll('h2')].find((x) => x.textContent.trim() === '結算');
+          const sec = h?.closest('section'); if (!sec) return;
+          const cur = `li=${sec.querySelectorAll('li').length} | ${sec.textContent.slice(0, 60)}`;
+          if (cur !== prev) { window.__tl.push({ ms: Math.round(performance.now() - p0), cur }); prev = cur; }
+        }).observe(document, { subtree: true, childList: true, characterData: true });
+      });
+      let n = 0; page.on('request', (r) => { if (r.url().endsWith('/api/playbook/today')) n += 1; });
+      await page.goto(URL, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
+      log.push(`[timeline browserClockFrozen=${freeze}] GET /today count=${n} settlement-section changes=${JSON.stringify(await page.evaluate(() => window.__tl))}`);
+      await ctx.close();
+    }
+  } else {
+  const simple = [
+    ['01-一般清單', 'natural'], ['02-各種kind', 'kinds'], ['04-期間邊界', 'window'], ['05a-empty', 'empty'], ['05b-只有無日期', 'undated'],
+    ['05c-有日期與無日期並存', 'both'], ['05d-沒有開盤價', 'noprice'], ['06-讀取失敗', 'readfail'], ['07a-規則未確認有列', 'unconfirmed_rows'],
+    ['07b-規則未確認無列', 'unconfirmed_empty'], ['09b-R2', 'r2'], ['12-帳冊徽章', 'ledger'],
+  ];
+  for (const width of [375, 1280]) {
+    for (const [name, db] of simple.filter((c) => !process.env.ONLY || c[0].startsWith(process.env.ONLY))) {
+      seed(db);
+      const s = await open(width); s.tag.cur = `${name}-${width}`;
+      await load(s.page);
+      await snap(s, name, width, `seed.py ${db}（全新拋棄式 DB）後第一次開啟 /playbook`);
+      await s.ctx.close();
+    }
+    if (process.env.ONLY) continue;
+    // Item 3: reload, switch away and back, next day.
+    seed('natural');
+    const s = await open(width); s.tag.cur = `03-${width}`;
+    await load(s.page);
+    const first = await s.page.evaluate(probe);
+    await s.page.reload({ waitUntil: 'networkidle' }); await s.page.getByTestId('recent-settlements').waitFor();
+    const a = await snap(s, '03a-重新整理後', width, 'seed natural；第一次開啟（執行結算）後按重新整理。第二次載入的結算區塊是 R3（item 9）', {});
+    await s.page.locator('nav a[href="/"]').first().click(); await s.page.waitForURL((u) => u.pathname === '/'); await s.page.waitForTimeout(1500);
+    const other = await s.ctx.newPage(); await other.goto('about:blank'); await other.bringToFront(); await s.page.bringToFront(); await other.close();
+    await s.page.locator('nav a[href="/playbook"]').first().click(); await s.page.getByTestId('recent-settlements').waitFor(); await s.page.waitForLoadState('networkidle');
+    const b = await snap(s, '03b-切走再切回', width, '接 03a：點導覽列到首頁，開新分頁並切回，再點導覽列回排程台（同一個 SPA session）');
+    setCtl({ now: '2026-08-13T02:00:00+00:00' });
+    await s.page.clock.setFixedTime(new Date('2026-08-13T02:00:00+00:00'));
+    await s.page.reload({ waitUntil: 'networkidle' }); await s.page.getByTestId('recent-settlements').waitFor();
+    const c = await snap(s, '03c-隔日開頁', width, '接 03b：後端控制檔時鐘與瀏覽器時鐘改為 2026-08-13T02:00Z（資料日線只到該日）後重新整理');
+    const rows = (d) => d.recent.split('\n').filter((l) => /指令股數|股/.test(l));
+    log.push(`[03-${width}] item3 rowlines equal first/reload=${JSON.stringify(rows(first)) === JSON.stringify(rows(a))} first/switch=${JSON.stringify(rows(first)) === JSON.stringify(rows(b))} first/nextday=${JSON.stringify(rows(first)) === JSON.stringify(rows(c))} wholeBlockEqual(first,reload)=${first.recent === a.recent}`);
+    await s.ctx.close();
+    // Item 8: emergency exit sells in the settlement block, gone after reload.
+    seed('exit');
+    const e = await open(width); e.tag.cur = `08-${width}`;
+    await load(e.page);
+    await snap(e, '08a-全部出清結算', width, 'seed exit（08-11 以 service.emergency_exit 產生 3 筆賣出＋1 筆在途 R1 買單），08-12 第一次開啟');
+    await e.page.reload({ waitUntil: 'networkidle' }); await e.page.getByTestId('recent-settlements').waitFor();
+    await snap(e, '08b-全部出清重新整理', width, '接 08a 按重新整理');
+    await e.ctx.close();
+  }
+  }
+  await browser.close();
+  fs.writeFileSync(`${OUT}/console與請求紀錄${process.env.ONLY ? '-06重拍' : ''}${HELD ? '-僅首個回應' : ''}.log`, log.join('\n') + '\n');
+  if (!process.env.ONLY) fs.writeFileSync(P + (HELD ? '/results-held.json' : '/results.json'), JSON.stringify({ meta, results }, null, 1));
+  console.log(JSON.stringify(meta));
+})().catch((e) => { console.error(e); fs.writeFileSync(`${OUT}/console與請求紀錄.log`, log.join('\n')); process.exit(1); });

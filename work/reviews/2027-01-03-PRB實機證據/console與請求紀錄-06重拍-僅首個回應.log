@@ -1,0 +1,4 @@
+[06h-讀取失敗-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[06h-讀取失敗-僅首個回應-375] held (never answered) /today request #2
+[06h-讀取失敗-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[06h-讀取失敗-僅首個回應-1280] held (never answered) /today request #2

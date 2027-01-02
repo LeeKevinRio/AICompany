@@ -1,0 +1,22 @@
+[01h-一般清單-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[01h-一般清單-僅首個回應-375] held (never answered) /today request #2
+[08h-全部出清結算-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[08h-全部出清結算-僅首個回應-375] held (never answered) /today request #2
+[09a-R1-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[09a-R1-僅首個回應-375] held (never answered) /today request #2
+[12h-三處用語-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[12h-三處用語-僅首個回應-375] held (never answered) /today request #2
+[06h-讀取失敗-僅首個回應-375] 200 GET http://localhost:8000/api/playbook/today
+[06h-讀取失敗-僅首個回應-375] held (never answered) /today request #2
+[01h-一般清單-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[01h-一般清單-僅首個回應-1280] held (never answered) /today request #2
+[08h-全部出清結算-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[08h-全部出清結算-僅首個回應-1280] held (never answered) /today request #2
+[09a-R1-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[09a-R1-僅首個回應-1280] held (never answered) /today request #2
+[12h-三處用語-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[12h-三處用語-僅首個回應-1280] held (never answered) /today request #2
+[06h-讀取失敗-僅首個回應-1280] 200 GET http://localhost:8000/api/playbook/today
+[06h-讀取失敗-僅首個回應-1280] held (never answered) /today request #2
+[timeline browserClockFrozen=true] GET /today count=2 settlement-section changes=[{"ms":235,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未"},{"ms":295,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為"}]
+[timeline browserClockFrozen=false] GET /today count=2 settlement-section changes=[{"ms":176,"cur":"li=6 | 結算T+1 結算：各筆指令依其預定執行日的開盤價判定。只算本次結算（含全部出清的賣出）：帳冊判定成交 4 筆、帳冊判定未"},{"ms":223,"cur":"li=0 | 結算T+1 結算：本次結算沒有判定任何指令；預定執行日在本次結算範圍之外的指令，維持待結算。實際成交結果以你的券商回報為"}]

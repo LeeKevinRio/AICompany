@@ -1,0 +1,148 @@
+"""Build one throw-away scenario database and point the control file at it."""
+import json, sqlite3, sys
+from contextlib import closing
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, "/home/user/AICompany/.claude/worktrees/prb-adr0051/apps/stock-desk/backend")
+sys.dont_write_bytecode = True
+from tests.recent_settlement_helpers import log_row
+from tests.same_day_helpers import (TUESDAY, WEDNESDAY, buy_line, hold, log_like_before_n172a)
+from tests.seam_helpers import clocked_desk
+
+NOW = "2026-08-12T02:00:00+00:00"
+SYMS = ("2330", "2317", "2454")
+
+def desk(db, seed=True):
+    d = clocked_desk(db, seed=seed)
+    if seed:
+        d.store.ensure_batches(list(SYMS), batches_per_target=3)
+    else:
+        d.store.ensure_batches(list(SYMS), batches_per_target=3)
+    return d
+
+def pending_mix(d):
+    hold(d.store, "2330", 3, shares=300)
+    hold(d.store, "2317", 1, shares=600)
+    hold(d.store, "2454", 1, shares=900)
+    miss = {"limit_low": Decimal("50"), "limit_high": Decimal("60")}
+    nob = {"limit_low": None, "limit_high": None}
+    sell = lambda sym, no, rule, extra, shares=100: buy_line(symbol=sym, batch_no=no, shares=shares).model_copy(
+        update={"action": "sell", "rule_id": rule, **extra})
+    log_like_before_n172a(d.store, [
+        buy_line(batch_no=1),
+        buy_line(batch_no=2).model_copy(update=miss),
+        sell("2330", 3, "S1", nob, 300),
+        sell("2317", 1, "P1", miss),
+        sell("2454", 1, "P2", nob),
+        sell("2317", None, "S2", nob, 200),
+    ])
+
+def moves(db, directive_id, batch_no, shares, symbol="2317"):
+    with closing(sqlite3.connect(db)) as c, c:
+        c.execute("INSERT INTO playbook_fill_moves (directive_id,symbol,batch_no,shares_moved,price,source,created_at)"
+                  " VALUES (?,?,?,?,?,?,?)", (directive_id, symbol, batch_no, shares, "100", "settle",
+                                             "2026-08-11T01:00:00+00:00"))
+
+def at(day):
+    return f"2026-{day}T01:00:00+00:00"
+
+def kinds(d, db):
+    hold(d.store, "2330", 1, shares=1000)
+    hold(d.store, "2317", 1, shares=1000)
+    hold(d.store, "2454", 1, shares=1000)
+    def row(**k):
+        k.setdefault("settled_at", at("08-11"))
+        k.setdefault("execution_date", "2026-08-11")
+        return log_row(db, **k)
+    row(batch_no=1)                                                  # buy_recorded
+    row(batch_no=2, status="missed")                                 # buy_missed
+    row(batch_no=9, status="missed")                                 # buy_missed_no_batch
+    row(batch_no=None)                                               # buy_no_batch_number
+    row(batch_no=8)                                                  # buy_batch_not_found
+    row(batch_no=3)                                                  # buy_not_opened
+    row(symbol="2317", batch_no=1); row(symbol="2317", batch_no=1)   # buy_multiple_fills
+    row(rule_id="S1", action="buy", symbol="2454", batch_no=2)       # unclassified
+    row(action="sell", rule_id="S2", batch_no=None, shares=500)      # s2_no_move_record
+    i = row(action="sell", rule_id="S2", batch_no=None, shares=400, symbol="2317")
+    moves(db, i, None, 0)                                            # s2_nothing_moved
+    i = row(action="sell", rule_id="S2", batch_no=None, shares=600, symbol="2454")
+    moves(db, i, 1, 600, "2454")                                     # s2_moved
+    row(action="sell", rule_id="S1", symbol="2454", batch_no=1, shares=100)   # stop_sell_executed
+    row(action="sell", rule_id="P1", symbol="2454", batch_no=1, shares=100)   # profit_sell_executed
+    row(action="sell", rule_id="P3", symbol="2454", batch_no=1, shares=100, status="missed")  # profit_sell_missed
+
+def main(name):
+    db = HERE / f"{name}.db"
+    db.unlink(missing_ok=True)
+    control = {"db": str(db), "now": NOW, "bars_last": "2026-08-14"}
+    if name == "natural":
+        d = desk(db); pending_mix(d)
+    elif name == "ledger":
+        d = desk(db); pending_mix(d)
+        for k in ({"batch_no": 2, "symbol": "2454"},
+                  {"batch_no": 3, "symbol": "2317", "status": "missed"},
+                  {"batch_no": 3, "symbol": "2454", "status": "pending", "settled": 0,
+                   "settled_at": None, "settled_open_price": None}):
+            k.setdefault("settled_at", at("08-12"))
+            log_row(db, execution_date="2026-08-13", data_date="2026-08-12", **k)
+    elif name == "kinds":
+        d = desk(db); kinds(d, db)
+    elif name == "window":
+        d = desk(db)
+        for sym, day in (("2330", "08-11"), ("2317", "07-23"), ("2454", "07-22"), ("2330", "07-21"), ("2317", "06-01")):
+            log_row(db, symbol=sym, settled_at=f"2026-{day}T02:00:00+00:00",
+                    execution_date=f"2026-{day}", status="missed", batch_no=2)
+        # boundary in Taipei time: 07-22T16:00Z is 07-23 00:00 Taipei, 15:59Z is still 07-22
+        log_row(db, symbol="2454", batch_no=3, status="missed", execution_date="2026-07-22", settled_at="2026-07-22T16:00:00+00:00")
+        log_row(db, symbol="2317", batch_no=3, status="missed", execution_date="2026-07-21", settled_at="2026-07-22T15:59:00+00:00")
+    elif name == "empty":
+        d = desk(db)
+    elif name in ("undated", "both", "noprice"):
+        d = desk(db)
+        if name == "undated":
+            log_row(db, settled_at=None, execution_date="2026-08-11", status="missed", batch_no=2)
+            log_row(db, settled_at="not-a-date", execution_date="2026-08-10", status="missed", batch_no=3)
+        if name == "both":
+            log_row(db, settled_at=at("08-11"), execution_date="2026-08-11", status="missed", batch_no=2)
+            log_row(db, settled_at=None, execution_date="2026-08-10", status="missed", batch_no=3)
+        if name == "noprice":
+            log_row(db, settled_at=at("08-11"), execution_date="2026-08-11", status="missed", batch_no=2, settled_open_price=None)
+            log_row(db, settled_at=at("08-11"), execution_date="2026-08-11", batch_no=1, settled_open_price="abc")
+    elif name == "readfail":
+        d = desk(db); pending_mix(d)
+        control["break_read"] = True
+    elif name in ("unconfirmed_rows", "unconfirmed_empty"):
+        d = desk(db, seed=False)
+        if name == "unconfirmed_rows":
+            log_row(db, settled_at="2026-06-13T02:00:00+00:00", execution_date="2026-06-13", status="missed", batch_no=2)
+            log_row(db, settled_at=at("08-11"), execution_date="2026-08-11", batch_no=1)
+    elif name == "r2":
+        d = desk(db)
+        log_row(db, batch_no=2, settled_at=at("08-11"), execution_date="2026-08-11", status="missed")
+        log_like_before_n172a(d.store, [buy_line(batch_no=1)])
+        control["bars_last"] = "2026-08-11"
+    elif name == "exit":
+        d = desk(db)
+        hold(d.store, "2330", 1, shares=300); hold(d.store, "2317", 1, shares=600)
+        hold(d.store, "2454", 1, shares=900)
+        log_like_before_n172a(d.store, [buy_line(symbol="2454", batch_no=2)])
+        d.service.pinned = TUESDAY
+        import app.playbook.store as sm, app.playbook.service as svm
+        from datetime import datetime
+        class F(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                m = datetime.fromisoformat("2026-08-11T10:00:00+00:00")
+                return m if tz is None else m.astimezone(tz)
+        sm.datetime = svm.datetime = F
+        res = d.service.emergency_exit(today=TUESDAY)
+        print("exit lines", len(res.directives) if hasattr(res, "directives") else res)
+    else:
+        raise SystemExit("unknown " + name)
+    (HERE / "control.json").write_text(json.dumps(control))
+    print(json.dumps(control))
+
+main(sys.argv[1])
